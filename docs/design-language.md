@@ -1159,7 +1159,7 @@ Masthead
 #### 学习趋势
 
 - 单条面积折线：线 1.5px `--yl-chart-1`，填充使用 `--yl-chart-fill-top` → `--yl-chart-fill-bottom`。
-- 只保留水平网格线，无垂直网格，无边框。本段原定网格色为 `#E9ECE7`，与 [LearningChart 组件规范](./design-system.md#23-learningchart)及 `--yl-chart-grid` 的 `#DDE3DC` 不一致，实施前需统一。
+- 只保留水平网格线，无垂直网格，无边框。网格使用 `--yl-chart-grid`（`#DDE3DC`），4 档。
 - Y 轴 4 档，标签 11/16 secondary；X 轴仅首、中、末三个日期。
 - Hover：显示竖向参考线（1px dashed）+ 数据点（6px 实心圆 + 2px 纸色描边）+ Tooltip。
 - 无图例、无「导出」按钮、无图表面板标题的彩色小方块。
