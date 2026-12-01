@@ -82,8 +82,10 @@ function ReviewDeck({ due, rate, intervals }: {
     <header className="review-session-bar">
       <div className="shell-width">
         <a href="/review" className="icon-button" aria-label="退出复习" ref={close}><Icon icon={X} size={20} /></a>
-        <progress className="study-progress" value={index} max={cards.length || 1} aria-label="复习进度" />
-        <span aria-live="polite">{word ? index + 1 : index} / {cards.length}</span>
+        <div className="review-progress">
+          <progress className="study-progress" value={index} max={cards.length || 1} aria-label="已完成复习" />
+          <span aria-live="polite">{index} / {cards.length}</span>
+        </div>
       </div>
     </header>
     <main id="main-content" className="review-session-main" tabIndex={-1}>
@@ -93,7 +95,7 @@ function ReviewDeck({ due, rate, intervals }: {
           <div className="review-card" data-flipped={flipped || undefined}
             onTouchStart={(event) => { touchStart.current = event.touches[0]?.clientY; }}
             onTouchEnd={(event) => {
-              if (touchStart.current !== undefined && touchStart.current - (event.changedTouches[0]?.clientY ?? touchStart.current) > 48) setFlipped(true);
+              if (!flipped && touchStart.current !== undefined && touchStart.current - (event.changedTouches[0]?.clientY ?? touchStart.current) > 48) setFlipped(true);
               touchStart.current = undefined;
             }}>
             <div className="review-card-inner">
@@ -121,10 +123,14 @@ function ReviewDeck({ due, rate, intervals }: {
             ref={value === 0 ? firstRating : undefined} data-rating={value} onClick={() => grade(value)}
             aria-keyshortcuts={String(value + 1)}><span>{label}</span><small>{intervals[value]}</small></Button>)}
         </div>
-        <p className="review-keyboard muted">空格翻面 · 1–4 评价</p>
+        <p className="review-keyboard muted">空格翻面 · 1–4 评价 · Esc 退出</p>
       </> : <section className="review-summary content-change">
         <h2 className="page-title">{cards.length ? "今日复习完成" : "今天没有待复习的词"}</h2>
-        {cards.length > 0 && <p className="muted">{cards.length} 个词 · 用时 {elapsed >= 60 ? Math.floor(elapsed / 60) + " 分 " : ""}{elapsed % 60} 秒 · 记得 {remembered} 个</p>}
+        {cards.length > 0 && <dl className="review-summary-metrics">
+          <div><dt>本组词汇</dt><dd>{cards.length}<small> 个</small></dd></div>
+          <div><dt>记得</dt><dd>{remembered}<small> 个</small></dd></div>
+          <div><dt>用时</dt><dd>{elapsed >= 60 && <>{Math.floor(elapsed / 60)}<small> 分 </small></>}{elapsed % 60}<small> 秒</small></dd></div>
+        </dl>}
         <div className="hero-actions"><ActionLink href="/">回到阅读</ActionLink><ActionLink href="/review" variant="secondary">返回复习</ActionLink></div>
       </section>}
     </main>

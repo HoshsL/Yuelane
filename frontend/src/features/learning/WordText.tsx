@@ -6,7 +6,7 @@ import type { Word } from "./learning";
 export function WordContext({ word, masked }: { word: Word; masked?: boolean }) {
   if (!word.context) return null;
   const start = word.context.toLowerCase().indexOf(word.term.toLowerCase());
-  if (start < 0) return <span lang="en">{word.context}</span>;
+  if (start < 0) return masked ? null : <span lang="en">{word.context}</span>;
   const end = start + word.term.length;
   return <span lang="en">{word.context.slice(0, start)}{masked ? <span aria-label="待回忆单词">____</span>
     : <mark>{word.context.slice(start, end)}</mark>}{word.context.slice(end)}</span>;
