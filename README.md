@@ -115,6 +115,8 @@ npm run dev:api
 
 接口字段、响应结构和示例见 [功能 API](docs/API.md)，评分与证据口径见 [学习与差异化功能算法](docs/ALGORITHM.md)，差异化模块与阅读模块的对接约定见 [差异化模块对接说明](docs/INTEGRATION.md)。
 
+文章详情额外返回 `uid`：`/articles/{article_id}/sense-marks`、`/articles/{article_id}/paragraph-events`、`/articles/{article_id}/tide-map` 里的 `article_id` 就是这个 UUID，其余文章接口使用整数 id。文章入库时建立语境索引，首次打开时完成一次词义标注。
+
 ## 可选 AI 配置
 
 无 API Key 时，SyntaxLab、MirrorRead 与 Perspective 的本地能力仍可使用。MirrorRead 的中文解释和更复杂的英文改写需要 OpenAI 兼容的 `/chat/completions` 接口。将 `.env.example` 复制为 `.env` 后设置：

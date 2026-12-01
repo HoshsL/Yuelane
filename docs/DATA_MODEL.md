@@ -3,7 +3,7 @@
 首轮 scaffold 不要求创建所有表，先建立清晰模块边界。
 
 ## 公共数据
-- Article：来源、标题、作者、发布时间、正文、语言、难度特征。
+- Article：来源、标题、作者、发布时间、正文、语言、难度特征；本地主键为整数，另有一个 `uid`（UUID）供差异化模块引用。
 - Paragraph / Sentence：文章结构、序号、文本和字符位置。
 - Lexeme：词形、lemma、词性等。
 - WordSense：具体词义，关联 Lexeme。
@@ -24,6 +24,7 @@
 - Article 1:N Paragraph；Paragraph 1:N Sentence。
 - WordSense 1:N WordOccurrence。
 - 文章、句子、段落外部引用统一使用 UUID；差异化模块不声明指向阅读模块的外键。
+- 文章的 UUID 存在 `articles.uid`；句子没有独立表，其 UUID 由文章 `uid` 与段落序号、句序号派生，见[差异化模块对接说明](./INTEGRATION.md)。
 - 用户的掌握度和复习卡片必须关联具体 WordSense，而不只是单词拼写。
 - 公共文章、词典和可复用分析可共享；生词本、掌握度、阅读进度、事件、复习记录和画像是私有数据。
 - 启用认证或多用户隔离时，私有数据访问和管理员操作都要由服务端验证身份并检查权限及所有权，不能信任前端传入的 user_id 或角色。
