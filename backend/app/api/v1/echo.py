@@ -1,5 +1,7 @@
 """ContextEcho endpoints: indexing, candidates and re-encounter attempts."""
 
+from uuid import UUID
+
 from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.orm import Session
 
@@ -98,16 +100,13 @@ def find_candidates_batch(
     if len(word_sense_ids) > 50:
         raise_api_error(422, "word_sense_ids_too_many", "一次最多查询 50 个义项")
 
-    try:
-        results = echo_service.candidates_for_senses(
-            session,
-            user_id=LOCAL_USER_ID,
-            word_sense_ids=word_sense_ids,
-            limit=limit,
-            target_difficulty=target_difficulty,
-        )
-    except SenseNotFoundError:
-        raise_api_error(404, "word_sense_not_found", "义项不存在")
+    results, missing = echo_service.candidates_for_senses(
+        session,
+        user_id=LOCAL_USER_ID,
+        word_sense_ids=word_sense_ids,
+        limit=limit,
+        target_difficulty=target_difficulty,
+    )
 
     return EchoBatchOut(
         items=[
@@ -131,6 +130,7 @@ def find_candidates_batch(
         ],
         requested=len(word_sense_ids),
         covered=sum(1 for _sense_id, items in results if items),
+        missing=missing,
         note="只统计仍能提供陌生语境的义项；覆盖不足说明语料尚未收录该词义的新句子。",
     )
 

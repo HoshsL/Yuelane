@@ -30,6 +30,8 @@ def create_event(payload: MasteryEventCreate, session: Session = Depends(get_db)
         )
     except SenseNotFoundError:
         raise_api_error(404, "word_sense_not_found", "词义不存在")
+    except mastery_service.ManualValueRequiredError:
+        raise_api_error(422, "manual_value_required", "manual_override 必须提供目标掌握度 value")
     except mastery_service.UnknownEventError:
         raise_api_error(422, "event_type_unknown", "未知的掌握度事件类型")
 

@@ -24,7 +24,13 @@ from app.db.base import Base
 from app.db.session import get_db
 from app.main import app
 
-ARTICLE_ID = 1
+ARTICLE_ID = "11111111-1111-4111-8111-111111111111"
+SECOND_ARTICLE_ID = "22222222-2222-4222-8222-222222222222"
+SENTENCE_10 = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaa10"
+SENTENCE_11 = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaa11"
+SENTENCE_3 = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa3"
+PARAGRAPH_12 = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbb12"
+PARAGRAPH_13 = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbb13"
 
 
 def build_client() -> TestClient:
@@ -63,13 +69,13 @@ def main() -> int:
                 "items": [
                     {
                         "article_id": ARTICLE_ID,
-                        "sentence_id": 10,
+                        "sentence_id": SENTENCE_10,
                         "text": "We must address the problem quickly.",
                         "difficulty_score": 52.0,
                     },
                     {
-                        "article_id": 2,
-                        "sentence_id": 3,
+                        "article_id": SECOND_ARTICLE_ID,
+                        "sentence_id": SENTENCE_3,
                         "text": "Leaders must address the crisis before winter.",
                         "difficulty_score": 58.0,
                     },
@@ -77,6 +83,7 @@ def main() -> int:
             },
         )
         show("1. 建立语境索引", indexed.json())
+        indexed.raise_for_status()
 
         annotated = client.post(
             "/api/v1/lexicon/annotate",
@@ -84,8 +91,8 @@ def main() -> int:
                 "article_id": ARTICLE_ID,
                 "persist": True,
                 "sentences": [
-                    {"sentence_id": 10, "text": "We must address the problem quickly."},
-                    {"sentence_id": 11, "text": "The address was noted."},
+                    {"sentence_id": SENTENCE_10, "text": "We must address the problem quickly."},
+                    {"sentence_id": SENTENCE_11, "text": "The address was noted."},
                 ],
             },
         )
@@ -105,6 +112,7 @@ def main() -> int:
                 "persisted": annotated.json()["persisted"],
             },
         )
+        annotated.raise_for_status()
 
         marks = client.get(f"/api/v1/articles/{ARTICLE_ID}/sense-marks").json()
         sense_id = marks["marks"][0]["word_sense_id"]
@@ -121,14 +129,18 @@ def main() -> int:
         )
 
         for event in (
-            {"paragraph_id": 12, "event_type": "paragraph_enter"},
-            {"paragraph_id": 12, "event_type": "lookup", "word_sense_id": sense_id},
-            {"paragraph_id": 12, "event_type": "explain_request"},
-            {"paragraph_id": 12, "event_type": "repeat_read"},
-            {"paragraph_id": 12, "event_type": "paragraph_exit", "dwell_seconds": 96.0},
-            {"paragraph_id": 13, "event_type": "paragraph_exit", "dwell_seconds": 900.0},
+            {"paragraph_id": PARAGRAPH_12, "event_type": "paragraph_enter"},
+            {"paragraph_id": PARAGRAPH_12, "event_type": "lookup", "word_sense_id": sense_id},
+            {"paragraph_id": PARAGRAPH_12, "event_type": "explain_request"},
+            {"paragraph_id": PARAGRAPH_12, "event_type": "repeat_read"},
+            {"paragraph_id": PARAGRAPH_12, "event_type": "paragraph_exit", "dwell_seconds": 96.0},
+            {"paragraph_id": PARAGRAPH_13, "event_type": "paragraph_exit", "dwell_seconds": 900.0},
         ):
-            client.post(f"/api/v1/articles/{ARTICLE_ID}/paragraph-events", json=event)
+            response = client.post(
+                f"/api/v1/articles/{ARTICLE_ID}/paragraph-events",
+                json=event,
+            )
+            response.raise_for_status()
 
         tide_map = client.get(f"/api/v1/articles/{ARTICLE_ID}/tide-map").json()
         show(

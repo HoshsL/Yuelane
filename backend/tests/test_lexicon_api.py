@@ -1,3 +1,6 @@
+from tests.ids import ARTICLE_1, SENTENCE_1, SENTENCE_10
+
+
 SENSE_KEY = "address#v#deal_with"
 
 
@@ -31,8 +34,8 @@ def test_storing_the_same_occurrence_twice_is_idempotent(client, stored_sense) -
         "/api/v1/lexicon/occurrences",
         json={
             "sense_key": SENSE_KEY,
-            "article_id": 1,
-            "sentence_id": 10,
+            "article_id": ARTICLE_1,
+            "sentence_id": SENTENCE_10,
             "surface": "address",
             "start_offset": 12,
             "end_offset": 19,
@@ -49,8 +52,8 @@ def test_unknown_sense_key_is_rejected(client) -> None:
         "/api/v1/lexicon/occurrences",
         json={
             "sense_key": "nonsense#x#nope",
-            "article_id": 1,
-            "sentence_id": 1,
+            "article_id": ARTICLE_1,
+            "sentence_id": SENTENCE_1,
             "surface": "nonsense",
             "start_offset": 0,
             "end_offset": 8,
@@ -62,7 +65,7 @@ def test_unknown_sense_key_is_rejected(client) -> None:
 
 
 def test_sense_marks_start_at_full_gloss(client, stored_sense) -> None:
-    response = client.get("/api/v1/articles/1/sense-marks")
+    response = client.get(f"/api/v1/articles/{ARTICLE_1}/sense-marks")
 
     assert response.status_code == 200
     body = response.json()
@@ -85,7 +88,7 @@ def test_sense_marks_reflect_a_level_change(client, stored_sense) -> None:
         },
     )
 
-    mark = client.get("/api/v1/articles/1/sense-marks").json()["marks"][0]
+    mark = client.get(f"/api/v1/articles/{ARTICLE_1}/sense-marks").json()["marks"][0]
 
     assert mark["level"] == 3
     assert mark["level_label"] == "无辅助"
@@ -108,3 +111,14 @@ def test_missing_sense_returns_not_found(client) -> None:
 
     assert response.status_code == 404
     assert response.json()["detail"]["code"] == "word_sense_not_found"
+
+
+def test_entries_expose_dictionary_fields_without_placeholder_scores(client) -> None:
+    response = client.get("/api/v1/lexicon/entries")
+
+    assert response.status_code == 200
+    entry = response.json()[0]
+    assert entry["lemma"]
+    assert "cues" in entry
+    assert "hits" not in entry
+    assert "confidence" not in entry

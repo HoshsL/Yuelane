@@ -25,7 +25,7 @@
 | 词义、义项出现位置、掌握度、辅助等级 | 差异化模块 |
 | 阅读器渲染与划词交互 | 前端 |
 
-`WordOccurrence` 只保存 `article_id` 与 `sentence_id` 整数，不声明外键，本模块不创建或删除文章。阅读模块删除文章后，本模块的义项记录仍然保留，因为掌握度属于用户而不属于文章。
+`WordOccurrence` 只保存 `article_id` 与 `sentence_id` UUID，不声明外键，本模块不创建或删除文章。阅读模块删除文章后，本模块的义项记录仍然保留，因为掌握度属于用户而不属于文章。
 
 `sense-marks` 只返回**已记录**的义项出现位置。阅读器打开文章时应先调用 `resolve`（用户划词时）或由阅读模块批量提交已判定的义项，再由本接口取回标记。
 
@@ -41,8 +41,8 @@
 {
   "sentence": "The report must address the problem of noise.",
   "surface": "address",
-  "article_id": 1,
-  "sentence_id": 48
+  "article_id": "11111111-1111-4111-8111-111111111111",
+  "sentence_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaa10"
 }
 ```
 
@@ -75,7 +75,7 @@
 
 ### `GET /lexicon/entries`
 
-列出本地词典当前提供的全部义项，用于调试与演示。
+列出当前 Provider 提供的有界词典条目，用于调试与人工确认。响应包含 `sense_key`、`lemma`、`pos`、释义和 `cues`，不返回无意义的占位命中数或置信度。
 
 ### `POST /lexicon/annotate`
 
@@ -83,19 +83,19 @@
 
 ```json
 {
-  "article_id": 1,
+  "article_id": "11111111-1111-4111-8111-111111111111",
   "persist": true,
   "min_confidence": 0.5,
-  "sentences": [{ "sentence_id": 10, "text": "We must address the problem quickly." }]
+  "sentences": [{ "sentence_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaa10", "text": "We must address the problem quickly." }]
 }
 ```
 
 ```json
 {
-  "article_id": 1,
+  "article_id": "11111111-1111-4111-8111-111111111111",
   "annotations": [
     {
-      "sentence_id": 10,
+      "sentence_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaa10",
       "surface": "address",
       "lemma": "address",
       "start_offset": 8,
@@ -123,8 +123,8 @@
 ```json
 {
   "sense_key": "address#v#deal_with",
-  "article_id": 1,
-  "sentence_id": 48,
+  "article_id": "11111111-1111-4111-8111-111111111111",
+  "sentence_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaa10",
   "surface": "address",
   "start_offset": 12,
   "end_offset": 19,
@@ -139,8 +139,8 @@
   "id": 7,
   "word_sense_id": 2,
   "sense_key": "address#v#deal_with",
-  "article_id": 1,
-  "sentence_id": 48,
+  "article_id": "11111111-1111-4111-8111-111111111111",
+  "sentence_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaa10",
   "surface": "address",
   "start_offset": 12,
   "end_offset": 19,
@@ -162,7 +162,7 @@
 
 ```json
 {
-  "article_id": 1,
+  "article_id": "11111111-1111-4111-8111-111111111111",
   "marks": [
     {
       "occurrence_id": 7,
@@ -170,7 +170,7 @@
       "sense_key": "address#v#deal_with",
       "lemma": "address",
       "surface": "address",
-      "sentence_id": 48,
+      "sentence_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaa10",
       "start_offset": 12,
       "end_offset": 19,
       "level": 1,
@@ -194,7 +194,7 @@
   "word_sense_id": 2,
   "event_type": "transfer_correct",
   "confidence": 0.9,
-  "article_id": 1
+  "article_id": "11111111-1111-4111-8111-111111111111"
 }
 ```
 
@@ -228,7 +228,7 @@
 
 ```json
 {
-  "paragraph_id": 12,
+  "paragraph_id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbb12",
   "event_type": "paragraph_exit",
   "dwell_seconds": 96.0
 }
@@ -242,10 +242,10 @@
 
 ```json
 {
-  "article_id": 1,
+  "article_id": "11111111-1111-4111-8111-111111111111",
   "paragraphs": [
     {
-      "paragraph_id": 12,
+      "paragraph_id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbb12",
       "lookups": 3,
       "explain_requests": 1,
       "repeat_reads": 2,
@@ -274,7 +274,12 @@
 ```json
 {
   "items": [
-    { "article_id": 1, "sentence_id": 48, "text": "We must address the problem.", "difficulty_score": 58.0 }
+    {
+      "article_id": "11111111-1111-4111-8111-111111111111",
+      "sentence_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaa10",
+      "text": "We must address the problem.",
+      "difficulty_score": 58.0
+    }
   ]
 }
 ```
@@ -293,8 +298,8 @@
   "candidates": [
     {
       "sentence_ref": 7,
-      "article_id": 3,
-      "sentence_id": 12,
+      "article_id": "33333333-3333-4333-8333-333333333333",
+      "sentence_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaa10",
       "text": "The mayor promised to address the housing crisis.",
       "difficulty_score": 61.0,
       "confidence": 0.85,
@@ -323,11 +328,12 @@
   ],
   "requested": 2,
   "covered": 0,
+  "missing": [],
   "note": "只统计仍能提供陌生语境的义项；覆盖不足说明语料尚未收录该词义的新句子。"
 }
 ```
 
-`covered` 小于 `requested` 说明部分义项暂时没有可用的新语境，调用方应据此调整复习顺序，而不是把空候选当作错误。
+`missing` 列出不存在的义项 ID；其余合法义项即使没有候选也会返回条目，不会因一个脏 ID 丢弃整批结果。`covered` 只统计仍有候选的合法义项。
 
 ### `POST /echo/attempts`
 
@@ -359,6 +365,7 @@
 | `sense_key_unknown` | 422 | `sense_key` 不在本地词典中 |
 | `occurrence_range_invalid` | 422 | `end_offset` 小于 `start_offset` |
 | `event_type_unknown` | 422 | 未知的掌握度事件类型 |
+| `manual_value_required` | 422 | `manual_override` 缺少目标掌握度 |
 | `paragraph_event_unknown` | 422 | 未知的段落事件类型 |
 | `dwell_missing` | 422 | `paragraph_exit` 缺少 `dwell_seconds` |
 | `word_sense_ids_missing` | 422 | 批量检索未提供义项 |
@@ -367,4 +374,7 @@
 ## 尚未实现
 
 - AI 语境释义；本模块的词义判定完全基于本地词典，不依赖在线模型。
+- ECDICT 词库文件需要本地导入，不随版本控制分发：
+  `python scripts/import_ecdict.py <stardict.csv> --target data/ecdict.db`，
+  并通过 `YUELANE_ECDICT_PATH` 配置。
 - 兴趣匹配：`echo/candidates` 目前只接受 `target_difficulty`，用户画像与主题偏好尚未接入。

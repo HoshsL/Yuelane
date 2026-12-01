@@ -1,0 +1,22 @@
+"""Stable UUID references used by API and integration tests."""
+
+ARTICLE_1 = "11111111-1111-4111-8111-111111111111"
+ARTICLE_2 = "22222222-2222-4222-8222-222222222222"
+ARTICLE_3 = "33333333-3333-4333-8333-333333333333"
+ARTICLE_4 = "44444444-4444-4444-8444-444444444444"
+MISSING_ARTICLE = "99999999-9999-4999-8999-999999999999"
+
+SENTENCE_1 = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1"
+SENTENCE_2 = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa2"
+SENTENCE_3 = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa3"
+SENTENCE_10 = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaa10"
+SENTENCE_11 = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaa11"
+
+PARAGRAPH_1 = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbb01"
+PARAGRAPH_2 = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbb02"
+PARAGRAPH_5 = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbb05"
+PARAGRAPH_7 = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbb07"
+PARAGRAPH_10 = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbb10"
+PARAGRAPH_12 = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbb12"
+PARAGRAPH_13 = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbb13"
+PARAGRAPH_20 = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbb20"

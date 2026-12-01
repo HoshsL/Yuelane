@@ -29,6 +29,37 @@ def test_manual_override_moves_the_level_immediately(client, stored_sense) -> No
     assert body["changed"] is True
 
 
+def test_manual_override_without_value_has_a_specific_error(client, stored_sense) -> None:
+    response = client.post(
+        "/api/v1/mastery/events",
+        json={"word_sense_id": stored_sense, "event_type": "manual_override"},
+    )
+
+    assert response.status_code == 422
+    assert response.json()["detail"]["code"] == "manual_value_required"
+
+
+def test_second_event_reads_back_naive_sqlite_timestamp_for_cooldown(client, stored_sense) -> None:
+    first = client.post(
+        "/api/v1/mastery/events",
+        json={
+            "word_sense_id": stored_sense,
+            "event_type": "manual_override",
+            "value": 0.35,
+        },
+    )
+    assert first.status_code == 200
+
+    second = client.post(
+        "/api/v1/mastery/events",
+        json={"word_sense_id": stored_sense, "event_type": "lookup_miss"},
+    )
+
+    assert second.status_code == 200
+    assert second.json()["changed"] is False
+    assert "24 小时" in second.json()["reason"]
+
+
 def test_unknown_event_type_is_rejected(client, stored_sense) -> None:
     response = client.post(
         "/api/v1/mastery/events",

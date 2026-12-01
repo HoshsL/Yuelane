@@ -61,7 +61,7 @@ def upgrade() -> None:
     sa.Column('word_sense_id', sa.Integer(), nullable=False),
     sa.Column('event_type', sa.String(length=40), nullable=False),
     sa.Column('confidence', sa.Float(), nullable=False),
-    sa.Column('article_id', sa.Integer(), nullable=True),
+    sa.Column('article_id', sa.Uuid(), nullable=True),
     sa.Column('reason', sa.Text(), nullable=False),
     sa.Column('created_at', sa.DateTime(timezone=True), nullable=False),
     sa.ForeignKeyConstraint(['word_sense_id'], ['word_senses.id'], ondelete='CASCADE'),
@@ -88,8 +88,8 @@ def upgrade() -> None:
     op.create_index(op.f('ix_user_sense_mastery_word_sense_id'), 'user_sense_mastery', ['word_sense_id'], unique=False)
     op.create_table('word_occurrences',
     sa.Column('id', sa.Integer(), nullable=False),
-    sa.Column('article_id', sa.Integer(), nullable=False),
-    sa.Column('sentence_id', sa.Integer(), nullable=False),
+    sa.Column('article_id', sa.Uuid(), nullable=False),
+    sa.Column('sentence_id', sa.Uuid(), nullable=False),
     sa.Column('word_sense_id', sa.Integer(), nullable=False),
     sa.Column('surface', sa.String(length=120), nullable=False),
     sa.Column('start_offset', sa.Integer(), nullable=False),
@@ -97,7 +97,8 @@ def upgrade() -> None:
     sa.Column('confidence', sa.Float(), nullable=False),
     sa.Column('created_at', sa.DateTime(timezone=True), nullable=False),
     sa.ForeignKeyConstraint(['word_sense_id'], ['word_senses.id'], ondelete='CASCADE'),
-    sa.PrimaryKeyConstraint('id')
+    sa.PrimaryKeyConstraint('id'),
+    sa.UniqueConstraint('article_id', 'sentence_id', 'word_sense_id', 'start_offset', name='uq_word_occurrence_location')
     )
     op.create_index(op.f('ix_word_occurrences_article_id'), 'word_occurrences', ['article_id'], unique=False)
     op.create_index(op.f('ix_word_occurrences_sentence_id'), 'word_occurrences', ['sentence_id'], unique=False)

@@ -12,6 +12,7 @@ view can explain "this paragraph was hard" instead of asserting it.
 """
 
 from dataclasses import dataclass, field
+from uuid import UUID
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -46,7 +47,7 @@ class UnknownEventTypeError(ValueError):
 class ParagraphAggregate:
     """Accumulated behaviour for one paragraph."""
 
-    paragraph_id: int
+    paragraph_id: UUID
     lookups: int = 0
     explain_requests: int = 0
     repeat_reads: int = 0
@@ -74,7 +75,7 @@ class ParagraphAggregate:
 class ParagraphSignal:
     """A paragraph's difficulty signal and the evidence behind it."""
 
-    paragraph_id: int
+    paragraph_id: UUID
     lookups: int
     explain_requests: int
     repeat_reads: int
@@ -89,8 +90,8 @@ def record_event(
     session: Session,
     *,
     user_id: int,
-    article_id: int,
-    paragraph_id: int,
+    article_id: UUID,
+    paragraph_id: UUID,
     event_type: str,
     word_sense_id: int | None = None,
     dwell_seconds: float | None = None,
@@ -111,7 +112,7 @@ def record_event(
     return event
 
 
-def aggregate(session: Session, *, article_id: int, user_id: int) -> list[ParagraphSignal]:
+def aggregate(session: Session, *, article_id: UUID, user_id: int) -> list[ParagraphSignal]:
     """Aggregate an article's paragraph behaviour into ranked signals."""
     events = session.scalars(
         select(ParagraphEvent)

@@ -11,7 +11,8 @@ Web 前后端分离 + Monorepo + 模块化单体。初期不拆微服务，通�
 - Local DB：SQLite；Cloud DB：PostgreSQL。
 - Tests：Pytest；前端可用 Vitest，关键流程后续用 Playwright。
 - Deployment：Docker Compose。
-- 计划集成：Trafilatura（文章提取）、spaCy（NLP）、ECDICT（词典，先确认授权）、textstat（可读性特征）、FSRS（复习）、浏览器 Web Speech API（TTS）。
+- 计划集成：Trafilatura（文章提取）、spaCy（NLP）、textstat（可读性特征）、FSRS（复习）、浏览器 Web Speech API（TTS）。
+- 已集成：ECDICT 本地 SQLite Provider。词库文件通过脚本导入并由 `YUELANE_ECDICT_PATH` 配置，不提交到仓库；无词库时回退到种子词典。
 - Redis、Celery/RQ、对象存储和 AI Provider 在确有需求的阶段再加入。初始骨架不要安装全部计划依赖。
 
 ## 逻辑模块
@@ -22,6 +23,7 @@ Web 前后端分离 + Monorepo + 模块化单体。初期不拆微服务，通�
 - assistance：TideFade 等级与决策记录。
 - insights：TideMap、学习画像和独立阅读趋势。
 - recommendations：ContextEcho、文章适配度。
+- reading-integration：阅读模块通过服务层触发文章句子的语境索引与批量词义标注。
 - ai：AI Gateway、模型 Provider、缓存、结构化输出。
 - auth：按部署配置启用的登录认证及权限校验；首期不做完整账号体系。
 - administration：未来云端的管理员功能及服务端授权；具体管理范围待确定。

@@ -4,13 +4,14 @@ The reading module owns article text, progress and session timing. This module
 owns only the paragraph-level signals TideMap needs, so that difficulty is
 derived from behaviour rather than from article content.
 
-``article_id`` and ``paragraph_id`` are plain integers without foreign keys: the
+``article_id`` and ``paragraph_id`` are UUID references without foreign keys: the
 differentiation module neither creates nor deletes articles.
 """
 
 from datetime import datetime
+from uuid import UUID
 
-from sqlalchemy import DateTime, Float, ForeignKey, Integer, String
+from sqlalchemy import DateTime, Float, ForeignKey, Integer, String, Uuid
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.time import utcnow
@@ -38,8 +39,8 @@ class ParagraphEvent(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True)
     user_id: Mapped[int] = mapped_column(Integer, index=True)
-    article_id: Mapped[int] = mapped_column(Integer, index=True)
-    paragraph_id: Mapped[int] = mapped_column(Integer, index=True)
+    article_id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), index=True)
+    paragraph_id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), index=True)
     event_type: Mapped[str] = mapped_column(String(40), index=True)
     word_sense_id: Mapped[int | None] = mapped_column(
         ForeignKey("word_senses.id", ondelete="SET NULL"), default=None, index=True

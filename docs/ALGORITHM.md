@@ -14,15 +14,15 @@
 | --- | --- |
 | `Lexeme` | 词形与词性，仅用于分组 |
 | `WordSense` | 一个具体义项，`sense_key` 为稳定标识，如 `address#v#deal_with` |
-| `WordOccurrence` | 义项在某个句子中的一次出现，偏移量相对句子文本 |
+| `WordOccurrence` | 义项在某个句子中的一次出现，文章与句子使用 UUID，偏移量相对句子文本 |
 | `UserSenseMastery` | 用户对某个义项的掌握度与辅助等级 |
 
-文章与句子由阅读模块存储。`WordOccurrence` 只保存 `article_id` 与 `sentence_id` 两个整数，不声明外键，本模块也不创建或删除文章。
+文章与句子由阅读模块存储。`WordOccurrence` 只保存 `article_id` 与 `sentence_id` 两个 UUID，不声明外键，本模块也不创建或删除文章。
 
 ### 判定流程
 
 1. 词形还原：先查不规则表，再按 `-ies`、`-es`、`-s`、`-ing`、`-ed` 后缀规则归并。
-2. 取候选：向 `DictionaryProvider` 查询该 lemma 的全部义项。当前实现为 `SeedDictionary`，内置 16 条手工义项。
+2. 取候选：向 `DictionaryProvider` 查询该 lemma 的全部义项。生产配置优先使用 `EcdictDictionary`；空环境使用种子词典。
 3. 线索打分：每个义项声明若干线索词，句中命中的线索数即命中数 `hits`。
 4. 择优：
    - 只有一条义项时，置信度 1.0；
@@ -40,7 +40,7 @@
 
 ### 已知局限
 
-- 线索词是手工编写的，只覆盖种子词典中的 16 条义项，覆盖面远小于真实外刊。
+- ECDICT 提供广泛词形覆盖，但没有人工标注的语境区分线索；当前用英文释义中的实词近似生成线索，遇到多义且证据不足时仍判为歧义。
 - 词形还原不处理不规则复数与复合词，`-ed` 规则会把 `studied` 归并为 `studi`。
 - 不处理否定、反讽等语义翻转。
 

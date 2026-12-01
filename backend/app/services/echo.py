@@ -15,6 +15,7 @@ signal used here.
 
 from collections.abc import Sequence
 from dataclasses import dataclass
+from uuid import UUID
 
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
@@ -23,7 +24,7 @@ from app.algorithms import lexidna
 from app.core.time import utcnow
 from app.models.echo import EchoLemma, EchoSeen, EchoSentence
 from app.models.lexicon import Lexeme, WordSense
-from app.providers.dictionary import SEED_DICTIONARY
+from app.providers.dictionary import get_dictionary_provider
 from app.services.lexicon import SenseNotFoundError
 
 MAX_CANDIDATES_SCANNED = 200
@@ -35,8 +36,8 @@ WEIGHT_DIFFICULTY = 0.3
 class IndexItem:
     """One sentence to add to the echo index."""
 
-    article_id: int
-    sentence_id: int
+    article_id: UUID
+    sentence_id: UUID
     text: str
     difficulty_score: float = 50.0
 
@@ -46,8 +47,8 @@ class EchoCandidate:
     """A sentence offered as a new context for a word sense."""
 
     sentence_ref: int
-    article_id: int
-    sentence_id: int
+    article_id: UUID
+    sentence_id: UUID
     text: str
     difficulty_score: float
     confidence: float
@@ -154,26 +155,32 @@ def candidates_for_senses(
     word_sense_ids: Sequence[int],
     limit: int = 3,
     target_difficulty: float = 50.0,
-) -> list[tuple[int, list[EchoCandidate]]]:
+) -> tuple[list[tuple[int, list[EchoCandidate]]], list[int]]:
     """Return candidates for several due senses at once.
 
     A review session usually has a batch of due senses; retrieving them
     together lets the caller decide which one to ask first using the coverage
     it gets back.
     """
-    return [
-        (
-            sense_id,
-            candidates(
-                session,
-                user_id=user_id,
-                word_sense_id=sense_id,
-                limit=limit,
-                target_difficulty=target_difficulty,
-            ),
-        )
-        for sense_id in word_sense_ids
-    ]
+    results: list[tuple[int, list[EchoCandidate]]] = []
+    missing: list[int] = []
+    for sense_id in word_sense_ids:
+        try:
+            results.append(
+                (
+                    sense_id,
+                    candidates(
+                        session,
+                        user_id=user_id,
+                        word_sense_id=sense_id,
+                        limit=limit,
+                        target_difficulty=target_difficulty,
+                    ),
+                )
+            )
+        except SenseNotFoundError:
+            missing.append(sense_id)
+    return results, missing
 
 
 def mark_seen(
@@ -210,4 +217,6 @@ def _lemmas(text: str) -> set[str]:
 
 def _dictionary_senses(sense_key: str):
     """Return every sense of the lemma so resolution can discriminate."""
-    return SEED_DICTIONARY.lookup(sense_key.split("#")[0])
+    provider = get_dictionary_provider()
+    record = provider.find(sense_key)
+    return provider.lookup(record.lemma if record is not None else sense_key.split("#")[0])

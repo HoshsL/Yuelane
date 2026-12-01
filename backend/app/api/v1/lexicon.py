@@ -1,5 +1,7 @@
 """LexiDNA endpoints: sense resolution, occurrence storage and reading marks."""
 
+from uuid import UUID
+
 from fastapi import APIRouter, Depends, status
 from sqlalchemy.orm import Session
 
@@ -7,7 +9,7 @@ from app.api.errors import raise_api_error
 from app.algorithms import tidefade
 from app.core.identity import LOCAL_USER_ID
 from app.db.session import get_db
-from app.providers.dictionary import SEED_DICTIONARY, SEED_SENSES, SenseRecord
+from app.providers.dictionary import get_dictionary_provider
 from app.schemas.lexicon import (
     AnnotateRequest,
     AnnotateResponse,
@@ -18,6 +20,7 @@ from app.schemas.lexicon import (
     ResolveRequest,
     ResolveResponse,
     SenseCandidateOut,
+    SenseEntryOut,
     SenseMarksOut,
     SenseOut,
 )
@@ -65,7 +68,7 @@ def create_occurrence(payload: OccurrenceCreate, session: Session = Depends(get_
     if payload.end_offset < payload.start_offset:
         raise_api_error(422, "occurrence_range_invalid", "end_offset 不能小于 start_offset")
 
-    record = _seed_record(payload.sense_key)
+    record = get_dictionary_provider().find(payload.sense_key)
     if record is None:
         raise_api_error(422, "sense_key_unknown", "词典中没有该词义标识")
 
@@ -139,7 +142,7 @@ def annotate_sentences(
 
 
 @router.get("/articles/{article_id}/sense-marks", response_model=SenseMarksOut)
-def sense_marks(article_id: int, session: Session = Depends(get_db)) -> SenseMarksOut:
+def sense_marks(article_id: UUID, session: Session = Depends(get_db)) -> SenseMarksOut:
     """Return how each known occurrence of an article should be rendered."""
     rows = lexicon_service.sense_marks(session, article_id=article_id, user_id=LOCAL_USER_ID)
     marks: list[MarkOut] = []
@@ -199,24 +202,18 @@ def get_sense(sense_id: int, session: Session = Depends(get_db)) -> SenseOut:
     )
 
 
-@router.get("/lexicon/entries", response_model=list[SenseCandidateOut])
-def list_entries() -> list[SenseCandidateOut]:
-    """List the local dictionary entries currently offered by the provider."""
+@router.get("/lexicon/entries", response_model=list[SenseEntryOut])
+def list_entries() -> list[SenseEntryOut]:
+    """List a bounded view of the dictionary entries offered by the provider."""
+    provider = get_dictionary_provider()
     return [
-        SenseCandidateOut(
+        SenseEntryOut(
             sense_key=record.sense_key,
+            lemma=record.lemma,
             pos=record.pos,
             definition_zh=record.definition_zh,
             definition_en=record.definition_en,
-            hits=0,
-            confidence=0.0,
+            cues=list(record.cues),
         )
-        for record in SEED_SENSES
+        for record in provider.entries(limit=200)
     ]
-
-
-def _seed_record(sense_key: str) -> SenseRecord | None:
-    for record in SEED_DICTIONARY.lookup(sense_key.split("#")[0]):
-        if record.sense_key == sense_key:
-            return record
-    return None

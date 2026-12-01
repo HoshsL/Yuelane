@@ -1,5 +1,7 @@
 """TideMap endpoints: paragraph signals and their aggregation."""
 
+from uuid import UUID
+
 from fastapi import APIRouter, Depends, status
 from sqlalchemy.orm import Session
 
@@ -27,7 +29,7 @@ _NOISE_NOTE = "停留低于 2 秒或高于 300 秒的段落已从时长中排除
     status_code=status.HTTP_201_CREATED,
 )
 def create_paragraph_event(
-    article_id: int,
+    article_id: UUID,
     payload: ParagraphEventCreate,
     session: Session = Depends(get_db),
 ) -> ParagraphEventOut:
@@ -57,7 +59,7 @@ def create_paragraph_event(
 
 
 @router.get("/articles/{article_id}/tide-map", response_model=TideMapOut)
-def tide_map(article_id: int, session: Session = Depends(get_db)) -> TideMapOut:
+def tide_map(article_id: UUID, session: Session = Depends(get_db)) -> TideMapOut:
     """Return the paragraph difficulty distribution of an article."""
     signals = tidemap_service.aggregate(session, article_id=article_id, user_id=LOCAL_USER_ID)
     return TideMapOut(

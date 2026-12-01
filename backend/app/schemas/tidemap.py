@@ -1,12 +1,14 @@
 """Request and response models for the TideMap API."""
 
+from uuid import UUID
+
 from pydantic import BaseModel, Field
 
 
 class ParagraphEventCreate(BaseModel):
     """One paragraph-level signal reported by the reader."""
 
-    paragraph_id: int = Field(ge=1)
+    paragraph_id: UUID
     event_type: str = Field(min_length=1, max_length=40)
     word_sense_id: int | None = None
     dwell_seconds: float | None = Field(default=None, ge=0.0, le=86_400.0)
@@ -16,8 +18,8 @@ class ParagraphEventOut(BaseModel):
     """The stored signal."""
 
     id: int
-    article_id: int
-    paragraph_id: int
+    article_id: UUID
+    paragraph_id: UUID
     event_type: str
     word_sense_id: int | None
     dwell_seconds: float | None
@@ -35,7 +37,7 @@ class TopSenseOut(BaseModel):
 class ParagraphSignalOut(BaseModel):
     """One paragraph's difficulty signal and the evidence behind it."""
 
-    paragraph_id: int
+    paragraph_id: UUID
     lookups: int
     explain_requests: int
     repeat_reads: int
@@ -49,7 +51,7 @@ class ParagraphSignalOut(BaseModel):
 class TideMapOut(BaseModel):
     """The paragraph difficulty distribution of one article."""
 
-    article_id: int
+    article_id: UUID
     paragraphs: list[ParagraphSignalOut]
     excluded_dwells: int
     note: str

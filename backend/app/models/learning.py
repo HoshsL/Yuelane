@@ -7,8 +7,9 @@ system is not part of this module.
 """
 
 from datetime import datetime
+from uuid import UUID
 
-from sqlalchemy import DateTime, Float, ForeignKey, Integer, JSON, String, Text, UniqueConstraint
+from sqlalchemy import DateTime, Float, ForeignKey, Integer, JSON, String, Text, UniqueConstraint, Uuid
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.time import utcnow
@@ -69,6 +70,6 @@ class SenseEventLog(Base):
     )
     event_type: Mapped[str] = mapped_column(String(40), index=True)
     confidence: Mapped[float] = mapped_column(Float, default=1.0)
-    article_id: Mapped[int | None] = mapped_column(Integer, default=None)
+    article_id: Mapped[UUID | None] = mapped_column(Uuid(as_uuid=True), default=None)
     reason: Mapped[str] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)

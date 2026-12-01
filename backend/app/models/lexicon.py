@@ -5,13 +5,14 @@ are separate rows, so mastery can diverge. ``WordOccurrence`` records where a
 sense appeared in a sentence.
 
 Article and sentence storage belongs to the reading module. Occurrences
-therefore hold ``article_id`` and ``sentence_id`` as plain integers without
+therefore hold ``article_id`` and ``sentence_id`` as UUIDs without
 foreign keys; the differentiation module never creates or deletes articles.
 """
 
 from datetime import datetime
+from uuid import UUID
 
-from sqlalchemy import DateTime, Float, ForeignKey, Integer, String, Text, UniqueConstraint
+from sqlalchemy import DateTime, Float, ForeignKey, Integer, String, Text, UniqueConstraint, Uuid
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.time import utcnow
@@ -61,10 +62,19 @@ class WordOccurrence(Base):
     """
 
     __tablename__ = "word_occurrences"
+    __table_args__ = (
+        UniqueConstraint(
+            "article_id",
+            "sentence_id",
+            "word_sense_id",
+            "start_offset",
+            name="uq_word_occurrence_location",
+        ),
+    )
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    article_id: Mapped[int] = mapped_column(Integer, index=True)
-    sentence_id: Mapped[int] = mapped_column(Integer, index=True)
+    article_id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), index=True)
+    sentence_id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), index=True)
     word_sense_id: Mapped[int] = mapped_column(
         ForeignKey("word_senses.id", ondelete="CASCADE"), index=True
     )

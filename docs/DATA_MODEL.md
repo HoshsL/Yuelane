@@ -7,7 +7,7 @@
 - Paragraph / Sentence：文章结构、序号、文本和字符位置。
 - Lexeme：词形、lemma、词性等。
 - WordSense：具体词义，关联 Lexeme。
-- WordOccurrence：词义在文章句子中的出现位置。
+- WordOccurrence：词义在文章句子中的出现位置；文章与句子引用使用 UUID。
 - ArticleAnalysis / AIAnalysisCache：可复用分析结果。
 
 ## 用户私有数据
@@ -23,6 +23,7 @@
 - Lexeme 1:N WordSense。
 - Article 1:N Paragraph；Paragraph 1:N Sentence。
 - WordSense 1:N WordOccurrence。
+- 文章、句子、段落外部引用统一使用 UUID；差异化模块不声明指向阅读模块的外键。
 - 用户的掌握度和复习卡片必须关联具体 WordSense，而不只是单词拼写。
 - 公共文章、词典和可复用分析可共享；生词本、掌握度、阅读进度、事件、复习记录和画像是私有数据。
 - 启用认证或多用户隔离时，私有数据访问和管理员操作都要由服务端验证身份并检查权限及所有权，不能信任前端传入的 user_id 或角色。

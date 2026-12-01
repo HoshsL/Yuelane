@@ -1,13 +1,15 @@
 """Request and response models for the ContextEcho API."""
 
+from uuid import UUID
+
 from pydantic import BaseModel, Field
 
 
 class SentenceIndexItem(BaseModel):
     """One sentence to add to the echo index."""
 
-    article_id: int = Field(ge=1)
-    sentence_id: int = Field(ge=1)
+    article_id: UUID
+    sentence_id: UUID
     text: str = Field(min_length=1, max_length=5000)
     difficulty_score: float = Field(default=50.0, ge=0.0, le=100.0)
 
@@ -28,8 +30,8 @@ class EchoCandidateOut(BaseModel):
     """A sentence offering a new context for a word sense."""
 
     sentence_ref: int
-    article_id: int
-    sentence_id: int
+    article_id: UUID
+    sentence_id: UUID
     text: str
     difficulty_score: float
     confidence: float
@@ -57,6 +59,7 @@ class EchoBatchOut(BaseModel):
     items: list[SenseCandidatesOut]
     requested: int
     covered: int
+    missing: list[int]
     note: str
 
 

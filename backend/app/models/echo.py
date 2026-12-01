@@ -9,6 +9,7 @@ article content stays with the reading module.
 """
 
 from datetime import datetime
+from uuid import UUID
 
 from sqlalchemy import (
     DateTime,
@@ -18,6 +19,7 @@ from sqlalchemy import (
     String,
     Text,
     UniqueConstraint,
+    Uuid,
 )
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -34,8 +36,8 @@ class EchoSentence(Base):
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    article_id: Mapped[int] = mapped_column(Integer, index=True)
-    sentence_id: Mapped[int] = mapped_column(Integer)
+    article_id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), index=True)
+    sentence_id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True))
     text: Mapped[str] = mapped_column(Text)
     difficulty_score: Mapped[float] = mapped_column(Float, default=50.0)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)

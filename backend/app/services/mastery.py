@@ -1,6 +1,7 @@
 """TideFade service: apply mastery events and persist the resulting state."""
 
 from datetime import datetime
+from uuid import UUID
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -14,6 +15,10 @@ from app.services.lexicon import SenseNotFoundError
 
 class UnknownEventError(ValueError):
     """The event type is not part of the TideFade vocabulary."""
+
+
+class ManualValueRequiredError(ValueError):
+    """A manual override event is missing its target value."""
 
 
 def get_or_create_mastery(session: Session, *, user_id: int, word_sense_id: int) -> UserSenseMastery:
@@ -41,7 +46,7 @@ def apply_event(
     event_type: str,
     value: float | None = None,
     confidence: float = 1.0,
-    article_id: int | None = None,
+    article_id: UUID | None = None,
     now: datetime | None = None,
 ) -> tuple[UserSenseMastery, tidefade.TideFadeDecision]:
     """Apply one event, persist the state and record any level change."""
@@ -66,6 +71,8 @@ def apply_event(
             value=value,
             confidence=confidence,
         )
+    except tidefade.ManualValueRequiredError as error:
+        raise ManualValueRequiredError(str(error)) from error
     except tidefade.UnknownEventError as error:
         raise UnknownEventError(str(error)) from error
 

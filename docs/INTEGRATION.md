@@ -14,26 +14,24 @@
 | 段落级阅读行为 | 差异化模块 | `paragraph_events`，只用于 TideMap |
 | 语境索引 | 差异化模块 | `echo_sentences`、`echo_lemmas`、`echo_seen` |
 
-差异化模块**不创建、不删除、不修改文章**。`word_occurrences` 与 `paragraph_events` 中的 `article_id`、`sentence_id`、`paragraph_id` 只是整数引用，没有外键约束。
+差异化模块**不创建、不删除、不修改文章**。`word_occurrences` 与 `paragraph_events` 中的 `article_id`、`sentence_id`、`paragraph_id` 是 UUID 引用，没有外键约束。
 
 因此：阅读模块删除文章后，词义掌握记录与语境索引不会被级联删除。掌握度属于用户，不属于文章；这是刻意设计，不是遗漏。
 
-## 2. 需要确认的三件事
+## 2. 已确认的三项对接决策
 
-以下三点未确认前，联调会出现类型或时序错误。
-
-1. **主键类型**。`article_id`、`sentence_id`、`paragraph_id` 当前按整数存储。若阅读模块使用 UUID 或复合主键，本模块需要改列类型并新增迁移。这是唯一的硬阻塞。
-2. **索引与标注的触发方**。建议由阅读模块在文章入库后调用 `POST /echo/sentences`，在打开文章前调用 `POST /lexicon/annotate`（`persist=true`）。若改由前端触发，需要确认它拿到的是整篇正文还是逐句文本。
-3. **划词流程**。当前约定为：前端划词 → `POST /lexicon/resolve` → 用户在候选中确认 → `POST /lexicon/occurrences`。若希望减少一次往返，可改用 `annotate` 的返回结果直接渲染，由用户在歧义项上确认后再提交。
+1. **主键类型**：`article_id`、`sentence_id`、`paragraph_id` 全部使用 UUID。API、ORM 和迁移保持一致。
+2. **索引与标注的触发方**：由阅读模块在服务端调用 `app.services.reading_integration.index_article_sentences` 和 `annotate_article_sentences`。前端只读取 `sense-marks` 与语境候选，不负责建立索引或批量标注。
+3. **词典来源**：接入 ECDICT SQLite。`YUELANE_ECDICT_PATH` 指向本地 ECDICT 数据库；测试和未下载词典的本地开发仍可回退到 17 条种子义项，保证空环境可启动。
 
 ## 3. 调用时序
 
 ```text
 文章入库
-  └─ POST /echo/sentences                批量推入句子，建立倒排索引
+  └─ reading_integration.index_article_sentences()   建立倒排索引
 
 打开文章
-  ├─ POST /lexicon/annotate              persist=true，一次标注全文句子
+  ├─ reading_integration.annotate_article_sentences() 一次标注并持久化全文句子
   └─ GET  /articles/{id}/sense-marks     一次取回全部标记，用于渲染
 
 阅读过程中
@@ -56,7 +54,7 @@
 | 功能 | 方法 | 路径 | 调用方 | 时机 |
 | --- | --- | --- | --- | --- |
 | LexiDNA | POST | `/lexicon/resolve` | 前端 | 用户划词 |
-| LexiDNA | POST | `/lexicon/annotate` | 阅读模块或前端 | 打开文章 |
+| LexiDNA | 内部服务 | `annotate_article_sentences()` | 阅读模块 | 打开文章 |
 | LexiDNA | POST | `/lexicon/occurrences` | 前端 | 用户确认词义后 |
 | LexiDNA | GET | `/lexicon/senses/{sense_id}` | 前端 | 展示词义详情 |
 | LexiDNA | GET | `/lexicon/entries` | 调试 | 查看本地词典 |
@@ -65,7 +63,7 @@
 | TideFade | GET | `/mastery/{word_sense_id}` | 前端 | 查看单个义项状态 |
 | TideMap | POST | `/articles/{article_id}/paragraph-events` | 前端 | 阅读过程中 |
 | TideMap | GET | `/articles/{article_id}/tide-map` | 前端 | 阅读结束 |
-| ContextEcho | POST | `/echo/sentences` | 阅读模块 | 文章入库后 |
+| ContextEcho | 内部服务 | `index_article_sentences()` | 阅读模块 | 文章入库后 |
 | ContextEcho | GET | `/echo/candidates` | 前端 | 复习单个义项 |
 | ContextEcho | GET | `/echo/candidates/batch` | 前端 | 复习多个到期义项 |
 | ContextEcho | POST | `/echo/attempts` | 前端 | 用户作答后 |
@@ -111,6 +109,7 @@
 | `sense_key_unknown` | 422 | `sense_key` 不在本地词典中 |
 | `occurrence_range_invalid` | 422 | `end_offset` 小于 `start_offset` |
 | `event_type_unknown` | 422 | 未知的掌握度事件类型 |
+| `manual_value_required` | 422 | `manual_override` 缺少目标掌握度 |
 | `paragraph_event_unknown` | 422 | 未知的段落事件类型 |
 | `dwell_missing` | 422 | `paragraph_exit` 缺少 `dwell_seconds` |
 | `word_sense_ids_missing` | 422 | 批量检索未提供义项 |
@@ -133,7 +132,8 @@
 
 ## 8. 已知限制
 
-- 本地词典为 16 条手工义项，覆盖范围有限。ECDICT 的授权确认后通过替换 `DictionaryProvider` 接入，接口与数据模型不变。
+- ECDICT 由 `EcdictDictionary` 读取本地 SQLite，不随仓库分发词库文件。运行 `python scripts/import_ecdict.py <stardict.csv> --target data/ecdict.db`，然后设置 `YUELANE_ECDICT_PATH`。词库的使用与分发应遵守上游 ECDICT 许可。
+- ECDICT 的英文释义被用作区分线索，属于近似匹配；当一个词有多个义项且上下文没有足够线索时仍返回歧义，不自动猜测。
 - TideMap 的切屏判断依赖停留时长上限的推断，不是 `Page Visibility API` 的真实事件。前端若能上报可见性，应改为显式标记。
 - 没有时间衰减：长期不复习的词掌握度不会自然下降，待接入 FSRS 复习记录后补充。
 - 本地版为单用户形态，服务端使用预置本地用户；认证与多用户隔离属于 Phase 3，本模块未定义相关接口。

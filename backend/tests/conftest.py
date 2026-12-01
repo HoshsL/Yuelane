@@ -10,12 +10,15 @@ import app.models  # noqa: F401  (importing registers every table on Base.metada
 from app.db.base import Base
 from app.db.session import get_db
 from app.main import app
+from app.core.config import get_settings
+from app.providers.dictionary import get_dictionary_provider
+from tests.ids import ARTICLE_1, SENTENCE_10
 
 SENSE_KEY = "address#v#deal_with"
 
 
 @pytest.fixture()
-def client():
+def client(monkeypatch):
     """A client bound to a fresh in-memory database for each test."""
     engine = create_engine(
         "sqlite+pysqlite://",
@@ -30,12 +33,17 @@ def client():
             yield session
 
     app.dependency_overrides[get_db] = override_get_db
+    monkeypatch.setenv("YUELANE_ECDICT_PATH", "")
+    get_settings.cache_clear()
+    get_dictionary_provider.cache_clear()
     try:
         with TestClient(app) as test_client:
             yield test_client
     finally:
         app.dependency_overrides.clear()
         engine.dispose()
+        get_dictionary_provider.cache_clear()
+        get_settings.cache_clear()
 
 
 @pytest.fixture()
@@ -45,8 +53,8 @@ def stored_sense(client) -> int:
         "/api/v1/lexicon/occurrences",
         json={
             "sense_key": SENSE_KEY,
-            "article_id": 1,
-            "sentence_id": 10,
+            "article_id": ARTICLE_1,
+            "sentence_id": SENTENCE_10,
             "surface": "address",
             "start_offset": 12,
             "end_offset": 19,

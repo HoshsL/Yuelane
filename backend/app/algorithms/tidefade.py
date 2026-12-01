@@ -20,6 +20,8 @@ that a level change can be explained in the reader and stored for review.
 from dataclasses import dataclass, replace
 from datetime import datetime, timedelta
 
+from app.core.time import as_utc
+
 LEVEL_FULL_GLOSS = 0
 LEVEL_HINT = 1
 LEVEL_MARK = 2
@@ -56,6 +58,10 @@ EVENT_DELTAS = {
 
 class UnknownEventError(ValueError):
     """The event type is not part of the TideFade vocabulary."""
+
+
+class ManualValueRequiredError(ValueError):
+    """A manual override did not include the target mastery value."""
 
 
 @dataclass(frozen=True)
@@ -136,7 +142,7 @@ def apply_event(
 
 def _apply_manual(state: TideFadeState, value: float | None, now: datetime) -> TideFadeDecision:
     if value is None:
-        raise UnknownEventError("manual_override 需要提供 value")
+        raise ManualValueRequiredError("manual_override 需要提供 value")
     mastery = _clamp(value)
     target = level_for(mastery)
     if target == state.level:
@@ -228,7 +234,7 @@ def _raise_level(
 def _in_cooldown(state: TideFadeState, now: datetime) -> bool:
     if state.last_change_at is None:
         return False
-    return now - state.last_change_at < COOLDOWN
+    return as_utc(now) - as_utc(state.last_change_at) < COOLDOWN
 
 
 def _clamp(value: float) -> float:
