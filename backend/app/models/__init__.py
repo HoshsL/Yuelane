@@ -5,6 +5,8 @@ from app.models.article import Article, LocalReadingState, Paragraph
 from app.models.echo import EchoLemma, EchoSeen, EchoSentence
 from app.models.learning import AssistanceRecord, SenseEventLog, UserSenseMastery
 from app.models.lexicon import Lexeme, WordOccurrence, WordSense
+from app.models.reading import ReadingSession
+from app.models.review import ReviewCard, ReviewLog
 from app.models.tidemap import ParagraphEvent
 
 __all__ = [
@@ -19,6 +21,9 @@ __all__ = [
     "LocalReadingState",
     "Paragraph",
     "ParagraphEvent",
+    "ReadingSession",
+    "ReviewCard",
+    "ReviewLog",
     "SenseEventLog",
     "UserSenseMastery",
     "WordOccurrence",
