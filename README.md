@@ -14,10 +14,10 @@ Yuelane/
 │   ├── mocks/             本地开发和测试的内存 Mock
 │   └── src/
 │       ├── app/           应用入口、页面切换与导航
-│       ├── components/    按钮、图标和对话框
-│       ├── features/      发现与阅读
+│       ├── components/    跨功能复用的控件与列表动效
+│       ├── features/      文章库、阅读器和学习预览
 │       ├── lib/           文章 API 与共用类型
-│       └── styles/        全局样式
+│       └── styles/        全局与功能样式
 ├── backend/               FastAPI、配置、数据库和迁移入口
 │   ├── app/               API、文章模型、查询和导入逻辑
 │   ├── alembic/           数据库迁移

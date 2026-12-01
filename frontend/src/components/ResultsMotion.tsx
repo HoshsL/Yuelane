@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef } from "react";
 import type { PropsWithChildren } from "react";
-import { prefersReducedMotion } from "../../lib/motion";
+import { prefersReducedMotion } from "../lib/motion";
 
 export function ResultsMotion({ children, pending }: PropsWithChildren<{ pending: boolean }>) {
   const frame = useRef<HTMLDivElement>(null);

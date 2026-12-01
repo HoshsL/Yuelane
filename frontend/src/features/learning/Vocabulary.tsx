@@ -5,7 +5,7 @@ import { ActiveIndicator } from "../../components/ActiveIndicator";
 import { ActionLink, Button, Icon, Modal, SearchInput, SelectControl } from "../../components/Controls";
 import { articleHref } from "../../lib/articles";
 import { waitForExit } from "../../lib/motion";
-import { ResultsMotion } from "../library/ResultsMotion";
+import { ResultsMotion } from "../../components/ResultsMotion";
 import { localDate } from "./learning";
 import type { LearningPreview, Word } from "./learning";
 import { StudyEmpty, StudyLoading, StudyPage } from "./StudyPage";
