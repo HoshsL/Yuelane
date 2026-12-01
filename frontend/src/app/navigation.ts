@@ -16,8 +16,10 @@ export function readerId(path: string) {
 }
 
 function pageMotion(from: string, to: string) {
-  if (readerId(from) && !readerId(to)) return "return";
-  if (!readerId(from) && readerId(to)) return "reader";
+  const fromFocus = readerId(from) || from === "/review/session";
+  const toFocus = readerId(to) || to === "/review/session";
+  if (fromFocus && !toFocus) return "return";
+  if (!fromFocus && toFocus) return "reader";
   if (sections.some(({ href }) => href === from) && sections.some(({ href }) => href === to)) return "peer";
   return undefined;
 }
@@ -95,7 +97,7 @@ export function useNavigation({ onLeave, canAnimate }: {
         if (thisChange !== generation.current) return;
         commit();
         const incoming = document.querySelector<HTMLElement>(selector);
-        const target = mode === "reader" ? incoming?.querySelector(".reader-main") : incoming;
+        const target = mode === "reader" ? incoming?.querySelector(".reader-main, .review-session-main") : incoming;
         if (!incoming || !target) return;
         incoming.dataset.routeEnter = mode;
         const finish = (event: Event) => {

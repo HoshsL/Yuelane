@@ -1,0 +1,132 @@
+import { useEffect, useRef, useState } from "react";
+import { ArrowRight, X } from "lucide-react";
+import { ActionLink, Button, Icon } from "../../components/Controls";
+import { prefersReducedMotion } from "../../lib/motion";
+import type { LearningPreview, Word } from "./learning";
+import { StudyEmpty, StudyLoading, StudyPage } from "./StudyPage";
+import { Pronounce, WordContext } from "./WordText";
+
+const ratings = ["忘记", "困难", "记得", "简单"] as const;
+
+export function Review({ preview }: { preview: LearningPreview }) {
+  const due = preview.data?.words.filter((word) => word.due).length ?? 0;
+  return <StudyPage title="复习" description="在原来的语境里，再遇见这些词。">
+    {preview.loading ? <StudyLoading /> : due > 0 ? <section className="review-entry" aria-labelledby="review-plan">
+      <p className="editorial-kicker">今日复习</p>
+      <h2 className="section-title" id="review-plan">{due} 个词等你回顾</h2>
+      <p className="muted">先想一想单词的意思，再翻面查看释义。</p>
+      <ActionLink href="/review/session">开始复习<Icon icon={ArrowRight} /></ActionLink>
+    </section> : <StudyEmpty href="/vocabulary" action="去生词本">今天没有待复习的词。</StudyEmpty>}
+  </StudyPage>;
+}
+
+export function ReviewSession({ preview }: { preview: LearningPreview }) {
+  if (preview.loading) return <StudyPage title="复习会话"><StudyLoading /></StudyPage>;
+  if (!preview.data) return <StudyPage title="复习会话"><StudyEmpty href="/review" action="返回复习">暂无可用的复习卡片。</StudyEmpty></StudyPage>;
+  return <ReviewDeck due={preview.data.words.filter((word) => word.due)} rate={preview.rateWord}
+    intervals={preview.data.reviewIntervals} />;
+}
+
+function ReviewDeck({ due, rate, intervals }: {
+  due: Word[]; rate: (id: number, value: number) => void; intervals: readonly string[];
+}) {
+  const [cards] = useState(due);
+  const [index, setIndex] = useState(0);
+  const [flipped, setFlipped] = useState(false);
+  const [ready, setReady] = useState(false);
+  const [departing, setDeparting] = useState(false);
+  const [remembered, setRemembered] = useState(0);
+  const [elapsed, setElapsed] = useState(0);
+  const startedAt = useRef(Date.now());
+  const advance = useRef<number | undefined>(undefined);
+  const grading = useRef(false);
+  const touchStart = useRef<number | undefined>(undefined);
+  const close = useRef<HTMLAnchorElement>(null);
+  const firstRating = useRef<HTMLButtonElement>(null);
+  const face = useRef<HTMLButtonElement>(null);
+  const word = cards[index];
+
+  useEffect(() => {
+    if (!flipped) return;
+    const timer = window.setTimeout(() => setReady(true), prefersReducedMotion() ? 280 : 380);
+    return () => window.clearTimeout(timer);
+  }, [flipped]);
+
+  useEffect(() => () => window.clearTimeout(advance.current), []);
+  useEffect(() => { if (word) face.current?.focus({ preventScroll: true }); }, [word]);
+  useEffect(() => { if (ready) firstRating.current?.focus({ preventScroll: true }); }, [ready]);
+
+  function grade(value: number) {
+    if (!word || !ready || grading.current) return;
+    grading.current = true;
+    rate(word.id, value);
+    if (value >= 2) setRemembered((count) => count + 1);
+    setDeparting(true);
+    advance.current = window.setTimeout(() => {
+      setFlipped(false); setReady(false); setDeparting(false); setIndex((count) => count + 1);
+      grading.current = false;
+      if (index + 1 === cards.length) setElapsed(Math.max(1, Math.round((Date.now() - startedAt.current) / 1000)));
+    }, prefersReducedMotion() ? 0 : 160);
+  }
+
+  function onKey(event: React.KeyboardEvent) {
+    if (event.metaKey || event.ctrlKey || event.altKey || event.nativeEvent.isComposing) return;
+    if (event.key === "Escape") { event.preventDefault(); close.current?.click(); }
+    if (/^[1-4]$/.test(event.key) && ready) { event.preventDefault(); grade(Number(event.key) - 1); }
+    if (event.key === " " && word && !flipped && !(event.target instanceof Element && event.target.closest("button,a"))) {
+      event.preventDefault(); setFlipped(true);
+    }
+  }
+
+  return <div className="review-session" onKeyDown={onKey}>
+    <header className="review-session-bar">
+      <div className="shell-width">
+        <a href="/review" className="icon-button" aria-label="退出复习" ref={close}><Icon icon={X} size={20} /></a>
+        <progress className="study-progress" value={index} max={cards.length || 1} aria-label="复习进度" />
+        <span aria-live="polite">{word ? index + 1 : index} / {cards.length}</span>
+      </div>
+    </header>
+    <main id="main-content" className="review-session-main" tabIndex={-1}>
+      <h1 className="sr-only" tabIndex={-1}>复习会话</h1>
+      {word ? <>
+        <div className="review-card-enter" data-departing={departing || undefined} key={word.id}>
+          <div className="review-card" data-flipped={flipped || undefined}
+            onTouchStart={(event) => { touchStart.current = event.touches[0]?.clientY; }}
+            onTouchEnd={(event) => {
+              if (touchStart.current !== undefined && touchStart.current - (event.changedTouches[0]?.clientY ?? touchStart.current) > 48) setFlipped(true);
+              touchStart.current = undefined;
+            }}>
+            <div className="review-card-inner">
+              <div className="review-face review-front" inert={flipped} aria-hidden={flipped || undefined}>
+                <button type="button" className="review-reveal" ref={face} onClick={() => setFlipped(true)}>
+                  <strong lang="en">{word.term}</strong><span>{word.pronunciation}</span>
+                  <em><WordContext word={word} masked /></em>
+                  <small>点击或按空格查看释义</small>
+                </button>
+                <Pronounce term={word.term} />
+              </div>
+              <div className="review-face review-back" inert={!flipped} aria-hidden={!flipped || undefined}>
+                <div className="review-word-head"><strong lang="en">{word.term}</strong>
+                  <span>{word.pronunciation}</span><Pronounce term={word.term} /></div>
+                <p className="review-definition">{word.part && <span className="muted">{word.part} </span>}{word.definition}</p>
+                {word.context && <blockquote><WordContext word={word} /></blockquote>}
+                {word.source && <small className="muted">{word.source}</small>}
+              </div>
+            </div>
+          </div>
+        </div>
+        <div className="review-rating" data-ready={ready || undefined} data-departing={departing || undefined}
+          inert={!ready || departing}>
+          {ratings.map((label, value) => <Button key={label} variant={value === 3 ? "primary" : "secondary"}
+            ref={value === 0 ? firstRating : undefined} data-rating={value} onClick={() => grade(value)}
+            aria-keyshortcuts={String(value + 1)}><span>{label}</span><small>{intervals[value]}</small></Button>)}
+        </div>
+        <p className="review-keyboard muted">空格翻面 · 1–4 评价</p>
+      </> : <section className="review-summary content-change">
+        <h2 className="page-title">{cards.length ? "今日复习完成" : "今天没有待复习的词"}</h2>
+        {cards.length > 0 && <p className="muted">{cards.length} 个词 · 用时 {elapsed >= 60 ? Math.floor(elapsed / 60) + " 分 " : ""}{elapsed % 60} 秒 · 记得 {remembered} 个</p>}
+        <div className="hero-actions"><ActionLink href="/">回到阅读</ActionLink><ActionLink href="/review" variant="secondary">返回复习</ActionLink></div>
+      </section>}
+    </main>
+  </div>;
+}

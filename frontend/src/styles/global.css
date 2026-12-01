@@ -1,6 +1,7 @@
 @import "../../../design-system/tokens.css";
 @import "./library.css";
 @import "./reader.css";
+@import "./learning.css";
 @import "./transitions.css";
 
 @tailwind base;

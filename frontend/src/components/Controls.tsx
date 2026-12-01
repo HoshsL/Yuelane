@@ -51,11 +51,12 @@ export function IconButton({ icon, label, iconSize = 18, className, ...props }: 
   );
 }
 
-export function Modal({ title, children, onClose, sheet = false, busy = false }: {
+export function Modal({ title, children, onClose, sheet = false, drawer = false, busy = false }: {
   title: string;
   children: ReactNode;
   onClose: () => void;
   sheet?: boolean;
+  drawer?: boolean;
   busy?: boolean;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -74,7 +75,7 @@ export function Modal({ title, children, onClose, sheet = false, busy = false }:
   return (
     <dialog
       ref={dialog}
-      className={sheet ? "modal mobile-sheet" : "modal"}
+      className={drawer ? "modal word-drawer" : sheet ? "modal mobile-sheet" : "modal"}
       aria-labelledby="modal-title"
       onKeyDown={(event) => {
         if (event.key !== "Escape") return;

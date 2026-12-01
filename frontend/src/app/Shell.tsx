@@ -1,8 +1,8 @@
 import type { PropsWithChildren } from "react";
-import { BookOpen, ChartNoAxesColumn, Menu, TimerReset } from "lucide-react";
+import { Menu } from "lucide-react";
 import logo from "../../../design-system/logo.svg";
 import { ActiveIndicator } from "../components/ActiveIndicator";
-import { ActionLink, Icon, IconButton, Modal } from "../components/Controls";
+import { ActionLink, IconButton, Modal } from "../components/Controls";
 import { MastheadSearch } from "../features/library/MastheadSearch";
 import { sections } from "./navigation";
 
@@ -54,20 +54,11 @@ export function Footer() {
   );
 }
 
-const empty = {
-  "/vocabulary": { title: "生词本", heading: "生词本尚未开放", icon: BookOpen },
-  "/review": { title: "复习", heading: "复习尚未开放", icon: TimerReset },
-  "/reports": { title: "学习报告", heading: "学习报告尚未开放", icon: ChartNoAxesColumn },
-} as const;
-
-export function SectionPage({ path }: { path: string }) {
-  const section = empty[path as keyof typeof empty];
+export function SectionPage() {
   return (
     <main id="main-content" className="library-content page-content" tabIndex={-1}>
-      <div className="page-heading"><h1 className="page-title" tabIndex={-1}>{section?.title ?? "找不到页面"}</h1></div>
+      <div className="page-heading"><h1 className="page-title" tabIndex={-1}>找不到页面</h1></div>
       <div className="section-empty">
-        {section && <Icon icon={section.icon} size={24} />}
-        {section && <p>{section.heading}。</p>}
         <ActionLink href="/">去发现文章</ActionLink>
       </div>
     </main>

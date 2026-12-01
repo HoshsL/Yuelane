@@ -3,6 +3,10 @@ import type { MouseEvent } from "react";
 import { flushSync } from "react-dom";
 import { Discovery } from "../features/library/Discovery";
 import { useLibrary } from "../features/library/useDiscovery";
+import { useLearningPreview } from "../features/learning/learning";
+import { Reports } from "../features/learning/Reports";
+import { Review, ReviewSession } from "../features/learning/Review";
+import { Vocabulary } from "../features/learning/Vocabulary";
 import { ImportDialog } from "../features/library/LibraryDialogs";
 import { Reader, ReaderState } from "../features/reader/Reader";
 import { readPreferences, savePreferences } from "../features/reader/ReaderSettings";
@@ -71,6 +75,7 @@ export function App() {
     },
   });
   const id = readerId(navigation.path);
+  const study = useLearningPreview(["/vocabulary", "/review", "/review/session", "/reports"].includes(navigation.path));
   const library = useLibrary(navigation.path === "/", revision);
   const article = id ? opened.current.get(id) : undefined;
   const readingError = readError?.id === id ? readError?.kind : undefined;
@@ -91,7 +96,8 @@ export function App() {
   }, [id, article, readingError, retry]);
 
   useEffect(() => {
-    const title = article?.title ?? (id ? "阅读" : sections.find(({ href }) => href === navigation.path)?.label);
+    const title = article?.title ?? (id ? "阅读" : navigation.path === "/review/session" ? "复习会话"
+      : sections.find(({ href }) => href === navigation.path)?.label);
     document.title = navigation.path === "/" ? "阅澜 Yuelane" : (title ?? "找不到页面") + " · 阅澜";
     const reader = document.querySelector(".reader-shell[data-reading-theme]");
     const color = getComputedStyle(reader ?? document.documentElement)
@@ -177,10 +183,14 @@ export function App() {
     navigation.navigate(articleHref(imported.id));
   }
 
-  const section = navigation.path === "/"
-    ? <Discovery library={library} onImport={() => setDialog("import")} onBookmark={bookmark}
-        isBookmarking={isBookmarking} bookmarkError={bookmarkError} />
-    : <SectionPage path={navigation.path} />;
+  const pages = {
+    "/": <Discovery library={library} onImport={() => setDialog("import")} onBookmark={bookmark}
+      isBookmarking={isBookmarking} bookmarkError={bookmarkError} />,
+    "/vocabulary": <Vocabulary preview={study} />,
+    "/review": <Review preview={study} />,
+    "/reports": <Reports data={study.data} loading={study.loading} />,
+  };
+  const section = pages[navigation.path as keyof typeof pages] ?? <SectionPage />;
 
   return (
     <div onClick={follow} id="route-view">
@@ -188,7 +198,8 @@ export function App() {
         ? <Reader key={id} article={article} settings={settings} setSettings={updateSettings} onBack={back}
             onBookmark={() => void bookmark(article)} isBookmarking={isBookmarking} bookmarkError={bookmarkError} />
         : <ReaderState onBack={back} error={readingError} onRetry={() => { setReadError(undefined); setRetry((count) => count + 1); }} />
-        : <LibraryShell path={navigation.path} onMenu={() => setDialog("menu")}>{section}</LibraryShell>}
+        : navigation.path === "/review/session" ? <ReviewSession preview={study} />
+          : <LibraryShell path={navigation.path} onMenu={() => setDialog("menu")}>{section}</LibraryShell>}
       {dialog === "menu" && <MobileMenu path={navigation.path} close={closeDialog} />}
       {dialog === "import" && <ImportDialog onClose={closeDialog} onImport={afterImport} />}
     </div>
