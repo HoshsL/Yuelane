@@ -20,11 +20,14 @@
   background: var(--yl-surface-canvas);
   scrollbar-gutter: stable;
   color-scheme: light;
+  transition: background-color var(--yl-motion-enter), color var(--yl-motion-enter);
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   text-size-adjust: 100%;
   -webkit-text-size-adjust: 100%;
 }
+:root[data-theme="dark"] { color-scheme: dark; }
+[data-theme="light"] { color-scheme: light; }
 
 @supports not (scrollbar-gutter: stable) {
   :root { overflow-y: scroll; }

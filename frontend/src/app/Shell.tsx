@@ -1,12 +1,19 @@
 import type { PropsWithChildren } from "react";
-import { Menu } from "lucide-react";
+import { Menu, Monitor, Moon, Sun } from "lucide-react";
 import logo from "../../../design-system/logo.svg";
 import { ActiveIndicator } from "../components/ActiveIndicator";
 import { ActionLink, IconButton, Modal } from "../components/Controls";
 import { MastheadSearch } from "../features/library/MastheadSearch";
 import { sections } from "./navigation";
+import type { AppearanceControls } from "./appearance";
 
-export function Masthead({ path, onMenu }: { path: string; onMenu: () => void }) {
+const appearances = {
+  light: { icon: Sun, label: "浅色" },
+  dark: { icon: Moon, label: "深色" },
+  system: { icon: Monitor, label: "跟随系统" },
+};
+
+export function Masthead({ path, onMenu, appearance }: { path: string; onMenu: () => void; appearance: AppearanceControls }) {
   return (
     <header className="masthead">
       <div className="masthead-inner shell-width">
@@ -24,6 +31,9 @@ export function Masthead({ path, onMenu }: { path: string; onMenu: () => void })
         </nav>
         <div className="masthead-actions">
           <MastheadSearch key={path} />
+          <IconButton className="theme-trigger" icon={appearances[appearance.mode].icon} iconSize={20}
+            label={"当前：" + appearances[appearance.mode].label + "，切换到" + appearances[appearance.next].label}
+            onClick={appearance.cycle} />
           <IconButton className="menu-trigger" icon={Menu} iconSize={20} label="打开菜单"
             aria-haspopup="dialog" onClick={onMenu} />
         </div>
@@ -65,14 +75,15 @@ export function SectionPage() {
   );
 }
 
-export function LibraryShell({ path, onMenu, children }: PropsWithChildren<{
+export function LibraryShell({ path, onMenu, appearance, children }: PropsWithChildren<{
   path: string;
   onMenu: () => void;
+  appearance: AppearanceControls;
 }>) {
   return (
     <div className="site-shell">
       <a className="skip-link" href="#main-content">跳到主要内容</a>
-      <Masthead path={path} onMenu={onMenu} />
+      <Masthead path={path} onMenu={onMenu} appearance={appearance} />
       {children}
       <Footer />
     </div>

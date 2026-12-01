@@ -76,7 +76,7 @@ function Calendar({ data }: { data: LearningData }) {
   </section>;
 }
 
-function Trend({ days }: { days: StudyDay[] }) {
+function Trend({ days, theme }: { days: StudyDay[]; theme: "light" | "dark" }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const previous = useRef<number[]>([]);
   const render = useRef<((index?: number) => void) | undefined>(undefined);
@@ -172,7 +172,7 @@ function Trend({ days }: { days: StudyDay[] }) {
       animation = requestAnimationFrame(tick);
     }
     return () => { cancelAnimationFrame(animation); observer.disconnect(); };
-  }, [days]);
+  }, [days, theme]);
 
   return <section className="report-band" aria-labelledby="trend-heading">
     <div className="section-heading"><h2 className="section-title" id="trend-heading">学习趋势</h2>
@@ -191,14 +191,16 @@ function Trend({ days }: { days: StudyDay[] }) {
   </section>;
 }
 
-export function Reports({ data, loading }: { data: LearningData | null; loading: boolean }) {
+export function Reports({ data, loading, theme }: { data: LearningData | null; loading: boolean; theme: "light" | "dark" }) {
   const [period, setPeriod] = useState(1);
   if (loading) return <StudyPage title="学习报告"><StudyLoading /></StudyPage>;
   if (!data?.days.length) return <StudyPage title="学习报告"><StudyEmpty>读完第一篇文章后，这里会记录你的阅读与积累。</StudyEmpty></StudyPage>;
-  return <ReportBody data={data} period={period} setPeriod={setPeriod} />;
+  return <ReportBody data={data} period={period} setPeriod={setPeriod} theme={theme} />;
 }
 
-function ReportBody({ data, period, setPeriod }: { data: LearningData; period: number; setPeriod: (period: number) => void }) {
+function ReportBody({ data, period, setPeriod, theme }: {
+  data: LearningData; period: number; setPeriod: (period: number) => void; theme: "light" | "dark";
+}) {
   const shown = useMemo(() => [...data.days].sort((a, b) => a.date.localeCompare(b.date))
     .slice(-ranges[period].length), [data.days, period]);
   const minutes = shown.reduce((sum, day) => sum + day.minutes, 0);
@@ -226,7 +228,7 @@ function ReportBody({ data, period, setPeriod }: { data: LearningData; period: n
         </li>)}</ul>
       </section>
     </div>
-    <Trend days={shown} />
+    <Trend days={shown} theme={theme} />
     <section className="report-band" aria-labelledby="recent-heading"><h2 className="section-title" id="recent-heading">最近阅读</h2>
       <ul className="report-recent">{data.articles.slice(0, 5).map((article) => <li key={article.id}>
         <a href={articleHref(article.id)}>

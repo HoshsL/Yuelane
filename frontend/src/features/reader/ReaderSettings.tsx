@@ -7,7 +7,8 @@ const fonts = ["serif", "sans"] as const;
 const sizes = [17, 18, 19, 20, 22] as const;
 const lines = [1.6, 1.75, 1.9] as const;
 const measures = [640, 700, 760] as const;
-const themes = ["paper", "white"] as const;
+const themes = { system: "跟随界面", paper: "纸", white: "白" } as const;
+type ReadingTheme = keyof typeof themes;
 export const rates = [0.8, 1, 1.2] as const;
 
 export type VoiceRate = (typeof rates)[number];
@@ -16,7 +17,7 @@ export type Preferences = {
   fontSize?: (typeof sizes)[number];
   lineHeight?: (typeof lines)[number];
   measure: (typeof measures)[number];
-  theme: (typeof themes)[number];
+  theme: ReadingTheme;
   ttsRate: VoiceRate;
 };
 
@@ -36,7 +37,7 @@ export function readPreferences(): Preferences {
     fontSize: valid(sizes, stored.fontSize),
     lineHeight: valid(lines, stored.lineHeight),
     measure: valid(measures, stored.measure) ?? 700,
-    theme: valid(themes, stored.theme) ?? "paper",
+    theme: stored.theme === "paper" || stored.theme === "white" ? stored.theme : "system",
     ttsRate: valid(rates, stored.ttsRate) ?? 1,
   };
 }
@@ -118,11 +119,11 @@ export function ReaderSettings({ settings, mobile, onChange }: {
       <fieldset className="setting-group">
         <legend>主题</legend>
         <div className="reading-themes">
-          {themes.map((theme) => (
+          {(Object.keys(themes) as ReadingTheme[]).map((theme) => (
             <button type="button" key={theme} aria-pressed={settings.theme === theme}
               onClick={() => onChange({ ...settings, theme })}>
               <span className="theme-swatch" data-reading-theme={theme} aria-hidden="true" />
-              {theme === "paper" ? "纸" : "白"}
+              {themes[theme]}
             </button>
           ))}
         </div>

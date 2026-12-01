@@ -161,7 +161,8 @@ export function Reader({ article, settings, setSettings, onBack, onBookmark, isB
   }
 
   return (
-    <div className="reader-shell" data-reading-theme={settings.theme} data-playing={playing || undefined}>
+    <div className="reader-shell" data-reading-theme={settings.theme} data-theme={settings.theme === "system" ? undefined : "light"}
+      data-playing={playing || undefined}>
       <a className="skip-link" href="#article-body">跳到正文</a>
       <header className="reader-bar">
         <progress className="reading-progress" aria-label="阅读进度" max={1} value={progress.fraction} />

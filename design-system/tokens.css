@@ -61,7 +61,7 @@
 /* ---------------------------------------------------------------------------
    2. SEMANTIC — 语义层（页面唯一可消费的颜色入口）
    --------------------------------------------------------------------------- */
-:root {
+:root, [data-theme="light"] {
   /* 2.1 Surface 背景面 */
   --yl-surface-canvas:      var(--yl-paper);
   --yl-surface-raised:      var(--yl-white);
@@ -237,7 +237,7 @@
 /* ---------------------------------------------------------------------------
    6. SHADOW — 绿色调阴影，避免纯黑发灰
    --------------------------------------------------------------------------- */
-:root {
+:root, [data-theme="light"] {
   --yl-shadow-0: none;
   --yl-shadow-1: 0 1px 2px rgba(23, 38, 31, 0.04), 0 1px 1px rgba(23, 38, 31, 0.03);
   --yl-shadow-2: 0 2px 6px rgba(23, 38, 31, 0.05), 0 1px 2px rgba(23, 38, 31, 0.04);
@@ -315,7 +315,7 @@
 /* ---------------------------------------------------------------------------
    9. COMPONENT TOKENS — 组件专用
    --------------------------------------------------------------------------- */
-:root {
+:root, [data-theme="light"] {
   /* Button */
   --yl-btn-height-xs: 28px;
   --yl-btn-height-sm: 32px;
@@ -397,6 +397,11 @@
 /* ---------------------------------------------------------------------------
    10. 阅读主题（独立于应用深色模式）
    --------------------------------------------------------------------------- */
+[data-reading-theme="system"] {
+  --yl-reader-bg: var(--yl-surface-canvas);
+  --yl-reader-text: var(--yl-text-primary);
+  --yl-reader-text-secondary: var(--yl-text-secondary);
+}
 [data-reading-theme="paper"] {
   --yl-reader-bg: #F7F6F1;
   --yl-reader-text: #27332E;
@@ -417,7 +422,7 @@
 }
 
 /* ---------------------------------------------------------------------------
-   11. 深色模式 — 预留结构，v1 不交付
+   11. 应用深色模式
    --------------------------------------------------------------------------- */
 [data-theme="dark"] {
   --yl-surface-canvas:    #141A17;
@@ -442,7 +447,7 @@
   --yl-border-subtle:     #232C27;
   --yl-border-default:    #2C3630;
   --yl-border-strong:     #3A453E;
-  --yl-border-control:    #46524A;
+  --yl-border-control:    #718479;
 
   --yl-action-primary:        #B5C9BB;
   --yl-action-primary-hover:  #CDDCD0;
@@ -458,6 +463,44 @@
   --yl-card-bg: #1A211D;
   --yl-toolbar-bg: #202824;
   --yl-popover-bg: #202824;
+  --yl-surface-subtle: var(--yl-surface-muted);
+  --yl-surface-scrim-deep: rgba(8, 12, 10, 0.68);
+  --yl-text-danger: #E5AAA0;
+  --yl-text-success: var(--yl-text-link);
+  --yl-action-secondary-bg-hover: var(--yl-surface-muted);
+  --yl-action-secondary-fg: var(--yl-text-primary);
+  --yl-action-primary-disabled: var(--yl-surface-muted);
+  --yl-action-ghost-fg: var(--yl-text-link);
+  --yl-action-ghost-bg-hover: var(--yl-surface-hover);
+  --yl-action-ghost-bg-active: var(--yl-surface-active);
+  --yl-action-danger: var(--yl-text-danger);
+  --yl-action-danger-hover: #F2C4BD;
+  --yl-action-danger-bg: #382923;
+  --yl-action-disabled-fg: var(--yl-text-tertiary);
+  --yl-action-disabled-bg: var(--yl-surface-sunken);
+  --yl-reader-progress-color: var(--yl-action-primary);
+  --yl-status-success-fg: var(--yl-text-link);
+  --yl-status-success-bg: var(--yl-surface-selected);
+  --yl-status-warning-fg: var(--yl-text-accent);
+  --yl-status-warning-bg: #332C23;
+  --yl-status-danger-fg: var(--yl-text-danger);
+  --yl-status-danger-bg: var(--yl-action-danger-bg);
+  --yl-status-info-fg: var(--yl-text-link);
+  --yl-status-info-bg: var(--yl-surface-selected);
+  --yl-status-neutral-fg: var(--yl-text-secondary);
+  --yl-status-neutral-bg: var(--yl-surface-muted);
+
+  --yl-mastery-0: var(--yl-border-default);
+  --yl-mastery-1: #426057;
+  --yl-mastery-2: #5C8275;
+  --yl-mastery-3: #81A597;
+  --yl-mastery-4: var(--yl-text-link);
+  --yl-chart-1: var(--yl-mastery-3);
+  --yl-chart-2: var(--yl-mastery-2);
+  --yl-chart-grid: var(--yl-border-default);
+  --yl-chart-baseline: var(--yl-border-strong);
+  --yl-chart-fill-top: rgba(129, 165, 151, 0.24);
+  --yl-chart-fill-bottom: rgba(129, 165, 151, 0);
 
   --yl-shadow-1: 0 1px 2px rgba(0, 0, 0, 0.32);
   --yl-shadow-2: 0 2px 8px rgba(0, 0, 0, 0.36);

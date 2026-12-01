@@ -15,6 +15,7 @@ import { ApiError, articleHref, loadArticle, setBookmark } from "../lib/articles
 import type { Article, ArticleSummary } from "../lib/articles";
 import { waitForExit } from "../lib/motion";
 import { LibraryShell, MobileMenu, SectionPage } from "./Shell";
+import { useAppearance } from "./appearance";
 import { readerId, sections, useNavigation } from "./navigation";
 
 function plainClick(event: MouseEvent) {
@@ -24,6 +25,7 @@ function plainClick(event: MouseEvent) {
 const articleError = (reason: unknown) => reason instanceof ApiError && reason.status === 404 ? "missing" : "network";
 
 export function App() {
+  const appearance = useAppearance();
   const [dialog, setDialog] = useState<"menu" | "import" | null>(null);
   const [settings, setSettings] = useState(readPreferences);
   const [revision, setRevision] = useState(0);
@@ -103,7 +105,7 @@ export function App() {
     const color = getComputedStyle(reader ?? document.documentElement)
       .getPropertyValue(reader ? "--yl-reader-bg" : "--yl-surface-canvas").trim();
     document.querySelector('meta[name="theme-color"]')?.setAttribute("content", color);
-  }, [article, id, navigation.path, settings.theme]);
+  }, [article, id, navigation.path, settings.theme, appearance.resolved]);
 
   function updateSettings(next: Preferences) {
     setSettings(next);
@@ -188,7 +190,7 @@ export function App() {
       isBookmarking={isBookmarking} bookmarkError={bookmarkError} />,
     "/vocabulary": <Vocabulary preview={study} />,
     "/review": <Review preview={study} />,
-    "/reports": <Reports data={study.data} loading={study.loading} />,
+    "/reports": <Reports data={study.data} loading={study.loading} theme={appearance.resolved} />,
   };
   const section = pages[navigation.path as keyof typeof pages] ?? <SectionPage />;
 
@@ -199,7 +201,7 @@ export function App() {
             onBookmark={() => void bookmark(article)} isBookmarking={isBookmarking} bookmarkError={bookmarkError} />
         : <ReaderState onBack={back} error={readingError} onRetry={() => { setReadError(undefined); setRetry((count) => count + 1); }} />
         : navigation.path === "/review/session" ? <ReviewSession preview={study} />
-          : <LibraryShell path={navigation.path} onMenu={() => setDialog("menu")}>{section}</LibraryShell>}
+          : <LibraryShell path={navigation.path} appearance={appearance} onMenu={() => setDialog("menu")}>{section}</LibraryShell>}
       {dialog === "menu" && <MobileMenu path={navigation.path} close={closeDialog} />}
       {dialog === "import" && <ImportDialog onClose={closeDialog} onImport={afterImport} />}
     </div>
