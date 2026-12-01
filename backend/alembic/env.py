@@ -7,6 +7,7 @@ from sqlalchemy import engine_from_config, pool
 
 from app.core.config import get_settings
 from app.db.base import Base
+from app.models import article  # noqa: F401 - register the article tables
 
 config = context.config
 if config.config_file_name is not None:

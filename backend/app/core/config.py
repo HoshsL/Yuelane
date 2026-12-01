@@ -6,7 +6,7 @@ from pathlib import Path
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[3]
-DEFAULT_DATABASE_PATH = REPOSITORY_ROOT / "data" / "yuelane.db"
+DEFAULT_DATABASE_PATH = REPOSITORY_ROOT / "data" / "yuelane-local.db"
 
 
 class Settings(BaseSettings):
