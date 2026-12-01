@@ -20,7 +20,6 @@
 ```text
 Yuelane/
 ├── frontend/              React + TypeScript + Vite 前端
-│   ├── mocks/             本地开发和测试的内存 Mock
 │   └── src/
 │       ├── app/           应用入口、页面切换与导航
 │       ├── components/    跨功能复用的控件与列表动效
@@ -50,7 +49,7 @@ npm --prefix frontend ci
 npm --prefix frontend run dev
 ```
 
-默认在 `http://localhost:5173` 启动。开发和测试模式只对文章库注入 `frontend/mocks/` 的示例文章，用于在没有后端时预览列表与阅读器的排版；预览中的导入、收藏与阅读位置仍保存在页面内存中。生词本、复习与学习报告直接访问 `/api/v1`，需要先启动后端（见下一节）。正式构建不包含任何 Mock。
+默认在 `http://localhost:5173` 启动。前端不再内置示例数据，所有页面都读取 `/api/v1`，因此需要先启动后端（见下一节）。文章库为空时，发现页会提示用「导入文章」粘贴英文原文，或在 `.env` 配置外刊订阅源。新的数据库不含任何预置文章。
 
 ## Windows PowerShell 前后端联调
 
