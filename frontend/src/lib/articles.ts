@@ -54,9 +54,7 @@ export class ApiError extends Error {
 }
 
 async function request<T>(path: string, options?: RequestInit): Promise<T> {
-  const response = import.meta.env.DEV && ["development", "test"].includes(import.meta.env.MODE)
-    ? (await import("../../mocks/articles")).mockArticles(path, options)
-    : await fetch("/api/v1/articles" + path, options);
+  const response = await fetch("/api/v1/articles" + path, options);
   if (!response.ok) throw new ApiError(response.status);
   return response.json() as Promise<T>;
 }
