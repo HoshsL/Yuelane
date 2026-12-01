@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import type { MouseEvent } from "react";
 import { flushSync } from "react-dom";
-import { Discovery, useLibrary } from "../features/library/Discovery";
+import { Discovery } from "../features/library/Discovery";
+import { useLibrary } from "../features/library/useDiscovery";
 import { ImportDialog } from "../features/library/LibraryDialogs";
 import { Reader, ReaderState } from "../features/reader/Reader";
 import { readPreferences, savePreferences } from "../features/reader/ReaderSettings";
@@ -32,7 +33,6 @@ export function App() {
   const closingDialog = useRef<Promise<void> | undefined>(undefined);
   const currentDialog = useRef(dialog);
   currentDialog.current = dialog;
-  const library = useLibrary(revision);
 
   function cancelPending() {
     pending.current?.abort();
@@ -71,6 +71,7 @@ export function App() {
     },
   });
   const id = readerId(navigation.path);
+  const library = useLibrary(navigation.path === "/", revision);
   const article = id ? opened.current.get(id) : undefined;
   const readingError = readError?.id === id ? readError?.kind : undefined;
 

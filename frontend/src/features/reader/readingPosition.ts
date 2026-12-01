@@ -5,6 +5,7 @@ import type { ReadingPosition } from "../../lib/articles";
 
 const savedInTab = new Map<number, ReadingPosition>();
 const activeSaves = new Map<number, Promise<unknown>>();
+export const waitForReadingSaves = () => Promise.allSettled(activeSaves.values());
 
 function persist(id: number, position: ReadingPosition) {
   const previous = activeSaves.get(id) ?? Promise.resolve();
@@ -33,7 +34,7 @@ export function useReadingPosition(id: number, initial: ReadingPosition, body: R
     let hintTimer = 0;
     let frame = 0;
     let alive = true;
-    let unsaved = false;
+    let unsaved = true;
     let lastScroll = 0;
     let hintShown = position.current.fraction > 0;
     const readingLine = () => (document.querySelector(".reader-bar")?.getBoundingClientRect().height ?? 0) + 16;
@@ -106,6 +107,7 @@ export function useReadingPosition(id: number, initial: ReadingPosition, body: R
     window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("pagehide", save);
     document.addEventListener("visibilitychange", onHide);
+    timer = window.setTimeout(save, 450);
     return () => {
       alive = false;
       if (frame) window.cancelAnimationFrame(frame);
