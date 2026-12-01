@@ -241,7 +241,7 @@ Component  --yl-{component}-{prop}    --yl-btn-height-md
 | `--yl-reader-text-secondary` | `#68736D` | `#68736D` | `#9AA69E` |
 | `--yl-hl-saved-underline` | `#B5C9BB` | `#B5C9BB` | `#527966` |
 
-### 2.15 深色模式预留（v1 不交付）
+### 2.15 应用深色模式
 
 | Token | 值 |
 | --- | --- |
@@ -253,7 +253,7 @@ Component  --yl-{component}-{prop}    --yl-btn-height-md
 | `--yl-text-secondary` | `#A3AFA7` |
 | `--yl-text-tertiary` | `#6E7A72` |
 | `--yl-border-default` | `#2C3630` |
-| `--yl-border-control` | `#46524A` |
+| `--yl-border-control` | `#718479` |
 | `--yl-action-primary` | `#B5C9BB` |
 | `--yl-action-primary-fg` | `#12261F` |
 | `--yl-focus-ring` | `#B7B7B7` |
