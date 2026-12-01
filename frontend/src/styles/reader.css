@@ -171,7 +171,7 @@
   border-radius: var(--yl-radius-sm);
 }
 .reading-themes button[aria-pressed="true"] .theme-swatch { outline: var(--yl-focus-width) solid var(--yl-action-primary); outline-offset: var(--yl-focus-offset); }
-.rate-input { width: auto; min-height: var(--yl-input-height-sm); }
+.input.rate-input { width: auto; min-height: var(--yl-input-height-sm); flex: none; }
 .toc-list li + li { border-top: 1px solid var(--yl-border-subtle); }
 .toc-list button {
   display: grid;
@@ -243,7 +243,7 @@
   }
   .reader-title { font-size: 30px; line-height: 38px; }
   .reader-intro { font-size: 18px; line-height: 30px; }
-  .setting-choices button, .reading-themes button, .size-stepper .icon-button, .rate-input {
+  .setting-choices button, .reading-themes button, .size-stepper .icon-button, .input.rate-input {
     min-width: var(--yl-tap-target-min);
     min-height: var(--yl-tap-target-min);
   }
