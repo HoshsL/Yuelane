@@ -10,6 +10,8 @@ import { useReadingPosition } from "./readingPosition";
 import { useReaderSpeech } from "./readerSpeech";
 import { preferenceStyle, RateSelect, ReaderSettings } from "./ReaderSettings";
 import type { Preferences } from "./ReaderSettings";
+import { useArticleMarks } from "./useArticleMarks";
+import { SenseText } from "./SenseText";
 import { useWordLookup, WordPopover } from "./WordLookup";
 import { useReadingTime } from "./useReadingTime";
 
@@ -71,7 +73,8 @@ export function Reader({ article, settings, setSettings, onBack, onBookmark, isB
   const [mobile, setMobile] = useState(() => window.matchMedia("(max-width: 767px)").matches);
   const progress = useReadingPosition(article.id, article.reading, body);
   const speech = useReaderSpeech(article.paragraphs, settings.ttsRate);
-  const lookup = useWordLookup(article);
+  const sense = useArticleMarks(article.id);
+  const lookup = useWordLookup(article, sense.refresh);
   useReadingTime(article);
   const playing = !!speech.current;
 
@@ -241,7 +244,7 @@ export function Reader({ article, settings, setSettings, onBack, onBookmark, isB
                   ? speech.text[position].map((sentence, index) => index === speech.current?.sentence
                     ? <span key={index} className="spoken-sentence">{sentence}</span>
                     : sentence)
-                  : text}
+                  : <SenseText text={text} marks={sense.byParagraph.get(position) ?? []} />}
               </p>
             ))}
           </div>
@@ -262,7 +265,7 @@ export function Reader({ article, settings, setSettings, onBack, onBookmark, isB
           }} />
         </div>
       </main>
-      <WordPopover lookup={lookup} onClose={lookup.close} />
+      <WordPopover lookup={lookup} onClose={lookup.close} marks={sense.bySense} onMarksChanged={sense.refresh} />
     </div>
   );
 }

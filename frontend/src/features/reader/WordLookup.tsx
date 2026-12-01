@@ -3,8 +3,8 @@ import type { MouseEvent } from "react";
 import { X } from "lucide-react";
 import { Button, IconButton } from "../../components/Controls";
 import { ApiError } from "../../lib/api";
-import { keepWord, resolveWord } from "../../lib/learning";
-import type { ResolveResult } from "../../lib/learning";
+import { keepWord, resolveWord, setMasteryLevel } from "../../lib/learning";
+import type { ArticleMark, ResolveResult } from "../../lib/learning";
 import type { Article } from "../../lib/articles";
 
 const WORD = /[A-Za-z][A-Za-z'\u2019-]*/g;
@@ -69,7 +69,7 @@ type State =
 
 export type WordLookup = ReturnType<typeof useWordLookup>;
 
-export function useWordLookup(article: Article) {
+export function useWordLookup(article: Article, onMarksChanged?: () => void) {
   const [target, setTarget] = useState<Target | null>(null);
   const [state, setState] = useState<State>({ status: "loading" });
   const [keptAs, setKeptAs] = useState<number | null>(null);
@@ -129,6 +129,7 @@ export function useWordLookup(article: Article) {
       });
       setKeptAs(word.word_sense_id);
       setNotice("已收进生词本，今天复习时会出现。");
+      onMarksChanged?.();
     } catch (error) {
       setNotice(error instanceof ApiError ? error.message : "未能收进生词本，请稍后再试。");
     }
@@ -137,7 +138,12 @@ export function useWordLookup(article: Article) {
   return { target, state, keptAs, notice, onClick, close, keep };
 }
 
-export function WordPopover({ lookup, onClose }: { lookup: WordLookup; onClose: () => void }) {
+export function WordPopover({ lookup, onClose, marks, onMarksChanged }: {
+  lookup: WordLookup;
+  onClose: () => void;
+  marks: Map<number, ArticleMark>;
+  onMarksChanged: () => void;
+}) {
   const node = useRef<HTMLDivElement>(null);
   const { target, state, keptAs, notice } = lookup;
 
@@ -172,7 +178,9 @@ export function WordPopover({ lookup, onClose }: { lookup: WordLookup; onClose: 
       {state.status === "loading" && <p className="word-popover-muted">正在查词典…</p>}
       {state.status === "error" && <p className="word-popover-muted" role="alert">{state.message}</p>}
 
-      {state.status === "ready" && <PopoverBody result={state.result} kept={kept} onKeep={lookup.keep} />}
+      {state.status === "ready" && <PopoverBody result={state.result} kept={kept} onKeep={lookup.keep}
+        mark={state.result.word_sense_id ? marks.get(state.result.word_sense_id) : undefined}
+        onMarksChanged={onMarksChanged} />}
 
       {notice && <p className="word-popover-notice" role="status">{notice}</p>}
       {target.sentence && <blockquote className="word-popover-context" lang="en">{target.sentence}</blockquote>}
@@ -180,10 +188,12 @@ export function WordPopover({ lookup, onClose }: { lookup: WordLookup; onClose: 
   );
 }
 
-function PopoverBody({ result, kept, onKeep }: {
+function PopoverBody({ result, kept, onKeep, mark, onMarksChanged }: {
   result: ResolveResult;
   kept: boolean;
   onKeep: (payload: { sense_key?: string; term?: string; definition?: string; pos?: string | null }) => void;
+  mark?: ArticleMark;
+  onMarksChanged: () => void;
 }) {
   const [draft, setDraft] = useState("");
   const chosen = result.chosen_sense_key
@@ -212,9 +222,15 @@ function PopoverBody({ result, kept, onKeep }: {
         {chosen.pos && <span className="muted">{chosen.pos} </span>}{chosen.definition_zh}
       </p>
       {chosen.definition_en && <p className="word-popover-en" lang="en">{chosen.definition_en}</p>}
-      <Button variant="primary" disabled={kept} onClick={() => onKeep({ sense_key: chosen.sense_key })}>
-        {kept ? "已在生词本" : "收进生词本"}
-      </Button>
+      <div className="word-popover-actions">
+        <Button variant="primary" disabled={kept} onClick={() => onKeep({ sense_key: chosen.sense_key })}>
+          {kept ? "已在生词本" : "收进生词本"}
+        </Button>
+        {mark && mark.level > 0 && (
+          <Button variant="ghost" onClick={() => void restore(mark, onMarksChanged)}>恢复完整提示</Button>
+        )}
+      </div>
+      {mark && <p className="word-popover-level">辅助等级：{mark.level_label}</p>}
     </>;
   }
 
@@ -230,4 +246,14 @@ function PopoverBody({ result, kept, onKeep }: {
       {kept ? "已在生词本" : "收进生词本"}
     </Button>
   </>;
+}
+
+async function restore(mark: ArticleMark, onMarksChanged: () => void) {
+  try {
+    await setMasteryLevel(mark.word_sense_id, 0);
+    onMarksChanged();
+  } catch {
+    // The world does not end if the level is not restored; the next successful
+    // write will correct it.
+  }
 }

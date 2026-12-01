@@ -128,6 +128,29 @@ export type StudyReport = {
   due_today: number;
 };
 
+export type ArticleMark = {
+  word_sense_id: number;
+  sense_key: string;
+  lemma: string;
+  surface: string;
+  paragraph_index: number;
+  start: number;
+  end: number;
+  level: number;
+  level_label: string;
+  hint: string | null;
+  kept: boolean;
+};
+
+export type ArticleMarks = {
+  article_id: string;
+  marks: ArticleMark[];
+  level_counts: Record<string, number>;
+};
+
+export const loadArticleMarks = (articleId: number) =>
+  apiGet<ArticleMarks>(`/articles/${articleId}/marks`);
+
 export const resolveWord = (sentence: string, surface: string) =>
   apiPost<ResolveResult>("/lexicon/resolve", { sentence, surface });
 
