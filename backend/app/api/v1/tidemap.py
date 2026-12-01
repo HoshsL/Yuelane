@@ -43,7 +43,7 @@ def create_paragraph_event(
         session,
         user_id=LOCAL_USER_ID,
         article_id=article_id,
-        paragraph_id=payload.paragraph_id,
+        paragraph_index=payload.paragraph_index,
         event_type=payload.event_type,
         word_sense_id=payload.word_sense_id,
         dwell_seconds=payload.dwell_seconds,
@@ -51,7 +51,7 @@ def create_paragraph_event(
     return ParagraphEventOut(
         id=event.id,
         article_id=event.article_id,
-        paragraph_id=event.paragraph_id,
+        paragraph_index=event.paragraph_index,
         event_type=event.event_type,
         word_sense_id=event.word_sense_id,
         dwell_seconds=event.dwell_seconds,
@@ -66,7 +66,7 @@ def tide_map(article_id: UUID, session: Session = Depends(get_db)) -> TideMapOut
         article_id=article_id,
         paragraphs=[
             ParagraphSignalOut(
-                paragraph_id=signal.paragraph_id,
+                paragraph_index=signal.paragraph_index,
                 lookups=signal.lookups,
                 explain_requests=signal.explain_requests,
                 repeat_reads=signal.repeat_reads,

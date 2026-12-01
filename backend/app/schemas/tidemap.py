@@ -6,9 +6,13 @@ from pydantic import BaseModel, Field
 
 
 class ParagraphEventCreate(BaseModel):
-    """One paragraph-level signal reported by the reader."""
+    """One paragraph-level signal reported by the reader.
 
-    paragraph_id: UUID
+    The reader addresses paragraphs by position; the server derives the stable
+    paragraph id from the article and that position.
+    """
+
+    paragraph_index: int = Field(ge=0, le=120_000)
     event_type: str = Field(min_length=1, max_length=40)
     word_sense_id: int | None = None
     dwell_seconds: float | None = Field(default=None, ge=0.0, le=86_400.0)
@@ -19,7 +23,7 @@ class ParagraphEventOut(BaseModel):
 
     id: int
     article_id: UUID
-    paragraph_id: UUID
+    paragraph_index: int
     event_type: str
     word_sense_id: int | None
     dwell_seconds: float | None
@@ -37,7 +41,7 @@ class TopSenseOut(BaseModel):
 class ParagraphSignalOut(BaseModel):
     """One paragraph's difficulty signal and the evidence behind it."""
 
-    paragraph_id: UUID
+    paragraph_index: int
     lookups: int
     explain_requests: int
     repeat_reads: int
