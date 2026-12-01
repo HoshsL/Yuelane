@@ -94,7 +94,15 @@ def _resolve_sense(session: Session, payload: VocabularyCreate) -> WordSense:
             raise_api_error(404, "word_sense_not_found", "词义不存在")
         return sense
 
-    record = get_dictionary_provider().find(payload.sense_key or "")
-    if record is None:
-        raise_api_error(422, "sense_key_unknown", "词典中没有该词义标识")
-    return lexicon_service.ensure_sense(session, record)
+    if payload.sense_key:
+        record = get_dictionary_provider().find(payload.sense_key)
+        if record is None:
+            raise_api_error(422, "sense_key_unknown", "词典中没有该词义标识")
+        return lexicon_service.ensure_sense(session, record)
+
+    return lexicon_service.ensure_user_sense(
+        session,
+        term=payload.term or "",
+        definition=payload.definition or "",
+        pos=payload.pos,
+    )

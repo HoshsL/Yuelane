@@ -1,5 +1,6 @@
 """LexiDNA service: resolve senses and persist occurrences."""
 
+import hashlib
 import re
 from collections.abc import Sequence
 from dataclasses import dataclass
@@ -125,16 +126,7 @@ def ensure_sense(session: Session, record: SenseRecord) -> WordSense:
     if existing is not None:
         return existing
 
-    lexeme = session.scalars(
-        select(Lexeme).where(Lexeme.lemma == record.lemma, Lexeme.pos == record.pos)
-    ).first()
-    if lexeme is None:
-        lexeme = Lexeme(lemma=record.lemma, pos=record.pos, phonetic=record.phonetic)
-        session.add(lexeme)
-        session.flush()
-    elif record.phonetic and not lexeme.phonetic:
-        lexeme.phonetic = record.phonetic
-
+    lexeme = _ensure_lexeme(session, record.lemma, record.pos, record.phonetic)
     sense = WordSense(
         lexeme_id=lexeme.id,
         sense_key=record.sense_key,
@@ -146,6 +138,59 @@ def ensure_sense(session: Session, record: SenseRecord) -> WordSense:
     session.add(sense)
     session.flush()
     return sense
+
+
+def ensure_user_sense(
+    session: Session,
+    *,
+    term: str,
+    definition: str,
+    pos: str | None = None,
+) -> WordSense:
+    """Store a sense the learner defined themselves.
+
+    Local dictionaries never cover every word an article uses. Rather than
+    refusing the word, the notebook keeps the learner's own definition under a
+    ``user`` key, so the same spelling and meaning resolves to the same sense on
+    the next article.
+    """
+    lemma = lexidna.lemmatise(term)
+    digest = hashlib.sha1(f"{lemma}|{definition.strip()}".encode("utf-8")).hexdigest()[:12]
+    sense_key = f"{lemma}#user#{digest}"
+
+    existing = session.scalars(
+        select(WordSense).where(WordSense.sense_key == sense_key)
+    ).first()
+    if existing is not None:
+        return existing
+
+    lexeme = _ensure_lexeme(session, lemma, pos, None)
+    sense = WordSense(
+        lexeme_id=lexeme.id,
+        sense_key=sense_key,
+        definition_zh=definition.strip(),
+        definition_en=None,
+        source="user",
+        confidence=1.0,
+    )
+    session.add(sense)
+    session.flush()
+    return sense
+
+
+def _ensure_lexeme(session: Session, lemma: str, pos: str | None, phonetic: str | None) -> Lexeme:
+    statement = select(Lexeme).where(Lexeme.lemma == lemma)
+    statement = (
+        statement.where(Lexeme.pos.is_(None)) if pos is None else statement.where(Lexeme.pos == pos)
+    )
+    lexeme = session.scalars(statement).first()
+    if lexeme is None:
+        lexeme = Lexeme(lemma=lemma, pos=pos, phonetic=phonetic)
+        session.add(lexeme)
+        session.flush()
+    elif phonetic and not lexeme.phonetic:
+        lexeme.phonetic = phonetic
+    return lexeme
 
 
 def record_occurrence(

@@ -101,3 +101,47 @@ def test_a_missing_identifier_is_rejected(client) -> None:
     response = client.post("/api/v1/vocabulary", json={})
 
     assert response.status_code == 422
+
+
+def test_a_word_the_dictionary_lacks_can_be_kept_with_the_learners_own_definition(client) -> None:
+    entry = client.post(
+        "/api/v1/vocabulary",
+        json={
+            "term": "harbour",
+            "definition": "港口；避风处",
+            "context": "The harbour emptied before the storm.",
+        },
+    ).json()
+
+    assert entry["term"] == "harbour"
+    assert entry["definition"] == "港口；避风处"
+    assert entry["level"] == 0
+
+
+def test_the_same_own_definition_reuses_one_sense(client) -> None:
+    first = client.post(
+        "/api/v1/vocabulary", json={"term": "harbour", "definition": "港口；避风处"}
+    ).json()
+    second = client.post(
+        "/api/v1/vocabulary", json={"term": "harbours", "definition": "港口；避风处"}
+    ).json()
+
+    assert first["word_sense_id"] == second["word_sense_id"]
+
+
+def test_resolve_reports_whether_the_word_is_already_kept(client) -> None:
+    sentence = "She had to address the problem before sunrise."
+
+    before = client.post(
+        "/api/v1/lexicon/resolve", json={"sentence": sentence, "surface": "address"}
+    ).json()
+    assert before["kept"] is False
+    assert before["word_sense_id"] is None
+
+    client.post("/api/v1/vocabulary", json={"sense_key": before["chosen_sense_key"]})
+
+    after = client.post(
+        "/api/v1/lexicon/resolve", json={"sentence": sentence, "surface": "address"}
+    ).json()
+    assert after["kept"] is True
+    assert after["word_sense_id"] is not None

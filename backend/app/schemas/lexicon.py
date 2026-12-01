@@ -36,6 +36,8 @@ class ResolveResponse(BaseModel):
     confidence: float
     ambiguous: bool
     reason: str
+    word_sense_id: int | None = None
+    kept: bool = False
     candidates: list[SenseCandidateOut]
 
 

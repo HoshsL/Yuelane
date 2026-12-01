@@ -10,10 +10,19 @@ from app.core.time import as_utc, iso_utc
 
 
 class VocabularyCreate(BaseModel):
-    """Keep one sense. Either an existing sense id or a dictionary key is needed."""
+    """Keep one sense.
+
+    Three ways to name it: an existing sense id, a dictionary key, or a word the
+    learner spelled out with their own definition. The last one exists because a
+    local dictionary will never cover every word in an article, and a word the
+    dictionary lacks must still be keepable.
+    """
 
     word_sense_id: int | None = Field(default=None, ge=1)
     sense_key: str | None = Field(default=None, min_length=1, max_length=160)
+    term: str | None = Field(default=None, min_length=1, max_length=120)
+    definition: str | None = Field(default=None, min_length=1, max_length=300)
+    pos: str | None = Field(default=None, max_length=16)
     article_id: UUID | None = None
     article_ref: int | None = Field(default=None, ge=1)
     source_title: str | None = Field(default=None, max_length=180)
@@ -21,9 +30,11 @@ class VocabularyCreate(BaseModel):
 
     @model_validator(mode="after")
     def _need_one_identifier(self) -> "VocabularyCreate":
-        if self.word_sense_id is None and self.sense_key is None:
-            raise ValueError("需要提供 word_sense_id 或 sense_key")
-        return self
+        if self.word_sense_id is not None or self.sense_key:
+            return self
+        if self.term and self.definition:
+            return self
+        raise ValueError("需要提供 word_sense_id、sense_key，或 term 与 definition")
 
 
 class VocabularyWordOut(BaseModel):
