@@ -42,8 +42,6 @@
   white-space: nowrap;
 }
 .reader-control[aria-expanded="true"] { background: var(--yl-action-ghost-bg-hover); }
-.reader-control > svg.lucide-bookmark { fill: transparent; transition: fill var(--yl-motion-hover); }
-.reader-control[aria-pressed="true"] > svg.lucide-bookmark { fill: var(--yl-action-primary); }
 .reading-progress {
   position: absolute;
   inset: 0 0 auto;

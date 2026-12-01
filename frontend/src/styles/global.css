@@ -303,3 +303,22 @@ body:has(dialog[open]) { overflow: hidden; }
   .button-spinner svg { animation: none; }
   .modal[open]:not([data-exiting]), .modal.mobile-sheet[open]:not([data-exiting]) { animation-name: fade-in; }
 }
+
+/* Bookmark feedback follows the saved state returned by the library. */
+button[aria-pressed] svg.lucide-bookmark {
+  fill: transparent;
+  transform: scale(1);
+  transform-origin: center;
+  transition: fill var(--yl-motion-enter), color var(--yl-motion-enter), transform var(--yl-motion-enter);
+}
+button[aria-pressed="true"] svg.lucide-bookmark {
+  fill: var(--yl-action-primary);
+  color: var(--yl-action-primary);
+  transform: scale(1.02);
+}
+button[aria-pressed]:active svg.lucide-bookmark { transform: scale(0.98); }
+@media (prefers-reduced-motion: reduce) {
+  button[aria-pressed] svg.lucide-bookmark,
+  button[aria-pressed]:active svg.lucide-bookmark,
+  button[aria-pressed="true"] svg.lucide-bookmark { transition: none; transform: none; }
+}
