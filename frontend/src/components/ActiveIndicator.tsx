@@ -7,21 +7,35 @@ export function ActiveIndicator({ selection, activeSelector }: { selection: stri
     const indicator = marker.current;
     const parent = indicator?.parentElement;
     if (!indicator || !parent) return;
-
-    function position() {
-      const target = parent?.querySelector<HTMLElement>(activeSelector);
-      if (!indicator || !target || !target.offsetWidth) {
-        indicator?.removeAttribute("data-positioned");
-        return;
-      }
-      const { offsetLeft, offsetTop, offsetWidth, offsetHeight } = target;
-      indicator.style.transform = "translate(" + offsetLeft + "px, " + (offsetTop + offsetHeight) + "px) scaleX(" + offsetWidth + ")";
-      indicator.setAttribute("data-positioned", "");
+    const target = parent.querySelector<HTMLElement>(activeSelector);
+    const label = target?.querySelector<HTMLElement>("[data-indicator-label]") ?? target;
+    if (!target || !label) {
+      indicator.removeAttribute("data-positioned");
+      return;
     }
 
-    position();
-    const observer = new ResizeObserver(position);
+    const position = (slide: boolean) => {
+      const bounds = parent.getBoundingClientRect();
+      const text = label.getBoundingClientRect();
+      const item = target.getBoundingClientRect();
+      if (!text.width) {
+        indicator.removeAttribute("data-positioned");
+        return;
+      }
+      const left = text.left - bounds.left;
+      const transform = "translateX(" + left + "px) scaleX(" + text.width + ")";
+      if (indicator.style.transform !== transform) {
+        indicator.toggleAttribute("data-slide", slide && indicator.hasAttribute("data-positioned"));
+        indicator.style.transform = transform;
+      }
+      indicator.style.setProperty("--indicator-row-end", (item.bottom - bounds.top) + "px");
+      indicator.setAttribute("data-positioned", "");
+    };
+
+    position(true);
+    const observer = new ResizeObserver(() => position(false));
     observer.observe(parent);
+    observer.observe(label);
     return () => observer.disconnect();
   }, [activeSelector, selection]);
 

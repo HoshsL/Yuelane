@@ -16,11 +16,39 @@
   line-height: var(--yl-text-body-lh);
   color: var(--yl-text-primary);
   background: var(--yl-surface-canvas);
+  scrollbar-gutter: stable;
   color-scheme: light;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   text-size-adjust: 100%;
   -webkit-text-size-adjust: 100%;
+}
+
+@supports not (scrollbar-gutter: stable) {
+  :root { overflow-y: scroll; }
+}
+
+@supports not selector(::-webkit-scrollbar) {
+  :root { scrollbar-color: var(--yl-border-control) var(--yl-surface-canvas); scrollbar-width: thin; }
+}
+
+:root::-webkit-scrollbar { width: var(--yl-space-3); }
+:root::-webkit-scrollbar-track { background-color: var(--yl-surface-canvas); }
+:root::-webkit-scrollbar-thumb {
+  background-color: var(--yl-border-control);
+  background-clip: content-box;
+  border: var(--yl-focus-width) solid transparent;
+  border-radius: var(--yl-radius-sm);
+}
+:root::-webkit-scrollbar-thumb:hover { background-color: var(--yl-focus-ring); }
+:root::-webkit-scrollbar-thumb:active { background-color: var(--yl-action-primary); }
+
+@media (forced-colors: active) {
+  :root { scrollbar-color: auto; }
+  :root::-webkit-scrollbar-track { background-color: Canvas; }
+  :root::-webkit-scrollbar-thumb,
+  :root::-webkit-scrollbar-thumb:hover,
+  :root::-webkit-scrollbar-thumb:active { background-color: ButtonText; }
 }
 
 @media (min-width: 768px) {

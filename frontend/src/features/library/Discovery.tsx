@@ -197,7 +197,7 @@ export function Discovery({ library, onImport, onBookmark, isBookmarking, bookma
                 tabIndex={library.topic === value ? 0 : -1}
                 onClick={() => library.changeTopic(value)}
                 onKeyDown={(event) => onTabKey(event, index)}
-              >{label}</button>
+              ><span data-indicator-label>{label}</span></button>
             ))}
             <ActiveIndicator selection={library.topic} activeSelector='[aria-selected="true"]' />
           </div>

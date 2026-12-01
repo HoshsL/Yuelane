@@ -1,4 +1,3 @@
-import { useEffect, useState } from "react";
 import type { PropsWithChildren } from "react";
 import { BookOpen, ChartNoAxesColumn, Menu, Search, TimerReset } from "lucide-react";
 import logo from "../../../design-system/logo.svg";
@@ -7,39 +6,32 @@ import { ActionLink, Button, Icon, IconButton, Modal } from "../components/Contr
 import { sections } from "./navigation";
 
 export function Masthead({ path, onSearch, onMenu }: { path: string; onSearch: () => void; onMenu: () => void }) {
-  const [compact, setCompact] = useState(() => window.scrollY > 64);
-  useEffect(() => {
-    const onScroll = () => setCompact(window.scrollY > 64);
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
-  }, []);
-
   const mac = /Mac|iPhone|iPad/.test(navigator.platform);
   return (
-    <div className="masthead-slot">
-      <header className="masthead" data-compact={compact || undefined}>
-        <div className="masthead-inner shell-width">
-          <a className="brand" href="/" aria-label="阅澜 Yuelane · 发现">
-            <img width={36} height={36} src={logo} alt="" />
-            <span>阅澜</span>
-          </a>
-          <nav className="desktop-nav" aria-label="主导航">
-            {sections.map(({ href, label }) => (
-              <a key={href} href={href} aria-current={path === href ? "page" : undefined}>{label}</a>
-            ))}
-            <ActiveIndicator selection={path} activeSelector='[aria-current="page"]' />
-          </nav>
-          <div className="masthead-actions">
-            <Button className="desktop-search" variant="ghost" onClick={onSearch} aria-haspopup="dialog" aria-keyshortcuts="Control+K Meta+K">
-              <Icon icon={Search} size={18} /><span>搜索</span><kbd aria-hidden="true">{mac ? "⌘ K" : "Ctrl K"}</kbd>
-            </Button>
-            <IconButton className="mobile-search" icon={Search} label="搜索文章" aria-haspopup="dialog" onClick={onSearch} />
-            <IconButton className="menu-trigger" icon={Menu} iconSize={20} label="打开菜单"
-              aria-haspopup="dialog" onClick={onMenu} />
-          </div>
+    <header className="masthead">
+      <div className="masthead-inner shell-width">
+        <a className="brand" href="/" aria-label="阅澜 Yuelane · 发现">
+          <img width={36} height={36} src={logo} alt="" />
+          <span>阅澜</span>
+        </a>
+        <nav className="desktop-nav" aria-label="主导航">
+          {sections.map(({ href, label }) => (
+            <a key={href} href={href} aria-current={path === href ? "page" : undefined}>
+              <span data-indicator-label>{label}</span>
+            </a>
+          ))}
+          <ActiveIndicator selection={path} activeSelector='[aria-current="page"]' />
+        </nav>
+        <div className="masthead-actions">
+          <Button className="desktop-search" variant="ghost" onClick={onSearch} aria-haspopup="dialog" aria-keyshortcuts="Control+K Meta+K">
+            <Icon icon={Search} size={18} /><span>搜索</span><kbd aria-hidden="true">{mac ? "⌘ K" : "Ctrl K"}</kbd>
+          </Button>
+          <IconButton className="mobile-search" icon={Search} label="搜索文章" aria-haspopup="dialog" onClick={onSearch} />
+          <IconButton className="menu-trigger" icon={Menu} iconSize={20} label="打开菜单"
+            aria-haspopup="dialog" onClick={onMenu} />
         </div>
-      </header>
-    </div>
+      </div>
+    </header>
   );
 }
 
