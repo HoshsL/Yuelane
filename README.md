@@ -6,6 +6,13 @@
 
 阅读器支持按段落跳转、保存阅读位置、纸色和白色主题，以及字体、字号、行距和版心设置。朗读使用设备上可用的本地英语语音。生词本、复习和学习报告仍在规划中。
 
+文章库之外还提供四个按需使用的学习实验室：
+
+- **SyntaxLab**：主干提取、显式从句折叠、结构关系与语法成分解释。
+- **MirrorRead**：原文、简化英文和可选中文解释，附逐句对应与数字事实校验。
+- **Perspective**：同一事件多篇报道的共同事实、不同重点与措辞线索，并关联原文证据。
+- **Independence Index**：透明的个人阅读独立性评分与本地历史趋势。
+
 ## 目录
 
 ```text
@@ -15,13 +22,14 @@ Yuelane/
 │   └── src/
 │       ├── app/           应用入口、页面切换与导航
 │       ├── components/    按钮、图标和对话框
-│       ├── features/      发现与阅读
+│       ├── data/          学习实验室演示语料
+│       ├── features/      发现、阅读、学习实验室
 │       ├── lib/           文章 API 与共用类型
 │       └── styles/        全局样式
 ├── backend/               FastAPI、配置、数据库和迁移入口
-│   ├── app/               API、文章模型、查询和导入逻辑
+│   ├── app/               API、文章库、学习算法与模型
 │   ├── alembic/           数据库迁移
-│   └── tests/             配置、健康检查与文章 API 测试
+│   └── tests/             配置、文章与学习功能测试
 ├── data/                  本地 SQLite 数据目录，数据库文件不提交
 ├── design-system/         原始设计令牌、品牌资产和静态原型
 ├── docs/                  产品、架构与设计文档
@@ -72,6 +80,38 @@ npm run dev:api
 
 如需使用其他数据库路径，可复制 `.env.example` 为 `.env`，设置 `YUELANE_DATABASE_URL` 并确保父目录存在。若目录保留早期原型的 `data/yuelane.db`，应为本地版使用独立的数据库路径。`v2` 迁移清理由早期 `v1` 安装的示例文章及其阅读记录，保留用户通过导入功能创建的文章。
 
+`v3` 迁移创建学习实验室的分析缓存与独立阅读评估表。Local Edition 默认在启动时补齐当前模型表；可通过 `YUELANE_AUTO_CREATE_SCHEMA=false` 关闭自动建表，仅使用 Alembic。
+
+## 功能 API
+
+所有接口位于 `/api/v1`：
+
+| 方法 | 路径 | 用途 |
+| --- | --- | --- |
+| `GET` | `/health` | 进程健康检查 |
+| `GET/POST` | `/articles` | 文章列表与导入 |
+| `GET/PUT` | `/articles/{id}` | 文章详情、进度和收藏 |
+| `POST` | `/labs/syntax/analyze` | 分析一个英文句子 |
+| `POST` | `/labs/mirror/read` | 生成简化文章与句段对应 |
+| `POST` | `/labs/perspective/compare` | 比较同一事件的多篇报道 |
+| `POST` | `/labs/independence/assess` | 计算并保存个人独立性评估 |
+| `GET` | `/labs/independence/history` | 读取本地个人评估历史 |
+| `GET` | `/labs/capabilities` | 读取功能与 AI 配置能力 |
+
+接口字段、响应结构和示例见 [功能 API](docs/API.md)，评分与证据口径见 [学习功能算法](docs/ALGORITHM.md)。
+
+## 可选 AI 配置
+
+无 API Key 时，SyntaxLab、MirrorRead 与 Perspective 的本地能力仍可使用。MirrorRead 的中文解释和更复杂的英文改写需要 OpenAI 兼容的 `/chat/completions` 接口。将 `.env.example` 复制为 `.env` 后设置：
+
+```dotenv
+YUELANE_AI_BASE_URL=https://api.example.com/v1
+YUELANE_AI_API_KEY=replace-with-server-side-key
+YUELANE_AI_MODEL=model-name
+```
+
+密钥只由后端读取。MirrorRead 会校验 AI 输出是否覆盖全部原句并保留全部数字；校验失败时退回本地规则版并在响应中说明。
+
 ## Docker Compose
 
 安装并启动 Docker Desktop 后，在仓库根目录执行：
@@ -97,6 +137,8 @@ docker compose config
 `design-system/index.html` 和 `design-system/layouts.html` 是设计展示与布局原型，不是业务实现。开始新功能前，请先阅读 `docs/` 与根目录 `AGENTS.md`。
 
 前端通过相同来源的 `/api/v1` 访问后端。Lucide 提供设计规范指定的导航和阅读工具图标。
+
+真实构建、API 测试和响应式走查结果应以实际执行记录为准；仅完成代码检查不等于通过视觉或无障碍验收。
 
 ## AI 辅助代码审查
 

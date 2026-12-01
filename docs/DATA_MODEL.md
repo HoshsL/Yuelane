@@ -26,3 +26,12 @@
 - 用户的掌握度和复习卡片必须关联具体 WordSense，而不只是单词拼写。
 - 公共文章、词典和可复用分析可共享；生词本、掌握度、阅读进度、事件、复习记录和画像是私有数据。
 - 启用认证或多用户隔离时，私有数据访问和管理员操作都要由服务端验证身份并检查权限及所有权，不能信任前端传入的 user_id 或角色。
+
+## 当前功能表
+
+本轮实现先落两张支撑表，避免把演示结果写入公共内容表：
+
+- `analysis_cache`：以 `feature + content_hash` 保存 SyntaxLab、MirrorRead、Perspective 的结构化结果和 Provider 标识。相同输入在本地复用缓存；公共内容与用户学习数据尚未接入此表。
+- `independence_assessment`：保存本地学习者的原始五项指标、综合分、能力状态、维度说明、时间和备注。`learner_key` 当前固定为服务端常量 `local`。
+
+`independence_assessment` 属于私有学习数据。未来启用账户后，应将其关联到验证后的用户身份，禁止客户端指定 `learner_key`。当前 schema 不替代规划中的 `Article`、`WordSense`、`ReadingEvent`、`ReviewCard` 等完整学习模型。

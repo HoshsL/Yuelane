@@ -20,6 +20,11 @@ class Settings(BaseSettings):
     )
 
     database_url: str = f"sqlite:///{DEFAULT_DATABASE_PATH.as_posix()}"
+    auto_create_schema: bool = True
+    ai_base_url: str = ""
+    ai_api_key: str = ""
+    ai_model: str = ""
+    ai_timeout_seconds: float = 12.0
 
 
 @lru_cache

@@ -153,6 +153,13 @@
   --yl-chart-baseline: var(--yl-border-mid);
   --yl-chart-fill-top: rgba(66, 105, 90, 0.14);
   --yl-chart-fill-bottom: rgba(66, 105, 90, 0.00);
+
+  /* 2.9 Analysis — 句子结构与证据标记 */
+  --yl-syntax-main: var(--yl-sea-600);
+  --yl-syntax-modifier: var(--yl-sand-600);
+  --yl-syntax-connector: var(--yl-text-secondary);
+  --yl-analysis-generated-bg: var(--yl-surface-subtle);
+  --yl-analysis-evidence-border: var(--yl-border-strong);
 }
 
 /* ---------------------------------------------------------------------------
@@ -392,6 +399,12 @@
   --yl-heatmap-2: var(--yl-sea-300);
   --yl-heatmap-3: var(--yl-sea-500);
   --yl-heatmap-4: var(--yl-sea-700);
+
+  /* SyntaxLab / evidence */
+  --yl-syntax-main-stroke: var(--yl-syntax-main);
+  --yl-syntax-modifier-stroke: var(--yl-syntax-modifier);
+  --yl-syntax-tree-line: var(--yl-border-default);
+  --yl-evidence-quote-border: var(--yl-analysis-evidence-border);
 }
 
 /* ---------------------------------------------------------------------------

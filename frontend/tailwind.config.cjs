@@ -15,6 +15,11 @@ module.exports = {
         ink: "var(--yl-text-primary)",
         muted: "var(--yl-text-secondary)",
         brand: "var(--yl-action-primary)",
+        syntax: {
+          main: "var(--yl-syntax-main)",
+          modifier: "var(--yl-syntax-modifier)",
+          connector: "var(--yl-syntax-connector)",
+        },
       },
       fontFamily: {
         serif: "var(--yl-font-serif)",

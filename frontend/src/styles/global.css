@@ -2,6 +2,7 @@
 @import "./library.css";
 @import "./reader.css";
 @import "./transitions.css";
+@import "./labs.css";
 
 @tailwind base;
 @tailwind components;
