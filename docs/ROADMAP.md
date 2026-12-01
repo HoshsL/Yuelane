@@ -1,13 +1,21 @@
 # 开发路线与验收
 
-## Phase 0 — Repository Foundation（当前）
+## Phase 0 — Repository Foundation
 - Monorepo 骨架、前端壳页面、后端 health endpoint。
 - SQLite 默认配置、环境变量模板、Docker Compose。
 - README、基础测试、目录说明。
 - 不实现完整业务功能。
 
+## Phase 1 — Core MVP（进行中）
+
+> 状态说明：Phase 0 仍是基础交付。用户明确请求后，SyntaxLab、MirrorRead、Perspective 与 Independence Index 已作为跨阶段功能增量先行实现；这不代表 Phase 1 阅读器与词汇闭环已经完成。
+
 ## Phase 1 — Core MVP
 文章导入、阅读器、划词词典、生词本、进度、难度、FSRS、TTS。验收：不配置 API Key 也能完成基础阅读学习闭环。
+
+当前本地版提供纯文本导入和分组、可配置的外刊全文订阅源、文章组合筛选、收藏、续读、专注阅读器及设备英语朗读。示例文章仅用于开发和测试。划词词典、词义档案、自动难度评估、FSRS 和学习报告仍属待实现范围。
+
+生词本、复习会话和学习报告已提供开发预览。词条、复习评价与报告记录使用同一份内存数据，正式构建在相关后端接入前展示空态。
 
 ## Phase 2 — Differentiation
 LexiDNA、TideFade、TideMap、ContextEcho、SyntaxLab。验收：可操作、有持久化、有算法说明和测试。

@@ -1,16 +1,22 @@
 """Create the FastAPI application."""
 
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 
-from app.api.v1.echo import router as echo_router
-from app.api.v1.health import router as health_router
-from app.api.v1.lexicon import router as lexicon_router
-from app.api.v1.mastery import router as mastery_router
-from app.api.v1.tidemap import router as tidemap_router
+from app.api.v1 import router as v1_router
+from app.core.config import get_settings
+from app.db.base import Base
+from app.db.session import get_engine
+from app import models as _models  # noqa: F401
 
-app = FastAPI(title="阅澜 Yuelane", version="0.1.0")
-app.include_router(health_router, prefix="/api/v1")
-app.include_router(lexicon_router, prefix="/api/v1")
-app.include_router(mastery_router, prefix="/api/v1")
-app.include_router(tidemap_router, prefix="/api/v1")
-app.include_router(echo_router, prefix="/api/v1")
+
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    if get_settings().auto_create_schema:
+        Base.metadata.create_all(bind=get_engine())
+    yield
+
+
+app = FastAPI(title="阅澜 Yuelane", version="0.2.0", lifespan=lifespan)
+app.include_router(v1_router)

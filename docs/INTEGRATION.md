@@ -31,16 +31,17 @@
   └─ reading_integration.index_article_sentences()   建立倒排索引
 
 打开文章
+  ├─ reading_integration.index_article_sentences()    首次打开时补齐索引（旧数据）
   ├─ reading_integration.annotate_article_sentences() 一次标注并持久化全文句子
-  └─ GET  /articles/{id}/sense-marks     一次取回全部标记，用于渲染
+  └─ GET  /articles/{article_id}/sense-marks    一次取回全部标记，用于渲染
 
 阅读过程中
-  └─ POST /articles/{id}/paragraph-events
+  └─ POST /articles/{article_id}/paragraph-events
         paragraph_enter / paragraph_exit（带 dwell_seconds）
         lookup（带 word_sense_id）/ explain_request / repeat_read
 
 阅读结束
-  └─ GET  /articles/{id}/tide-map        困难段落与建议复习义项
+  └─ GET  /articles/{article_id}/tide-map        困难段落与建议复习义项
 
 复习
   ├─ GET  /echo/candidates/batch         按到期义项批量取陌生语境
@@ -77,6 +78,22 @@
 `word_occurrences` 与 `sense-marks` 中的 `start_offset`、`end_offset` 相对**句子文本**，与句子自身的字符区间一致。`annotate` 返回的偏移同样是句子内偏移。
 
 本模块不处理文章级或段落级偏移；阅读模块若需要跨句高亮，需要自行按段落拼接。
+
+### 标识映射
+
+阅读模块的文章用整数主键存储，对差异化模块只暴露 UUID：
+
+| 标识 | 来源 | 说明 |
+| --- | --- | --- |
+| `article_id`（UUID） | `Article.uid` | 每篇文章一个，建行时生成，删除后不复用 |
+| `sentence_id`（UUID） | `services/articles.py` 的 `reading_sentences()` | `uuid5(命名空间, "<article uid>:<段落序号>:<句序号>")` |
+| `paragraph_id` | 暂未使用 | 本模块只需要句子粒度 |
+
+句子 id 由文本位置派生，同一段落同一位置的句子永远得到同一个 id，因此重复索引或重复标注都是幂等的。文章正文被改写时应视为新内容：改写会改变句序与文本，旧句子留在索引里不会再被引用，但掌握度记录不受影响。
+
+`/articles/{article_id}/sense-marks`、`/articles/{article_id}/paragraph-events`、`/articles/{article_id}/tide-map` 里的 `article_id` 是这个 UUID，不是 `GET /articles/{id}` 的整数 id。阅读模块在 `GET /articles/{id}` 的详情响应里返回 `uid`，前端用它调用上述接口。
+
+调用时机：文章入库（`POST /articles`、外刊刷新）时建立句子索引；打开文章时，若该文章还没有词义标记，则补一次索引与标注。两处都由服务端触发，前端不参与。
 
 ### 事件类型与必填字段
 

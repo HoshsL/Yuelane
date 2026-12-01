@@ -7,7 +7,7 @@
 | 任务 | 优先查阅 | 重点 |
 | --- | --- | --- |
 | 产品范围或阶段 | [产品概要](./PRODUCT_BRIEF.md)、[功能规划](./FEATURES.md)、[路线图](./ROADMAP.md)、[决策记录](./DECISIONS.md) | 区分已实现、规划中和待确认事项。 |
-| 架构、数据或 API | [技术架构](./ARCHITECTURE.md)、[核心数据模型](./DATA_MODEL.md) | 保持本地优先、模块边界和私有数据隔离。 |
+| 架构、数据或 API | [技术架构](./ARCHITECTURE.md)、[核心数据模型](./DATA_MODEL.md)、[功能 API](./API.md)、[学习与差异化功能算法](./ALGORITHM.md)、[差异化模块对接说明](./INTEGRATION.md) | 保持本地优先、模块边界和私有数据隔离；核对证据、降级与指数口径，以及阅读模块与差异化模块的对接约定。 |
 | AI 参与项目协作 | [AI 辅助代码审查](./AI_COLLABORATION.md) | PR 首次及增量审查；了解接口配置、发送范围和人工复核要求。 |
 | 页面布局、品牌或交互 | [设计语言](./design-language.md)的对应章节、[页面布局原型](../design-system/layouts.html) | 查看目标页面、断点、交互层级和设计红线。 |
 | 色彩、字号、间距或其他 Token | [Token 规范](./design-tokens.md)、[tokens.css](../design-system/tokens.css) | 文档说明语义与用途；CSS 是当前实际生效的变量定义。 |
@@ -22,14 +22,12 @@
 - [tokens.css](../design-system/tokens.css)是现有 CSS 变量的实际取值，不代表每种组合都已通过无障碍验收。文档与实现不一致时，先记录两者和影响范围，按任务修复或报告；不要把任一方的存在当作已经通过验证。
 - [设计展示页](../design-system/index.html)是组件示例及反面示例的展示文档；其侧栏是文档目录，不是产品导航。它包含模拟数据、演示交互和用于说明的直接色值。[布局原型](../design-system/layouts.html)是低保真示意，不是生产页面或组件实现。不要直接复制展示页的外壳、反面示例或模拟行为到产品。
 - [DESIGN_SYSTEM.md](./DESIGN_SYSTEM.md)是早期视觉简要，用于保留背景；具体设计实施使用上述 v1 规范。它与小写连字符文件 `design-system.md` 是两个不同文件，注意大小写和命名。
-- 当前 [frontend](../frontend/) 是品牌壳；发现、阅读、生词本、复习和报告仍属规划。`frontend/tailwind.config.cjs` 只映射部分 Token；[Token 规范中的完整映射](./design-tokens.md#11-tailwind-主题映射)是建议示例，不代表当前配置已具备这些类名。shadcn/ui、Lucide 和 Motion 也不应仅因设计示例而被视为已安装。
+- 当前 [frontend](../frontend/) 实现了文章库、基础阅读器、四个学习实验室和三个学习页界面。示例读本、生词、复习卡和学习统计只在本地开发和测试时通过内存 Mock 提供；生词本、复习和报告在真实学习数据接入前只提供导航与空态。`frontend/tailwind.config.cjs` 映射部分 Token，[Token 规范中的完整映射](./design-tokens.md#11-tailwind-主题映射)为参考。Lucide 提供操作图标。
 
 ## 已知问题与待确认事项
 
-1. **对比度**：默认 `--yl-border-control` 为 `#C3CEC3`，在白色和纸色背景上的对比度约为 1.62:1、1.50:1，低于规范要求的 3:1。Neutral 标签的 `#68736D` 文字在 `#E9ECE7` 背景上约为 4.13:1，低于普通文字 4.5:1。涉及控件和信息文字时须检查实际相邻颜色及状态，不能仅凭使用已有 Token 判定合格；修订取值须同步规范、CSS 与示例。见[对比度表](./design-language.md#36-对比度实测表)。
-2. **现有品牌壳**：其 1024px 与 768px 断点边距、768px 顶栏高度及自定义标题尺度尚未对齐规范；品牌壳标题也没有专门规格。`frontend/index.html` 的 `theme-color` 使用固定色值，需审查其与语义 Token 的同步方式。修改该页面时先核对实际布局及适用的标题层级，不要将当前实现当作规范。
-3. **待确认决策**：中文文章标题字体、v1 夜读入口及发现页「继续阅读」见[设计语言开放问题](./design-language.md#12-开放问题)；最终 Logo、字体及其他资产的授权状态见[决策记录](./DECISIONS.md)。不要把建议或现有演示资产当成已确认的授权或功能。
-4. **规划功能的 Token**：句子解析的两种标记色尚无对应语义或组件 Token；学习趋势网格色在设计语言与组件规范中不一致。实施相应功能前需补齐或统一并同步相关资料，见[阅读组件](./design-language.md#l3--长难句结构解析)和 [LearningChart](./design-system.md#23-learningchart)。
+1. **原型差异**：阅读版心居中，而布局原型采用「700 + 48 + 420」三轨、正文自然左移，这一步属于提议。一级复习页沿用主导航，56px 顶栏用于进入复习会话后。
+2. **待确认决策**：中文文章标题字体、v1 夜读入口及发现页「继续阅读」见[设计语言开放问题](./design-language.md#12-开放问题)；最终 Logo、字体及其他资产的授权状态见[决策记录](./DECISIONS.md)。不要把建议或现有演示资产当成已确认的授权或功能。
 
 ## 执行与验证
 

@@ -4,7 +4,13 @@ services:
       context: .
       dockerfile: backend/Dockerfile
     environment:
-      YUELANE_DATABASE_URL: ${YUELANE_DATABASE_URL:-sqlite:////app/data/yuelane.db}
+      YUELANE_DATABASE_URL: ${YUELANE_DATABASE_URL:-sqlite:////app/data/yuelane-local.db}
+      YUELANE_ARTICLE_FEEDS: ${YUELANE_ARTICLE_FEEDS:-[]}
+      YUELANE_AUTO_CREATE_SCHEMA: ${YUELANE_AUTO_CREATE_SCHEMA:-true}
+      YUELANE_AI_BASE_URL: ${YUELANE_AI_BASE_URL:-}
+      YUELANE_AI_API_KEY: ${YUELANE_AI_API_KEY:-}
+      YUELANE_AI_MODEL: ${YUELANE_AI_MODEL:-}
+      YUELANE_AI_TIMEOUT_SECONDS: ${YUELANE_AI_TIMEOUT_SECONDS:-12}
     ports:
       - "127.0.0.1:8000:8000"
     volumes:

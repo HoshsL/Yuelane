@@ -31,10 +31,11 @@
   --yl-mist:       #DCE5DC;   /* Mist Green */
   --yl-ink:        #27332E;   /* Ink */
   --yl-ink-2:      #68736D;   /* Secondary Text */
+  --yl-ink-2-strong: #5C6862; /* 雾色底上的次级文字：标签等小字号场景，4.88:1 */
   --yl-ink-3:      #8B958E;   /* 仅用于禁用态与装饰，不可承载信息 */
   --yl-border:     #DDE3DC;   /* Border */
   --yl-border-mid: #CBD4C9;
-  --yl-border-ctl: #C3CEC3;   /* 现值对纸色 / 白色未达 3:1；不得仅凭此值判定控件合格 */
+  --yl-border-ctl: #7E8C82;   /* 控件边界：白色 3.52:1，纸色 3.26:1 */
 
   /* Sand — 沙金族：唯一强调色，用于 Editorial 细节 */
   --yl-sand-50:  #FAF6EF;
@@ -61,7 +62,7 @@
 /* ---------------------------------------------------------------------------
    2. SEMANTIC — 语义层（页面唯一可消费的颜色入口）
    --------------------------------------------------------------------------- */
-:root {
+:root, [data-theme="light"] {
   /* 2.1 Surface 背景面 */
   --yl-surface-canvas:      var(--yl-paper);
   --yl-surface-raised:      var(--yl-white);
@@ -105,8 +106,8 @@
 
   --yl-action-secondary-bg:        var(--yl-white);
   --yl-action-secondary-bg-hover:  var(--yl-sea-50);
-  --yl-action-secondary-border:    var(--yl-border-ctl);
-  --yl-action-secondary-border-hover: var(--yl-sea-300);
+  --yl-action-secondary-border:    var(--yl-border-control);
+  --yl-action-secondary-border-hover: var(--yl-focus-ring);
   --yl-action-secondary-fg:        var(--yl-ink);
 
   --yl-action-ghost-fg:        var(--yl-sea-700);
@@ -120,8 +121,8 @@
   --yl-action-disabled-bg:     var(--yl-fog);
 
   /* 2.5 Focus 焦点 */
-  --yl-focus-ring:        var(--yl-sea-500);
-  --yl-focus-ring-soft:   var(--yl-sea-200);
+  --yl-focus-ring:        #737373;
+  --yl-focus-ring-soft:   #DADADA;
   --yl-focus-ring-offset: var(--yl-paper);
   --yl-focus-width:       2px;
   --yl-focus-offset:      2px;
@@ -135,7 +136,7 @@
   --yl-status-danger-bg:  var(--yl-coral-100);
   --yl-status-info-fg:    var(--yl-sea-700);
   --yl-status-info-bg:    var(--yl-sea-100);
-  --yl-status-neutral-fg: var(--yl-ink-2);
+  --yl-status-neutral-fg: var(--yl-ink-2-strong);
   --yl-status-neutral-bg: var(--yl-fog);
 
   /* 2.7 掌握度 Mastery（0–4 段，只用 sea 阶） */
@@ -153,6 +154,13 @@
   --yl-chart-baseline: var(--yl-border-mid);
   --yl-chart-fill-top: rgba(66, 105, 90, 0.14);
   --yl-chart-fill-bottom: rgba(66, 105, 90, 0.00);
+
+  /* 2.9 Analysis — 句子结构与证据标记 */
+  --yl-syntax-main: var(--yl-sea-600);
+  --yl-syntax-modifier: var(--yl-sand-600);
+  --yl-syntax-connector: var(--yl-text-secondary);
+  --yl-analysis-generated-bg: var(--yl-surface-subtle);
+  --yl-analysis-evidence-border: var(--yl-border-strong);
 }
 
 /* ---------------------------------------------------------------------------
@@ -237,7 +245,7 @@
 /* ---------------------------------------------------------------------------
    6. SHADOW — 绿色调阴影，避免纯黑发灰
    --------------------------------------------------------------------------- */
-:root {
+:root, [data-theme="light"] {
   --yl-shadow-0: none;
   --yl-shadow-1: 0 1px 2px rgba(23, 38, 31, 0.04), 0 1px 1px rgba(23, 38, 31, 0.03);
   --yl-shadow-2: 0 2px 6px rgba(23, 38, 31, 0.05), 0 1px 2px rgba(23, 38, 31, 0.04);
@@ -253,6 +261,7 @@
   --yl-duration-instant: 80ms;
   --yl-duration-fast:    120ms;
   --yl-duration-base:    160ms;
+  --yl-duration-dialog:  200ms;
   --yl-duration-slow:    240ms;
   --yl-duration-deliberate: 320ms;
 
@@ -265,6 +274,7 @@
   --yl-motion-enter:   var(--yl-duration-base) var(--yl-ease-out);
   --yl-motion-exit:    var(--yl-duration-fast) var(--yl-ease-in-out);
   --yl-motion-overlay: var(--yl-duration-slow) var(--yl-ease-tide);
+  --yl-motion-dialog:  var(--yl-duration-dialog) var(--yl-ease-out);
   --yl-motion-page:      var(--yl-duration-slow) var(--yl-ease-out);      /* 进入页面：落座 */
   --yl-motion-page-exit: var(--yl-duration-fast) var(--yl-ease-in-out);   /* 离开页面：抽身 */
 }
@@ -313,7 +323,7 @@
 /* ---------------------------------------------------------------------------
    9. COMPONENT TOKENS — 组件专用
    --------------------------------------------------------------------------- */
-:root {
+:root, [data-theme="light"] {
   /* Button */
   --yl-btn-height-xs: 28px;
   --yl-btn-height-sm: 32px;
@@ -335,7 +345,7 @@
   --yl-input-radius: var(--yl-radius-md);
   --yl-input-bg: var(--yl-white);
   --yl-input-border: var(--yl-border-control);
-  --yl-input-placeholder: #7C8780;
+  --yl-input-placeholder: var(--yl-text-secondary);
 
   /* Card */
   --yl-card-bg: var(--yl-white);
@@ -390,11 +400,22 @@
   --yl-heatmap-2: var(--yl-sea-300);
   --yl-heatmap-3: var(--yl-sea-500);
   --yl-heatmap-4: var(--yl-sea-700);
+
+  /* SyntaxLab / evidence */
+  --yl-syntax-main-stroke: var(--yl-syntax-main);
+  --yl-syntax-modifier-stroke: var(--yl-syntax-modifier);
+  --yl-syntax-tree-line: var(--yl-border-default);
+  --yl-evidence-quote-border: var(--yl-analysis-evidence-border);
 }
 
 /* ---------------------------------------------------------------------------
    10. 阅读主题（独立于应用深色模式）
    --------------------------------------------------------------------------- */
+[data-reading-theme="system"] {
+  --yl-reader-bg: var(--yl-surface-canvas);
+  --yl-reader-text: var(--yl-text-primary);
+  --yl-reader-text-secondary: var(--yl-text-secondary);
+}
 [data-reading-theme="paper"] {
   --yl-reader-bg: #F7F6F1;
   --yl-reader-text: #27332E;
@@ -415,7 +436,7 @@
 }
 
 /* ---------------------------------------------------------------------------
-   11. 深色模式 — 预留结构，v1 不交付
+   11. 应用深色模式
    --------------------------------------------------------------------------- */
 [data-theme="dark"] {
   --yl-surface-canvas:    #141A17;
@@ -440,7 +461,7 @@
   --yl-border-subtle:     #232C27;
   --yl-border-default:    #2C3630;
   --yl-border-strong:     #3A453E;
-  --yl-border-control:    #46524A;
+  --yl-border-control:    #718479;
 
   --yl-action-primary:        #B5C9BB;
   --yl-action-primary-hover:  #CDDCD0;
@@ -448,14 +469,52 @@
   --yl-action-primary-fg:     #12261F;
   --yl-action-secondary-bg:   #1A211D;
 
-  --yl-focus-ring:      #B5C9BB;
-  --yl-focus-ring-soft: rgba(181, 201, 187, 0.28);
+  --yl-focus-ring:      #B7B7B7;
+  --yl-focus-ring-soft: rgba(183, 183, 183, 0.28);
   --yl-focus-ring-offset: #141A17;
 
   --yl-input-bg: #161C19;
   --yl-card-bg: #1A211D;
   --yl-toolbar-bg: #202824;
   --yl-popover-bg: #202824;
+  --yl-surface-subtle: var(--yl-surface-muted);
+  --yl-surface-scrim-deep: rgba(8, 12, 10, 0.68);
+  --yl-text-danger: #E5AAA0;
+  --yl-text-success: var(--yl-text-link);
+  --yl-action-secondary-bg-hover: var(--yl-surface-muted);
+  --yl-action-secondary-fg: var(--yl-text-primary);
+  --yl-action-primary-disabled: var(--yl-surface-muted);
+  --yl-action-ghost-fg: var(--yl-text-link);
+  --yl-action-ghost-bg-hover: var(--yl-surface-hover);
+  --yl-action-ghost-bg-active: var(--yl-surface-active);
+  --yl-action-danger: var(--yl-text-danger);
+  --yl-action-danger-hover: #F2C4BD;
+  --yl-action-danger-bg: #382923;
+  --yl-action-disabled-fg: var(--yl-text-tertiary);
+  --yl-action-disabled-bg: var(--yl-surface-sunken);
+  --yl-reader-progress-color: var(--yl-action-primary);
+  --yl-status-success-fg: var(--yl-text-link);
+  --yl-status-success-bg: var(--yl-surface-selected);
+  --yl-status-warning-fg: var(--yl-text-accent);
+  --yl-status-warning-bg: #332C23;
+  --yl-status-danger-fg: var(--yl-text-danger);
+  --yl-status-danger-bg: var(--yl-action-danger-bg);
+  --yl-status-info-fg: var(--yl-text-link);
+  --yl-status-info-bg: var(--yl-surface-selected);
+  --yl-status-neutral-fg: var(--yl-text-secondary);
+  --yl-status-neutral-bg: var(--yl-surface-muted);
+
+  --yl-mastery-0: var(--yl-border-default);
+  --yl-mastery-1: #426057;
+  --yl-mastery-2: #5C8275;
+  --yl-mastery-3: #81A597;
+  --yl-mastery-4: var(--yl-text-link);
+  --yl-chart-1: var(--yl-mastery-3);
+  --yl-chart-2: var(--yl-mastery-2);
+  --yl-chart-grid: var(--yl-border-default);
+  --yl-chart-baseline: var(--yl-border-strong);
+  --yl-chart-fill-top: rgba(129, 165, 151, 0.24);
+  --yl-chart-fill-bottom: rgba(129, 165, 151, 0);
 
   --yl-shadow-1: 0 1px 2px rgba(0, 0, 0, 0.32);
   --yl-shadow-2: 0 2px 8px rgba(0, 0, 0, 0.36);
@@ -469,9 +528,13 @@
 [data-contrast="high"] {
   --yl-text-secondary: #4C574F;
   --yl-border-default: #AEB9AE;
-  --yl-border-control: #7E8C82;
-  --yl-focus-ring: #244F43;
+  --yl-border-control: #4C574F;
+  --yl-focus-ring: #3F3F3F;
   --yl-focus-width: 3px;
+  --yl-action-secondary-border: var(--yl-border-control);
+  --yl-action-secondary-border-hover: var(--yl-focus-ring);
+  --yl-input-border: var(--yl-border-control);
+  --yl-input-placeholder: var(--yl-text-secondary);
   --yl-hl-saved-underline: #33584A;
 }
 
@@ -483,6 +546,7 @@
     --yl-duration-instant: 1ms;
     --yl-duration-fast: 1ms;
     --yl-duration-base: 1ms;
+    --yl-duration-dialog: 1ms;
     --yl-duration-slow: 1ms;
     --yl-duration-deliberate: 1ms;
   }

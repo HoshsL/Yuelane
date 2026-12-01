@@ -55,7 +55,7 @@ Component  --yl-{component}-{prop}    --yl-btn-height-md
 | `--yl-sea-200` | `#CDDCD0` | 浅描边、热力格 1 |
 | `--yl-sea-300` | `#B5C9BB` | Sea Glass：次级描边、已保存下划线 |
 | `--yl-sea-400` | `#8AA795` | 图表次级、热力格 3 |
-| `--yl-sea-500` | `#527966` | Sea Green：焦点环、次要强调 |
+| `--yl-sea-500` | `#527966` | Sea Green：次要强调 |
 | `--yl-sea-600` | `#42695A` | 进度条、图表主线 |
 | `--yl-sea-700` | `#33584A` | 链接、ghost 按钮文字 |
 | `--yl-sea-800` | `#244F43` | Deep Sea：主按钮、品牌色 |
@@ -72,10 +72,11 @@ Component  --yl-{component}-{prop}    --yl-btn-height-md
 | `--yl-mist` | `#DCE5DC` | Mist Green：选中底、徽章底 |
 | `--yl-ink` | `#27332E` | Ink：正文与标题 |
 | `--yl-ink-2` | `#68736D` | Secondary Text：次要文字 |
+| `--yl-ink-2-strong` | `#5C6862` | 雾色底上的次级文字：标签等小字号场景 |
 | `--yl-ink-3` | `#8B958E` | 仅禁用 / 装饰 |
 | `--yl-border` | `#DDE3DC` | Border：装饰性分隔线 |
 | `--yl-border-mid` | `#CBD4C9` | 中等描边（卡片 hover） |
-| `--yl-border-ctl` | `#C3CEC3` | 表单控件静态描边 |
+| `--yl-border-ctl` | `#7E8C82` | 表单控件静态描边 |
 
 ### 2.3 Primitive · Sand（沙金族）
 
@@ -145,11 +146,11 @@ Component  --yl-{component}-{prop}    --yl-btn-height-md
 | `--yl-border-subtle` | `#E9ECE7` | 列表分隔线 |
 | `--yl-border-default` | `#DDE3DC` | 卡片描边 |
 | `--yl-border-strong` | `#CBD4C9` | hover 描边 |
-| `--yl-border-control` | `#C3CEC3` | 输入框、可选控件 |
+| `--yl-border-control` | `#7E8C82` | 输入框、可选控件 |
 | `--yl-border-inverse` | `rgba(255,255,255,0.16)` | 深底分隔 |
 | `--yl-border-accent` | `#C59A68` | 强调下划线 |
 
-**已知冲突：**默认 `--yl-border-control` 在白色 / 纸色背景上分别约为 1.62:1 / 1.50:1，低于[设计语言](./design-language.md#36-对比度实测表)规定的 3:1。涉及可操作控件时，应验证实际背景与状态，不得仅因使用该 Token 而判定合格；最终修订须同步文档和 CSS。
+默认 `--yl-border-control` 在白色、纸色背景上分别约为 3.52:1、3.26:1。在雾色底上需要可辨认的边界时，使用 `--yl-action-secondary-border-hover`（约 3.98:1）。实际背景变化时需重新验证。
 
 ### 2.8 Semantic · Action
 
@@ -162,8 +163,8 @@ Component  --yl-{component}-{prop}    --yl-btn-height-md
 | `--yl-action-primary-disabled` | `#DCE5DC` | 禁用底 |
 | `--yl-action-secondary-bg` | `#FFFFFF` | 次按钮底 |
 | `--yl-action-secondary-bg-hover` | `#F3F7F3` | 次按钮 hover |
-| `--yl-action-secondary-border` | `#C3CEC3` | 次按钮描边 |
-| `--yl-action-secondary-border-hover` | `#B5C9BB` | 次按钮 hover 描边 |
+| `--yl-action-secondary-border` | `#7E8C82` | 次按钮描边 |
+| `--yl-action-secondary-border-hover` | `#737373` | 次按钮 hover / active 描边、雾色底控件描边 |
 | `--yl-action-secondary-fg` | `#27332E` | 次按钮文字 |
 | `--yl-action-ghost-fg` | `#33584A` | 文字按钮 |
 | `--yl-action-ghost-bg-hover` | `rgba(36,79,67,0.06)` | 文字按钮 hover |
@@ -178,12 +179,12 @@ Component  --yl-{component}-{prop}    --yl-btn-height-md
 
 | Token | 值 |
 | --- | --- |
-| `--yl-focus-ring` | `#527966` |
-| `--yl-focus-ring-soft` | `#CDDCD0` |
+| `--yl-focus-ring` | `#737373` |
+| `--yl-focus-ring-soft` | `#DADADA` |
 | `--yl-focus-ring-offset` | `#F7F6F1` |
 | `--yl-focus-width` | `2px` |
 | `--yl-focus-offset` | `2px` |
-| `--yl-shadow-focus` | `0 0 0 2px #CDDCD0` |
+| `--yl-shadow-focus` | `0 0 0 2px #DADADA` |
 
 ### 2.10 Semantic · Status
 
@@ -193,11 +194,11 @@ Component  --yl-{component}-{prop}    --yl-btn-height-md
 | Warning | `#8A6236` | `#F4EDE2` | 难度过高提示、复习积压 |
 | Danger | `#8A4A3E` | `#F3E3DE` | 同步失败、删除确认 |
 | Info | `#33584A` | `#E6EDE7` | 中性提示 |
-| Neutral | `#68736D` | `#E9ECE7` | 默认标签 |
+| Neutral | `#5C6862` | `#E9ECE7` | 默认标签 |
 
 > Success 与 Info 共用同一组颜色是刻意设计：避免引入「绿色 = 成功」的第三套绿。
 >
-> **已知冲突：**Neutral 的 `#68736D` 文字在 `#E9ECE7` 背景上约为 4.13:1，低于普通文字要求的 4.5:1。当前小字号标签不可仅凭该组合判定合格；调整前应逐项核对实际前景、背景和字号。
+> Neutral 的前景使用 `--yl-ink-2-strong`，在雾色底上为 4.88:1，满足普通文字的 4.5:1；`--yl-ink-2` 在同底上只有 4.13:1，不用于小字号标签。
 
 ### 2.11 Semantic · Mastery（掌握度）
 
@@ -221,7 +222,19 @@ Component  --yl-{component}-{prop}    --yl-btn-height-md
 | `--yl-chart-fill-top` | `rgba(66,105,90,0.14)` | 面积填充顶部 |
 | `--yl-chart-fill-bottom` | `rgba(66,105,90,0)` | 面积填充底部 |
 
-### 2.13 Semantic · Highlight（阅读标记）
+### 2.13 Semantic · Analysis（句子与证据）
+
+| Token | 值 | 用途 |
+| --- | --- | --- |
+| `--yl-syntax-main` | `#42695A` | 主干标记与结构主线 |
+| `--yl-syntax-modifier` | `#A87F52` | 从句与修饰标记 |
+| `--yl-syntax-connector` | `#68736D` | 连接与逻辑词 |
+| `--yl-analysis-generated-bg` | `#F3F7F3` | 生成内容标记底 |
+| `--yl-analysis-evidence-border` | `#CBD4C9` | 原文证据引用线 |
+
+组件层继续提供 `--yl-syntax-main-stroke`、`--yl-syntax-modifier-stroke`、`--yl-syntax-tree-line` 与 `--yl-evidence-quote-border`。前三色只承担结构区分，必须同时保留 `MAIN`、`RELATIVE`、`ADVERBIAL`、`PARALLEL` 等文字标签。
+
+### 2.14 Semantic · Highlight（阅读标记）
 
 | Token | 值 | 用途 |
 | --- | --- | --- |
@@ -232,7 +245,7 @@ Component  --yl-{component}-{prop}    --yl-btn-height-md
 | `--yl-hl-saved-underline-hover` | `#527966` | 已加入 hover |
 | `--yl-hl-active-bg` | `#E6EDE7` | 浮层打开中的词 |
 
-### 2.14 阅读主题（非应用主题）
+### 2.15 阅读主题（非应用主题）
 
 | Token | paper | white | night（预留） |
 | --- | --- | --- | --- |
@@ -241,7 +254,7 @@ Component  --yl-{component}-{prop}    --yl-btn-height-md
 | `--yl-reader-text-secondary` | `#68736D` | `#68736D` | `#9AA69E` |
 | `--yl-hl-saved-underline` | `#B5C9BB` | `#B5C9BB` | `#527966` |
 
-### 2.15 深色模式预留（v1 不交付）
+### 2.16 应用深色模式
 
 | Token | 值 |
 | --- | --- |
@@ -253,12 +266,12 @@ Component  --yl-{component}-{prop}    --yl-btn-height-md
 | `--yl-text-secondary` | `#A3AFA7` |
 | `--yl-text-tertiary` | `#6E7A72` |
 | `--yl-border-default` | `#2C3630` |
-| `--yl-border-control` | `#46524A` |
+| `--yl-border-control` | `#718479` |
 | `--yl-action-primary` | `#B5C9BB` |
 | `--yl-action-primary-fg` | `#12261F` |
-| `--yl-focus-ring` | `#B5C9BB` |
+| `--yl-focus-ring` | `#B7B7B7` |
 
-### 2.16 高对比模式（无障碍兜底）
+### 2.17 高对比模式（无障碍兜底）
 
 `<html data-contrast="high">`
 
@@ -266,8 +279,8 @@ Component  --yl-{component}-{prop}    --yl-btn-height-md
 | --- | --- | --- |
 | `--yl-text-secondary` | `#68736D` | `#4C574F` |
 | `--yl-border-default` | `#DDE3DC` | `#AEB9AE` |
-| `--yl-border-control` | `#C3CEC3` | `#7E8C82` |
-| `--yl-focus-ring` | `#527966` | `#244F43` |
+| `--yl-border-control` | `#7E8C82` | `#4C574F` |
+| `--yl-focus-ring` | `#737373` | `#3F3F3F` |
 | `--yl-focus-width` | `2px` | `3px` |
 | `--yl-hl-saved-underline` | `#B5C9BB` | `#33584A` |
 
@@ -393,11 +406,11 @@ Token 本身不随断点变化；页面在 `<768` 使用以下覆盖（Tailwind 
 | `--yl-border-subtle` | `1px solid #E9ECE7` |
 | `--yl-border-default` | `1px solid #DDE3DC` |
 | `--yl-border-strong` | `1px solid #CBD4C9` |
-| `--yl-border-control` | `1px solid #C3CEC3` |
+| `--yl-border-control` | `1px solid #7E8C82` |
 | `--yl-border-inverse` | `1px solid rgba(255,255,255,0.16)` |
 | `--yl-border-accent` | `1px solid #C59A68` |
 
-焦点环：`outline: 2px solid var(--yl-focus-ring); outline-offset: 2px;`
+焦点环使用 `outline: 2px solid var(--yl-focus-ring)`，按钮和链接偏移 2px，输入框偏移 -2px。
 
 ---
 
@@ -410,7 +423,7 @@ Token 本身不随断点变化；页面在 `<768` 使用以下覆盖（Tailwind 
 | `--yl-shadow-2` | `0 2px 6px rgba(23,38,31,.05), 0 1px 2px rgba(23,38,31,.04)` | 复习卡片、sticky |
 | `--yl-shadow-3` | `0 8px 24px rgba(23,38,31,.07), 0 2px 6px rgba(23,38,31,.04)` | Popover / Toolbar / Dropdown |
 | `--yl-shadow-4` | `0 16px 48px rgba(23,38,31,.09), 0 4px 12px rgba(23,38,31,.05)` | Dialog / Drawer |
-| `--yl-shadow-focus` | `0 0 0 2px #CDDCD0` | 输入框聚焦外环 |
+| `--yl-shadow-focus` | `0 0 0 2px #DADADA` | 辅助焦点阴影 |
 
 **规则**：阴影色相固定为 `rgba(23,38,31,·)`（绿调近黑）；禁止 `0 25px 50px` 级别扩散；禁止彩色阴影。
 
@@ -425,6 +438,7 @@ Token 本身不随断点变化；页面在 `<768` 使用以下覆盖（Tailwind 
 | `--yl-duration-instant` | 80ms | 消失、按下 |
 | `--yl-duration-fast` | 120ms | hover、tooltip、单词选中 |
 | `--yl-duration-base` | 160ms | 浮层、状态切换 |
+| `--yl-duration-dialog` | 200ms | 对话框进入 |
 | `--yl-duration-slow` | 240ms | Drawer、页面进入 |
 | `--yl-duration-deliberate` | 320ms | 完成态总览 |
 
@@ -445,10 +459,11 @@ Token 本身不随断点变化；页面在 `<768` 使用以下覆盖（Tailwind 
 | `--yl-motion-enter` | `160ms cubic-bezier(0.16, 1, 0.30, 1)` |
 | `--yl-motion-exit` | `120ms cubic-bezier(0.40, 0, 0.20, 1)` |
 | `--yl-motion-overlay` | `240ms cubic-bezier(0.33, 0, 0.12, 1)` |
+| `--yl-motion-dialog` | `200ms cubic-bezier(0.16, 1, 0.30, 1)` |
 | `--yl-motion-page` | `240ms cubic-bezier(0.16, 1, 0.30, 1)` |
 | `--yl-motion-page-exit` | `120ms cubic-bezier(0.40, 0, 0.20, 1)` |
 
-页面级转场只组合 `--yl-motion-page` 与 `--yl-motion-page-exit`，不在路由层另写时长；转场类型与适用场景见[设计语言 §7.6](./design-language.md#76-页面切换)。
+一级页面的内容区进入使用 `--yl-motion-enter`。专注面进入使用 `--yl-motion-page`，页面退出使用 `--yl-motion-page-exit`。转场类型与适用场景见[设计语言 §7.6](./design-language.md#76-页面切换)。
 
 ### 8.4 降级
 
@@ -557,8 +572,8 @@ shadcn/ui 组件依赖标准的 HSL 三元组变量（无 `hsl()` 包裹）。�
 
   /* 线与焦点 */
   --border: 111 11% 88%;             /* #DDE3DC */
-  --input: 111 13% 79%;              /* #C3CEC3 */
-  --ring: 151 19% 40%;               /* #527966 */
+  --input: 137 6% 52%;               /* #7E8C82 */
+  --ring: 0 0% 45%;                  /* #737373 */
 
   /* 圆角与图表 */
   --radius: 6px;
@@ -648,6 +663,11 @@ export default {
           secondary: "var(--yl-action-secondary-bg)",
           ghost: "var(--yl-action-ghost-fg)",
           danger: "var(--yl-action-danger)",
+        },
+        syntax: {
+          main: "var(--yl-syntax-main)",
+          modifier: "var(--yl-syntax-modifier)",
+          connector: "var(--yl-syntax-connector)",
         },
       },
       fontFamily: {
@@ -763,12 +783,12 @@ rg -n -g '*.tsx' -- '\[[0-9]+px\]|\[#[0-9A-Fa-f]{6}\]|rounded-(3xl|\[[0-9]+px\])
 | 类别 | 数量 |
 | --- | --- |
 | Color Primitive | 38 |
-| Semantic（含 Border） | 73 |
+| Semantic（含 Border） | 78 |
 | Typography | 76 |
 | Spacing | 14 |
 | Radius | 7 |
 | Shadow | 6 |
-| Motion | 15 |
+| Motion | 17 |
 | Layout / Z-index | 31 |
-| Component（含 Reader 与 Heatmap） | 61 |
-| **合计** | **321** |
+| Component（含 Reader、Heatmap 与 Analysis） | 65 |
+| **合计** | **330** |

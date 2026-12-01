@@ -1,6 +1,6 @@
-# API 契约｜差异化功能
+# 功能 API
 
-本文只覆盖差异化功能模块（TideFade、TideMap、LexiDNA、ContextEcho）的接口。文章导入、阅读器、生词本、复习与难度标注由基础功能模块提供，接口不在本文定义。
+本文覆盖学习实验室（SyntaxLab、MirrorRead、Perspective、Independence Index）与差异化功能模块（TideFade、TideMap、LexiDNA、ContextEcho）的接口。文章导入、阅读器、生词本、复习与难度标注由基础功能模块提供，接口不在本文定义。当前接口服务 Local Edition，客户端不传用户 ID。
 
 版本：`v0.1`
 基础路径：`/api/v1`
@@ -28,6 +28,102 @@
 `WordOccurrence` 只保存 `article_id` 与 `sentence_id` UUID，不声明外键，本模块不创建或删除文章。阅读模块删除文章后，本模块的义项记录仍然保留，因为掌握度属于用户而不属于文章。
 
 `sense-marks` 只返回**已记录**的义项出现位置。阅读器打开文章时应先调用 `resolve`（用户划词时）或由阅读模块批量提交已判定的义项，再由本接口取回标记。
+
+## 学习实验室
+
+### SyntaxLab
+
+`POST /labs/syntax/analyze`
+
+```json
+{
+  "sentence": "Although attention is scarce, sustained practice shapes focus."
+}
+```
+
+响应包含：
+
+- `main_clause`：提取出的主干。
+- `spans`：带字符偏移的 `main` / `modifier` / `connector` 标记。
+- `clauses`：可逐层折叠的显式从句。
+- `dependencies`：主要谓语、主语、后续成分与修饰关系。
+- `grammar_notes`：中文语法说明和原句证据。
+- `provider`、`analysis_mode`、`confidence`：分析来源与置信度。
+
+本地分析模式为启发式，不等同于完整依存句法模型。配置 AI Provider 时，可将忠实中文翻译补充到 `translation`，结构结果仍由本地算法产生。
+
+### MirrorRead
+
+`POST /labs/mirror/read`
+
+```json
+{
+  "title": "Article title",
+  "text": "Full English article text.",
+  "target_level": "B1"
+}
+```
+
+`target_level` 支持 `A2`、`B1`、`B2`。响应中的 `mappings` 保持来源句与简化句的一一对应，`fact_check` 报告来源数字、简化数字、句段覆盖率与数字是否完整保留。
+
+`generated` 始终为 `true`，表示简化文本属于生成内容。无 AI 配置时，`provider` 为 `local-rule-based`；AI 输出校验失败时，响应保留 `warning` 并使用本地结果。
+
+### Perspective
+
+`POST /labs/perspective/compare`
+
+```json
+{
+  "event": "Shared event",
+  "reports": [
+    {
+      "id": "report-1",
+      "source": "Source A",
+      "title": "Title A",
+      "text": "Report text A.",
+      "url": "https://example.com/a"
+    },
+    {
+      "id": "report-2",
+      "source": "Source B",
+      "title": "Title B",
+      "text": "Report text B.",
+      "url": null
+    }
+  ]
+}
+```
+
+接口接受 2–8 篇报道且要求 `id` 唯一。`common_facts` 和 `differences` 中每项都包含 `evidence`；证据包含报告 ID、来源、标题、原文引句和可选 URL。
+
+### Independence Index
+
+`POST /labs/independence/assess`
+
+```json
+{
+  "metrics": {
+    "unaided_accuracy": 72,
+    "vocabulary_coverage": 80,
+    "reading_speed_wpm": 150,
+    "transfer_accuracy": 65,
+    "assistance_dependency": 40
+  },
+  "note": "Optional context"
+}
+```
+
+响应保存综合分、能力状态和五个维度的原始值、得分、权重与说明。
+
+`GET /labs/independence/history?limit=12`
+
+返回当前本地学习者的评估记录，按时间升序排列。`limit` 范围为 1–52。
+
+### 能力
+
+`GET /labs/capabilities`
+
+返回四个功能是否可用以及服务端是否配置 AI。前端只读取能力状态；密钥和 Provider 详情不返回。
 
 ## 词义判定
 

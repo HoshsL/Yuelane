@@ -1,0 +1,34 @@
+@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes fade-out { from { opacity: var(--exit-opacity, 1); } to { opacity: 0; } }
+@keyframes dialog-in {
+  from { opacity: 0; transform: scale(0.98); }
+  to { opacity: 1; transform: scale(1); }
+}
+@keyframes peer-in {
+  from { opacity: 0; transform: translateY(var(--yl-space-1)); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes settle-up {
+  from { opacity: 0; transform: translateY(var(--yl-space-2)); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+:root[data-route-motion] { overflow-anchor: none; }
+:root[data-route-motion] #route-view { pointer-events: none; }
+:root[data-route-motion]::view-transition-group(root) { animation-duration: var(--yl-duration-slow); }
+:root[data-route-motion="return"]::view-transition-group(root) { animation-duration: var(--yl-duration-fast); }
+:root[data-route-motion]::view-transition-old(root) { animation: fade-out var(--yl-motion-page-exit) both; }
+:root[data-route-motion="reader"]::view-transition-new(root) { animation: fade-in var(--yl-motion-page) both; }
+:root[data-route-motion="return"]::view-transition-old(root) { animation: none; }
+:root[data-route-motion="return"]::view-transition-new(root) { animation: fade-in var(--yl-motion-page-exit) both; }
+:root[data-route-motion="reader"] .article-heading { view-transition-name: reader-heading; }
+:root[data-route-motion="reader"] .reader-bar { view-transition-name: reader-chrome; }
+:root[data-route-motion="reader"]::view-transition-new(reader-heading) { animation: settle-up var(--yl-motion-page) both; }
+:root[data-route-motion="reader"]::view-transition-new(reader-chrome) { animation: fade-in var(--yl-motion-page-exit) both; }
+
+#route-view[data-route-enter], #main-content[data-route-enter] { pointer-events: none; overflow-anchor: none; }
+#main-content[data-route-enter="peer"] { animation: peer-in var(--yl-motion-enter) both; }
+#route-view[data-route-enter="reader"] .reader-main { animation: fade-in var(--yl-motion-page) both; }
+#route-view[data-route-enter="reader"] .article-heading { animation: settle-up var(--yl-motion-page) both; }
+#route-view[data-route-enter="reader"] .reader-bar { animation: fade-in var(--yl-motion-page-exit) both; }
+#route-view[data-route-enter="return"] { animation: fade-in var(--yl-motion-page-exit) both; }

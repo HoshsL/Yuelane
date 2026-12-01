@@ -1,0 +1,114 @@
+.select-control {
+  position: relative;
+  display: inline-grid;
+  max-width: 100%;
+  min-width: 0;
+  vertical-align: middle;
+}
+.select-control > select.input {
+  appearance: none;
+  text-overflow: ellipsis;
+  min-width: 0;
+  padding-block: 0;
+  padding-inline: var(--yl-space-2) var(--yl-space-8);
+  border-color: transparent;
+  border-radius: var(--yl-radius-sm);
+  background: transparent;
+  font-size: var(--yl-text-button-size);
+  line-height: var(--yl-text-button-lh);
+  cursor: pointer;
+}
+.select-control > select.input:is(:hover, :open):not(:disabled) {
+  border-color: transparent;
+  background: var(--yl-surface-hover);
+}
+.select-control > select.input:disabled { color: var(--yl-action-disabled-fg); cursor: not-allowed; }
+.select-control > svg {
+  position: absolute;
+  inset-inline-end: var(--yl-space-2);
+  inset-block-start: 50%;
+  translate: 0 -50%;
+  color: var(--yl-text-secondary);
+  pointer-events: none;
+  transition: rotate var(--yl-motion-hover), color var(--yl-motion-hover);
+}
+.select-control:has(select:open) > svg { rotate: 180deg; color: var(--yl-text-primary); }
+.select-control:has(select:disabled) > svg { color: var(--yl-action-disabled-fg); }
+
+@media (max-width: 767px) {
+  .select-control > select.input, .search-control > .input { min-height: var(--yl-tap-target-min); }
+}
+
+@supports selector(select::picker(select)) {
+  @media (min-width: 768px) and (hover: hover) and (pointer: fine) {
+    .select-control > select.input,
+    .select-control > select::picker(select) { appearance: base-select; }
+    .select-control > select.input { display: flex; align-items: center; }
+    .select-control > select::picker-icon { display: none; }
+    .select-control > select::picker(select) {
+      min-inline-size: anchor-size(width);
+      max-inline-size: min(18rem, calc(100vw - 2 * var(--page-gutter)));
+      max-block-size: 280px;
+      margin-block: var(--yl-space-1);
+      padding: var(--yl-space-1);
+      border: 1px solid var(--yl-popover-border);
+      border-radius: var(--yl-popover-radius);
+      background: var(--yl-popover-bg);
+      box-shadow: var(--yl-popover-shadow);
+      overflow: auto;
+      overscroll-behavior: contain;
+      opacity: 0;
+      transform: translateY(2px);
+      transition: opacity var(--yl-motion-hover), transform var(--yl-motion-hover),
+        display var(--yl-duration-fast) allow-discrete, overlay var(--yl-duration-fast) allow-discrete;
+    }
+    .select-control > select:open::picker(select) { opacity: 1; transform: none; }
+    @starting-style {
+      .select-control > select:open::picker(select) { opacity: 0; transform: translateY(2px); }
+    }
+    .select-control option {
+      display: flex;
+      align-items: center;
+      gap: var(--yl-space-2);
+      min-block-size: 36px;
+      padding: var(--yl-space-1) var(--yl-space-2);
+      border-radius: var(--yl-radius-md);
+      color: var(--yl-text-primary);
+      font: var(--yl-text-body-s-size) / var(--yl-text-body-s-lh) var(--yl-font-sans);
+      white-space: normal;
+      overflow-wrap: anywhere;
+      transition: background-color var(--yl-motion-hover);
+    }
+    .select-control option:checked { background: var(--yl-surface-selected); font-weight: var(--yl-weight-semibold); }
+    .select-control option:is(:hover, :focus-visible) { background: var(--yl-surface-hover); }
+    .select-control option:focus-visible { outline-offset: calc(-1 * var(--yl-focus-width)); }
+    .select-control option::checkmark {
+      order: 1;
+      margin-inline-start: auto;
+      color: var(--yl-text-link);
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .select-control > svg { transition: none; }
+  .select-control > select::picker(select) { transform: none; transition: none; }
+}
+.search-input::placeholder { color: var(--yl-input-placeholder); }
+.search-control { position: relative; display: inline-grid; min-width: 0; max-width: 100%; }
+.search-control > svg {
+  position: absolute;
+  inset: 50% auto auto var(--yl-space-3);
+  translate: 0 -50%;
+  color: var(--yl-text-secondary);
+  pointer-events: none;
+}
+.search-control > .input {
+  padding-inline-start: var(--yl-space-10);
+  border-color: transparent;
+  background: var(--yl-surface-sunken);
+}
+.search-control > .input:hover { border-color: transparent; background: var(--yl-surface-selected); }
+
+.pagination { display: flex; flex-wrap: wrap; gap: var(--yl-space-3); margin-top: var(--yl-space-6); }
+.pagination[data-align="center"] { justify-content: center; }

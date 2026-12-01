@@ -2,23 +2,34 @@
 
 **Read beyond the words.** 在文字之间，读见更广阔的世界。
 
-阅澜是一款以阅读为中心的外刊学习工具。本仓库目前处于 Phase 0：包含前端品牌壳、后端健康检查、基础配置和数据库迁移入口。阅读器、词典、复习、AI 及用户系统均处于规划阶段。
+阅澜是一款以阅读为中心的外刊学习工具。发现页提供续读入口、外刊分类浏览与个人文章区。粘贴英文纯文本即可导入并分组，外刊和导入文章都支持收藏。
+
+阅读器支持按段落跳转、保存阅读位置、纸色和白色主题，以及字体、字号、行距和版心设置。朗读使用设备上可用的本地英语语音。生词本、复习和学习报告仍在规划中。
+
+文章库之外还提供四个按需使用的学习实验室：
+
+- **SyntaxLab**：主干提取、显式从句折叠、结构关系与语法成分解释。
+- **MirrorRead**：原文、简化英文和可选中文解释，附逐句对应与数字事实校验。
+- **Perspective**：同一事件多篇报道的共同事实、不同重点与措辞线索，并关联原文证据。
+- **Independence Index**：透明的个人阅读独立性评分与本地历史趋势。
 
 ## 目录
 
 ```text
 Yuelane/
 ├── frontend/              React + TypeScript + Vite 前端
+│   ├── mocks/             本地开发和测试的内存 Mock
 │   └── src/
-│       ├── app/           应用入口和品牌壳
-│       ├── components/    共用组件（预留）
-│       ├── features/      发现、阅读、词汇、复习、报告、设置（预留）
-│       ├── lib/           共用工具（预留）
-│       └── styles/        全局样式
+│       ├── app/           应用入口、页面切换与导航
+│       ├── components/    跨功能复用的控件与列表动效
+│       ├── data/          学习实验室演示语料
+│       ├── features/      发现、阅读、学习实验室与学习跟踪
+│       ├── lib/           文章 API 与共用类型
+│       └── styles/        全局与功能样式
 ├── backend/               FastAPI、配置、数据库和迁移入口
-│   ├── app/               API 与模块边界
-│   ├── alembic/           Alembic 环境；尚无业务表
-│   └── tests/             基础测试
+│   ├── app/               API、文章库、学习算法与模型
+│   ├── alembic/           数据库迁移
+│   └── tests/             配置、文章与学习功能测试
 ├── data/                  本地 SQLite 数据目录，数据库文件不提交
 ├── design-system/         原始设计令牌、品牌资产和静态原型
 ├── docs/                  产品、架构与设计文档
@@ -28,7 +39,18 @@ Yuelane/
 └── compose.yaml           本地容器开发配置
 ```
 
-## Windows PowerShell 本地启动
+## 前端开发预览
+
+在仓库根目录运行：
+
+```powershell
+npm --prefix frontend ci
+npm --prefix frontend run dev
+```
+
+默认在 `http://localhost:5173` 启动。开发和测试模式自动注入 `frontend/mocks/` 的示例文章、词汇、复习卡和学习记录，无需启动后端。预览中的导入、收藏、生词编辑和复习评价保存在当前页面的内存中，重新加载页面时重置。正式构建不包含 Mock 和样例素材，生词本、复习和报告在真实学习数据接入前显示空态。
+
+## Windows PowerShell 前后端联调
 
 需要 Python 3.10+ 和 Node.js 20.19.x 或 22.12.0 及以上版本（建议使用受支持的 Node.js LTS）。在仓库根目录打开两个终端。
 
@@ -40,6 +62,7 @@ python -m venv .venv
 Set-Location backend
 python -m pip install -e ".[dev]"
 Set-Location ..
+python -m alembic -c backend/alembic.ini upgrade head
 python -m uvicorn app.main:app --app-dir backend --reload
 ```
 
@@ -48,20 +71,65 @@ python -m uvicorn app.main:app --app-dir backend --reload
 ```powershell
 Set-Location frontend
 npm ci
-npm run dev
+npm run dev:api
 ```
 
-前端默认地址为 `http://localhost:5173`；后端健康检查为 `http://127.0.0.1:8000/api/v1/health`，返回 `{"status":"ok"}`。前端开发服务器将 `/api` 请求代理到本地后端。
+前端默认地址为 `http://localhost:5173`。`dev:api` 将 `/api` 请求代理到本地后端。健康检查为 `http://127.0.0.1:8000/api/v1/health`，返回 `{"status":"ok"}`。
 
-默认数据库路径为仓库根目录下的 `data/yuelane.db`。如需覆盖，可复制 `.env.example` 为 `.env` 并设置 `YUELANE_DATABASE_URL`，或设置同名环境变量。数据库父目录需事先存在。当前健康检查不连接数据库，也不会创建数据库文件或业务表。
+默认数据库是仓库根目录下的 `data/yuelane-local.db`。首次启动和更新数据版本后需运行迁移。新数据库的文章库为空。导入的文章、收藏与阅读位置写入 SQLite，阅读偏好保存在当前浏览器。
 
-迁移入口可在仓库根目录执行：
+如需使用其他数据库路径，可复制 `.env.example` 为 `.env`，设置 `YUELANE_DATABASE_URL` 并确保父目录存在。若目录保留早期原型的 `data/yuelane.db`，应为本地版使用独立的数据库路径。`v2` 迁移清理由早期 `v1` 安装的示例文章及其阅读记录，保留用户通过导入功能创建的文章。
 
-```powershell
-python -m alembic -c backend/alembic.ini upgrade head
+`v4` 迁移创建学习实验室的分析缓存与独立阅读评估表；紧随其后的两个迁移建立 LexiDNA、TideFade、TideMap 与 ContextEcho 所需的词义、掌握度和语境索引表。Local Edition 默认在启动时补齐当前模型表；可通过 `YUELANE_AUTO_CREATE_SCHEMA=false` 关闭自动建表，仅使用 Alembic。
+
+### 配置外刊来源
+
+在 `.env` 中将 `YUELANE_ARTICLE_FEEDS` 配置为 JSON 列表。每项包含 `url` 和 `source`，可按来源设置 `topic` 与 `difficulty`。字段示例见 `.env.example`。重启后在发现页点击「更新外刊」。当前支持常见 RSS 和 Atom 订阅源中的全文条目，原文链接用于去重。正式环境默认没有预置来源，已有的本地导入文章可继续使用。
+
+## 功能 API
+
+所有接口位于 `/api/v1`：
+
+| 方法 | 路径 | 用途 |
+| --- | --- | --- |
+| `GET` | `/health` | 进程健康检查 |
+| `GET/POST` | `/articles` | 文章列表与导入 |
+| `GET/PUT` | `/articles/{article_id}` | 文章详情、进度和收藏 |
+| `POST` | `/labs/syntax/analyze` | 分析一个英文句子 |
+| `POST` | `/labs/mirror/read` | 生成简化文章与句段对应 |
+| `POST` | `/labs/perspective/compare` | 比较同一事件的多篇报道 |
+| `POST` | `/labs/independence/assess` | 计算并保存个人独立性评估 |
+| `GET` | `/labs/independence/history` | 读取本地个人评估历史 |
+| `GET` | `/labs/capabilities` | 读取功能与 AI 配置能力 |
+| `POST` | `/lexicon/resolve` | 判定词形在句中的义项 |
+| `POST` | `/lexicon/annotate` | 批量标注句子中的词义 |
+| `POST` | `/lexicon/occurrences` | 记录义项出现位置 |
+| `GET` | `/mastery/{word_sense_id}` | 读取义项掌握度与辅助等级 |
+| `POST` | `/mastery/events` | 提交掌握度事件 |
+| `GET` | `/articles/{article_id}/sense-marks` | 取回文章的义项标记 |
+| `POST` | `/articles/{article_id}/paragraph-events` | 上报段落级阅读事件 |
+| `GET` | `/articles/{article_id}/tide-map` | 读取阅读潮汐图 |
+| `POST` | `/echo/sentences` | 建立语境索引 |
+| `GET` | `/echo/candidates` | 查找未读语境中的重逢句子 |
+| `POST` | `/echo/attempts` | 记录语境重逢作答 |
+
+接口字段、响应结构和示例见 [功能 API](docs/API.md)，评分与证据口径见 [学习与差异化功能算法](docs/ALGORITHM.md)，差异化模块与阅读模块的对接约定见 [差异化模块对接说明](docs/INTEGRATION.md)。
+
+文章详情额外返回 `uid`：`/articles/{article_id}/sense-marks`、`/articles/{article_id}/paragraph-events`、`/articles/{article_id}/tide-map` 里的 `article_id` 就是这个 UUID，其余文章接口使用整数 id。文章入库时建立语境索引，首次打开时完成一次词义标注。
+
+## 可选 AI 配置
+
+无 API Key 时，SyntaxLab、MirrorRead 与 Perspective 的本地能力仍可使用。MirrorRead 的中文解释和更复杂的英文改写需要 OpenAI 兼容的 `/chat/completions` 接口。将 `.env.example` 复制为 `.env` 后设置：
+
+```dotenv
+YUELANE_AI_BASE_URL=https://api.example.com/v1
+YUELANE_AI_API_KEY=replace-with-server-side-key
+YUELANE_AI_MODEL=model-name
 ```
 
-当前没有业务迁移；待确认模型后再添加。
+密钥只由后端读取。MirrorRead 会校验 AI 输出是否覆盖全部原句并保留全部数字；校验失败时退回本地规则版并在响应中说明。
+
+LexiDNA 的词义判定不依赖在线模型，使用本地 ECDICT 词典。词库文件不进入版本控制，导入后用 `YUELANE_ECDICT_PATH` 指向它；没有词库时回退到内置种子义项，空环境仍可启动。词义判定与掌握度接口目前只提供服务端能力，尚未接入前端界面。
 
 ## Docker Compose
 
@@ -71,6 +139,8 @@ python -m alembic -c backend/alembic.ini upgrade head
 docker compose up --build
 ```
 
+首次启动及更新后，在另一个终端运行 `docker compose exec backend python -m alembic -c backend/alembic.ini upgrade head`，完成后刷新页面。
+
 前端为 `http://localhost:5173`，后端为 `http://localhost:8000/api/v1/health`。本地 `data/` 挂载到容器内 `/app/data`；通过 `Ctrl+C` 停止服务。Docker 构建需要下载基础镜像及项目依赖。
 
 ## 检查
@@ -78,11 +148,16 @@ docker compose up --build
 ```powershell
 # 激活根目录 .venv 后，在仓库根目录运行
 python -m pytest backend/tests
+python -m alembic -c backend/alembic.ini check
 npm --prefix frontend run build
 docker compose config
 ```
 
 `design-system/index.html` 和 `design-system/layouts.html` 是设计展示与布局原型，不是业务实现。开始新功能前，请先阅读 `docs/` 与根目录 `AGENTS.md`。
+
+前端通过相同来源的 `/api/v1` 访问后端。Lucide 提供设计规范指定的导航和阅读工具图标。
+
+真实构建、API 测试和响应式走查结果应以实际执行记录为准；仅完成代码检查不等于通过视觉或无障碍验收。
 
 ## AI 辅助代码审查
 

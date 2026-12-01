@@ -237,8 +237,8 @@
     font-size: 15px; line-height: 24px; color: var(--yl-text-primary);
     transition: border-color 120ms var(--yl-ease-standard), box-shadow 120ms var(--yl-ease-standard);
   }
-  .input:hover { border-color: var(--yl-sea-300); }
-  .input:focus-within { border-color: var(--yl-sea-500); box-shadow: 0 0 0 3px rgba(205,220,208,.55); }
+  .input:hover { border-color: var(--yl-action-secondary-border-hover); }
+  .input:focus-within { outline: var(--yl-focus-width) solid var(--yl-focus-ring); outline-offset: calc(-1 * var(--yl-focus-width)); }
   .input svg { width: 16px; height: 16px; color: var(--yl-text-secondary); flex: none; }
   .input input { border: 0; outline: 0; background: transparent; width: 100%; font: inherit; color: inherit; }
   .input input::placeholder { color: var(--yl-input-placeholder); }
@@ -271,7 +271,7 @@
     font-size: 11px; line-height: 16px; font-weight: 500; white-space: nowrap;
   }
   .badge svg { width: 12px; height: 12px; }
-  .badge-neutral { background: var(--yl-surface-sunken); color: var(--yl-text-secondary); }
+  .badge-neutral { background: var(--yl-surface-sunken); color: var(--yl-ink-2-strong); }
   .badge-sea { background: var(--yl-sea-100); color: var(--yl-sea-700); }
   .badge-sand { background: var(--yl-sand-100); color: var(--yl-text-accent); }
   .badge-coral { background: var(--yl-coral-100); color: var(--yl-text-danger); }
@@ -433,14 +433,14 @@
     transform-style: preserve-3d; transition: transform 220ms var(--yl-ease-tide);
     cursor: pointer;
   }
-  .flash.flipped { transform: rotateX(180deg); }
+  .flash.flipped { transform: rotateY(180deg); }
   .flash .face {
     position: absolute; inset: 0; backface-visibility: hidden;
     background: #fff; border: 1px solid var(--yl-border-default);
     border-radius: var(--yl-radius-xl); box-shadow: var(--yl-shadow-2);
     padding: 40px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0;
   }
-  .flash .face.back { transform: rotateX(180deg); align-items: flex-start; justify-content: flex-start; }
+  .flash .face.back { transform: rotateY(180deg); align-items: flex-start; justify-content: flex-start; }
   .flash .fw { font-family: var(--yl-font-serif); font-size: 44px; line-height: 52px; font-weight: 600; }
   .flash .sound { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: 50%; background: var(--yl-sea-50); color: var(--yl-sea-700); border: 0; cursor: pointer; margin-left: 8px; }
   .flash .sound svg { width: 16px; height: 16px; }
@@ -523,6 +523,7 @@
     transition: opacity 120ms var(--yl-ease-in-out), transform 120ms var(--yl-ease-in-out);
   }
   .vp.on { opacity: 1; transform: none; pointer-events: auto; transition: opacity 160ms var(--yl-ease-out), transform 160ms var(--yl-ease-out); }
+  .vp[data-kind="peer"] { inset-block-start: 44px; }
   .vp[data-kind="focus"] { transform: none; }
   .vp[data-kind="focus"].on { transition: opacity 0s; }
   .vp-chrome, .vp-body { transition: opacity 100ms linear; }
@@ -534,6 +535,10 @@
   .mini-nav { display: flex; align-items: center; gap: 16px; height: 44px; padding: 0 22px; border-bottom: 1px solid var(--yl-border-subtle); font-size: 12px; color: var(--yl-text-secondary); }
   .mini-nav .wm { font-family: var(--yl-font-serif); font-size: 15px; letter-spacing: .12em; color: var(--yl-text-primary); }
   .mini-nav .on { align-self: stretch; display: flex; align-items: center; color: var(--yl-text-primary); box-shadow: inset 0 -2px 0 var(--yl-sea-800); }
+  .pt-masthead { position: absolute; inset: 0 0 auto; z-index: 1; background: var(--yl-surface-canvas); }
+  .pt-stage[data-mode="focus"] .pt-masthead { visibility: hidden; }
+  .pt-masthead .on { box-shadow: none; }
+  .pt-nav-ink { position: absolute; left: 0; bottom: 0; width: 1px; height: 2px; background: var(--yl-action-primary); transform-origin: left; transition: transform var(--yl-duration-base) var(--yl-ease-standard); }
   .mini-body { padding: 24px 28px; }
   .mini-hero { display: grid; grid-template-columns: 1.55fr 1fr; gap: 30px; align-items: start; }
   .mini-rule { height: 1px; background: var(--yl-border-subtle); margin: 20px 0 13px; }
@@ -732,8 +737,8 @@
       <p class="lede">一套以排版驱动、以留白分组的阅读型设计系统。颜色克制、层级靠字体、帮助按需出现。</p>
       <div class="meta">
         <span>版本 <b>1.0</b></span>
-        <span>Token <b>321</b></span>
-        <span>组件 <b>23</b></span>
+        <span>Token <b>330</b></span>
+        <span>组件 <b>27</b></span>
         <span>基准 <b>4px / 8px</b></span>
         <span>正文 <b>19 / 32</b></span>
       </div>
@@ -871,6 +876,15 @@
         <div class="sw"><div class="chip" style="background:#8A4A3E"></div><div class="info"><div class="name">coral-700</div><div class="hex">#8A4A3E</div><div class="tok">--yl-coral-700</div></div></div>
       </div>
 
+      <div class="h3">Analysis · 句子结构与证据</div>
+      <div class="swatches">
+        <div class="sw"><div class="chip" style="background:var(--yl-syntax-main)"></div><div class="info"><div class="name">syntax-main</div><div class="hex">主干</div><div class="tok">--yl-syntax-main</div></div></div>
+        <div class="sw"><div class="chip" style="background:var(--yl-syntax-modifier)"></div><div class="info"><div class="name">syntax-modifier</div><div class="hex">修饰 / 从句</div><div class="tok">--yl-syntax-modifier</div></div></div>
+        <div class="sw"><div class="chip" style="background:var(--yl-syntax-connector)"></div><div class="info"><div class="name">syntax-connector</div><div class="hex">连接词</div><div class="tok">--yl-syntax-connector</div></div></div>
+        <div class="sw"><div class="chip" style="background:var(--yl-analysis-generated-bg)"></div><div class="info"><div class="name">generated-bg</div><div class="hex">生成内容底</div><div class="tok">--yl-analysis-generated-bg</div></div></div>
+        <div class="sw"><div class="chip" style="background:var(--yl-analysis-evidence-border)"></div><div class="info"><div class="name">evidence-border</div><div class="hex">原文证据线</div><div class="tok">--yl-analysis-evidence-border</div></div></div>
+      </div>
+
       <div class="h3">对比度实测</div>
       <div class="swatches rows">
         <div class="swatch-row"><div class="dot" style="background:#27332E"></div><div><div style="font-size:13px">Ink on Paper</div><div class="mono">#27332E / #F7F6F1</div></div><span class="badge badge-sea">12.14:1</span><span class="muted" style="font-size:12px">AAA</span></div>
@@ -879,10 +893,10 @@
         <div class="swatch-row"><div class="dot" style="background:#8A6236"></div><div><div style="font-size:13px">Sand text on Paper</div><div class="mono">#8A6236 / #F7F6F1</div></div><span class="badge badge-sea">5.00:1</span><span class="muted" style="font-size:12px">AA</span></div>
         <div class="swatch-row"><div class="dot" style="background:#C59A68"></div><div><div style="font-size:13px">Sand Gold（仅装饰）</div><div class="mono">#C59A68 / #F7F6F1</div></div><span class="badge badge-coral">2.37:1</span><span class="muted" style="font-size:12px">不可用于文字</span></div>
         <div class="swatch-row"><div class="dot" style="background:#8B958E"></div><div><div style="font-size:13px">Tertiary（仅禁用）</div><div class="mono">#8B958E / #F7F6F1</div></div><span class="badge badge-coral">2.86:1</span><span class="muted" style="font-size:12px">不承载信息</span></div>
-        <div class="swatch-row"><div class="dot" style="background:#C3CEC3"></div><div><div style="font-size:13px">默认控件边界</div><div class="mono">#C3CEC3 / 白色、纸色</div></div><span class="badge badge-coral">1.62 / 1.50</span><span class="muted" style="font-size:12px">低于 3:1</span></div>
-        <div class="swatch-row"><div class="dot" style="background:#68736D"></div><div><div style="font-size:13px">Neutral 标签文字</div><div class="mono">#68736D / #E9ECE7</div></div><span class="badge badge-coral">4.13:1</span><span class="muted" style="font-size:12px">低于 4.5:1</span></div>
+        <div class="swatch-row"><div class="dot" style="background:var(--yl-border-control)"></div><div><div style="font-size:13px">默认控件边界</div><div class="mono">#7E8C82 / 白色、纸色</div></div><span class="badge badge-sea">3.52 / 3.26</span><span class="muted" style="font-size:12px">达到 3:1</span></div>
+        <div class="swatch-row"><div class="dot" style="background:#5C6862"></div><div><div style="font-size:13px">Neutral 标签文字</div><div class="mono">#5C6862 / #E9ECE7</div></div><span class="badge badge-sea">4.88:1</span><span class="muted" style="font-size:12px">AA</span></div>
       </div>
-      <div class="note"><b>待修订：</b>默认控件边界及 Neutral 标签的对比度不足；在实际控件中需核对相邻颜色和交互状态，详见 <a href="../docs/design-language.md#36-对比度实测表">设计语言</a>。</div>
+      <div class="note"><b>注意：</b>雾色底上的控件应使用加深描边；表格中的小字号组合仅在达到 4.5:1 时用于承载信息。其他背景和状态按 <a href="../docs/design-language.md#36-对比度实测表">设计语言</a> 验证。</div>
 
       <div class="h3">面积配比</div>
       <div class="area-bar">
@@ -1016,7 +1030,7 @@
       <div class="sec-head">
         <span class="idx">06 / INPUT</span>
         <h2>输入与选择</h2>
-        <p>控件描边使用 border-control；当前默认值存在对比度缺口，需核对实际相邻颜色与状态。聚焦时只加一层柔和外环，不做发光。</p>
+        <p>控件默认使用 border-control。按钮的键盘焦点使用中性灰外环，输入框聚焦时使用一道中性灰内描边。可见控件边界在实际背景上应达到 3:1。</p>
       </div>
 
       <div class="stage">
@@ -1041,7 +1055,7 @@
 
         <div class="row" style="align-items:flex-start;gap:40px">
           <div class="field">
-            <label for="demo-search">搜索</label>
+            <label for="demo-search">列表内搜索</label>
             <div class="input" style="width:280px">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
               <input id="demo-search" placeholder="搜索生词、文章…">
@@ -1056,6 +1070,7 @@
             </div>
           </div>
         </div>
+        <div class="note">全局搜索收起时只显示放大镜。展开时放大镜向左滑至输入框前端，输入框随之淡入。文章结果显示在输入框下方。</div>
       </div>
     </section>
 
@@ -1491,28 +1506,33 @@
         <div class="motion-card"><div class="k">Hover</div><div class="v">120ms · ease-standard</div><div class="motion-demo"><div class="dot"></div></div></div>
         <div class="motion-card"><div class="k">Enter</div><div class="v">160ms · ease-out</div><div class="motion-demo"><div class="dot" style="background:var(--yl-sand-600)"></div></div></div>
         <div class="motion-card"><div class="k">Overlay</div><div class="v">240ms · ease-tide</div><div class="motion-demo"><div class="dot" style="background:var(--yl-sea-400)"></div></div></div>
-        <div class="motion-card"><div class="k">Flip</div><div class="v">220ms · rotateX</div><div class="motion-demo"><div class="dot" style="background:var(--yl-sea-800);border-radius:2px"></div></div></div>
+        <div class="motion-card"><div class="k">Flip</div><div class="v">220ms · rotateY</div><div class="motion-demo"><div class="dot" style="background:var(--yl-sea-800);border-radius:2px"></div></div></div>
       </div>
       <div class="note"><b>悬停卡片查看位移。</b>所有动画在 <span class="mono">prefers-reduced-motion: reduce</span> 下降为 1ms，仅保留淡入。禁止弹跳、循环、视差与打字机效果。</div>
 
       <div class="h3">页面切换</div>
       <p style="font-size:13px;line-height:22px;color:var(--yl-text-secondary);max-width:680px;margin-bottom:18px">
-        五个页面之间只有三种关系：平级移动、进入专注面（落座）、离开专注面（抽身）。点击下方按钮查看真实时长与位移——注意进入阅读时，正文只淡入、不位移。
+        发现、生词本、复习、报告的平级切换只过渡内容，报头与指示线独立。进入文章阅读或复习会话时使用专注转场。
       </p>
 
       <div class="pt-ctl">
         <button class="pt-btn" data-go="discovery" aria-pressed="true">发现</button>
+        <button class="pt-btn" data-go="vocabulary" aria-pressed="false">生词本</button>
+        <button class="pt-btn" data-go="review-overview" aria-pressed="false">复习</button>
+        <button class="pt-btn" data-go="reports" aria-pressed="false">报告</button>
         <button class="pt-btn" data-go="reader" aria-pressed="false">阅读</button>
-        <button class="pt-btn" data-go="review" aria-pressed="false">复习</button>
+        <button class="pt-btn" data-go="review" aria-pressed="false">复习会话</button>
         <span class="pt-meta" id="ptMeta">平级 160ms · 退出 120ms · 位移 4px</span>
       </div>
 
-      <div class="pt-stage" id="ptStage">
+      <div class="pt-stage" id="ptStage" data-mode="peer">
+        <div class="mini-nav pt-masthead" aria-hidden="true">
+          <span class="wm">阅澜</span>
+          <span class="on" data-peer-nav="discovery">发现</span><span data-peer-nav="vocabulary">生词本</span>
+          <span data-peer-nav="review-overview">复习</span><span data-peer-nav="reports">报告</span>
+          <span class="pt-nav-ink"></span>
+        </div>
         <div class="vp on" data-page="discovery" data-kind="peer">
-          <div class="mini-nav">
-            <span class="wm">阅澜</span>
-            <span class="on">发现</span><span>生词本</span><span>复习</span><span>报告</span>
-          </div>
           <div class="mini-body">
             <div class="mini-hero">
               <div>
@@ -1532,6 +1552,10 @@
             </div>
           </div>
         </div>
+
+        <div class="vp" data-page="vocabulary" data-kind="peer"><div class="mini-body"><div class="mini-h">生词本</div></div></div>
+        <div class="vp" data-page="review-overview" data-kind="peer"><div class="mini-body"><div class="mini-h">复习</div></div></div>
+        <div class="vp" data-page="reports" data-kind="peer"><div class="mini-body"><div class="mini-h">学习报告</div></div></div>
 
         <div class="vp" data-page="reader" data-kind="focus">
           <div class="vp-chrome">
@@ -1566,10 +1590,10 @@
           <tr><th style="width:60px">关系</th><th style="width:170px">从 → 到</th><th style="width:272px">进入</th><th>为什么</th><th style="width:70px">退出</th><th style="width:78px">位移</th></tr>
         </thead>
         <tbody>
-          <tr><td>平级</td><td>发现 / 生词本 / 报告</td><td><code>160ms</code> opacity，<code>translateY(4px→0)</code></td><td>三个页面同层，无方向可言</td><td><code>120ms</code></td><td>4px</td></tr>
+          <tr><td>平级</td><td>发现 / 生词本 / 复习 / 报告</td><td><code>160ms</code> opacity，<code>translateY(4px→0)</code></td><td>共享报头保持原位</td><td><code>120ms</code></td><td>内容 4px</td></tr>
           <tr><td>落座</td><td>资料库 → 阅读</td><td><code>240ms</code>；chrome 先入 120ms，正文纯淡入</td><td>正文位移会被读成页面在漂</td><td><code>120ms</code></td><td>正文 0</td></tr>
-          <tr><td>落座</td><td>生词本 / 报告 → 复习</td><td><code>240ms</code>，卡片 <code>translateY(8px→0)</code></td><td>卡片是离散物体，可以落位</td><td><code>120ms</code></td><td>卡片 8px</td></tr>
-          <tr><td>抽身</td><td>阅读 / 复习 → 来源页</td><td><code>120ms</code>，同时恢复来源滚动位置</td><td>起身比坐下快，返回要即时</td><td>—</td><td>0</td></tr>
+          <tr><td>落座</td><td>开始复习 → 复习会话</td><td><code>240ms</code>，卡片 <code>translateY(8px→0)</code></td><td>卡片是离散物体，可以落位</td><td><code>120ms</code></td><td>卡片 8px</td></tr>
+          <tr><td>抽身</td><td>阅读 / 复习会话 → 来源页</td><td><code>120ms</code>，同时恢复来源滚动位置</td><td>起身比坐下快，返回要即时</td><td>—</td><td>0</td></tr>
           <tr><td>状态内</td><td>复习 → 完成态</td><td><code>320ms</code> opacity</td><td>全站唯一 deliberate</td><td>—</td><td>0</td></tr>
           <tr><td>冷启动</td><td>首次渲染 / 刷新</td><td>无转场，直接出内容</td><td>首屏不该等动画</td><td>—</td><td>0</td></tr>
         </tbody>
@@ -1632,7 +1656,7 @@
       </div>
 
       <div class="note" style="margin-top:16px">
-        <b>其余组件切换均遵循同一节奏：</b>浮层 120ms（关闭 80ms）· 抽屉 240ms（关闭 160ms）· 批注栏内容 160ms 且正文列不动 · 卡片翻转 220ms · 顶栏收窄 160ms。逐条见 <a href="../docs/design-language.md#73-具体场景">设计语言 §7.3</a>。
+        <b>其余组件切换均遵循同一节奏：</b>浮层 120ms（关闭 80ms）· 抽屉 240ms（关闭 160ms）· 批注栏内容 160ms 且正文列不动 · 卡片翻转 220ms。主报头固定高度，选中线沿底边定位。逐条见 <a href="../docs/design-language.md#73-具体场景">设计语言 §7.3</a>。
       </div>
     </section>
 
@@ -1758,6 +1782,8 @@
     if (!stage) return;
     var views = stage.querySelectorAll(".vp");
     var btns = document.querySelectorAll(".pt-btn");
+    var peers = stage.querySelectorAll("[data-peer-nav]");
+    var ink = stage.querySelector(".pt-nav-ink");
     var meta = document.getElementById("ptMeta");
     var info = {
       discovery: "平级 160ms · 退出 120ms · 位移 4px",
@@ -1765,13 +1791,21 @@
       review: "落座 240ms · 卡片 8px"
     };
     function go(key) {
+      var active = null;
+      for (var i = 0; i < peers.length; i++) {
+        var selected = peers[i].getAttribute("data-peer-nav") === key;
+        peers[i].classList.toggle("on", selected);
+        if (selected) active = peers[i];
+      }
+      stage.dataset.mode = active ? "peer" : "focus";
+      if (active && ink) ink.style.transform = "translateX(" + active.offsetLeft + "px) scaleX(" + active.offsetWidth + ")";
       for (var i = 0; i < views.length; i++) {
         views[i].classList.toggle("on", views[i].getAttribute("data-page") === key);
       }
       for (var j = 0; j < btns.length; j++) {
         btns[j].setAttribute("aria-pressed", String(btns[j].getAttribute("data-go") === key));
       }
-      if (meta) meta.textContent = info[key] || "";
+      if (meta) meta.textContent = info[key] || info.discovery;
     }
     for (var k = 0; k < btns.length; k++) {
       btns[k].addEventListener("click", function () { go(this.getAttribute("data-go")); });

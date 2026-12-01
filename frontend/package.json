@@ -8,10 +8,12 @@
   },
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && vite build",
+    "dev:api": "vite --mode integration",
+    "build": "tsc --noEmit && vite build --configLoader runner",
     "preview": "vite preview"
   },
   "dependencies": {
+    "lucide-react": "0.468.0",
     "react": "19.3.0",
     "react-dom": "19.3.0"
   },
