@@ -1,3 +1,5 @@
+import { userHeaders } from "./currentUser";
+
 export class ApiError extends Error {
   constructor(
     message: string,
@@ -32,6 +34,7 @@ async function requestJson<T>(path: string, init?: RequestInit): Promise<T> {
       ...init,
       headers: {
         "Content-Type": "application/json",
+        ...userHeaders(),
         ...init?.headers,
       },
     });
@@ -60,4 +63,11 @@ export function apiPost<T>(path: string, body: unknown): Promise<T> {
 
 export function apiDelete<T>(path: string): Promise<T> {
   return requestJson<T>(path, { method: "DELETE" });
+}
+
+export function apiPatch<T>(path: string, body: unknown): Promise<T> {
+  return requestJson<T>(path, {
+    method: "PATCH",
+    body: JSON.stringify(body),
+  });
 }

@@ -18,6 +18,10 @@ import { waitForExit } from "../lib/motion";
 import { LibraryShell, MobileMenu, SectionPage } from "./Shell";
 import { useAppearance } from "./appearance";
 import { readerId, sections, useNavigation } from "./navigation";
+import { UserPage } from "../features/user/UserPage";
+import { Onboarding } from "../features/user/Onboarding";
+import { readMe } from "../lib/users";
+import type { Me } from "../lib/users";
 
 function plainClick(event: MouseEvent) {
   return !event.defaultPrevented && event.button === 0 && !(event.metaKey || event.ctrlKey || event.shiftKey || event.altKey);
@@ -34,6 +38,8 @@ export function App() {
   const [readError, setReadError] = useState<{ id: number; kind: "missing" | "network" }>();
   const [isBookmarking, setIsBookmarking] = useState(false);
   const [bookmarkError, setBookmarkError] = useState("");
+  const [me, setMe] = useState<Me | null>(null);
+  const [meLoaded, setMeLoaded] = useState(false);
   const bookmarking = useRef(false);
   const opened = useRef(new Map<number, Article>());
   const pending = useRef<AbortController | null>(null);
@@ -65,6 +71,15 @@ export function App() {
     cancelPending();
     void dismissDialog();
   }
+
+  useEffect(() => {
+    let live = true;
+    readMe()
+      .then((value) => { if (live) setMe(value); })
+      .catch(() => { if (live) setMe(null); })
+      .finally(() => { if (live) setMeLoaded(true); });
+    return () => { live = false; };
+  }, []);
 
   const navigation = useNavigation({
     onLeave: () => {
@@ -194,10 +209,12 @@ export function App() {
     "/vocabulary": <Vocabulary active={navigation.path === "/vocabulary"} />,
     "/review": <Review active={navigation.path === "/review"} />,
     "/reports": <Reports data={report.data} loading={report.loading} theme={appearance.resolved} />,
+    "/user": <UserPage />,
   };
   const section = pages[navigation.path as keyof typeof pages] ?? <SectionPage />;
 
-  return (
+  return (<>
+    {meLoaded && me && !me.profile.onboarded_at && <Onboarding me={me} onDone={setMe} />}
     <div onClick={follow} id="route-view">
       {navigation.path === "/labs" ? <LabsWorkspace /> : id ? article
         ? <Reader key={id} article={article} settings={settings} setSettings={updateSettings} onBack={back}
@@ -208,5 +225,5 @@ export function App() {
       {dialog === "menu" && <MobileMenu path={navigation.path} close={closeDialog} />}
       {dialog === "import" && <ImportDialog onClose={closeDialog} onImport={afterImport} />}
     </div>
-  );
+  </>);
 }

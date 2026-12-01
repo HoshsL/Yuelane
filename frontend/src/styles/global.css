@@ -5,6 +5,7 @@
 @import "./learning.css";
 @import "./transitions.css";
 @import "./labs.css";
+@import "./user.css";
 
 @tailwind base;
 @tailwind components;

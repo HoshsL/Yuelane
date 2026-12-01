@@ -1,3 +1,5 @@
+import { userHeaders } from "./currentUser";
+
 export const TOPICS = {
   science: "科学",
   economy: "经济",
@@ -54,7 +56,10 @@ export class ApiError extends Error {
 }
 
 async function request<T>(path: string, options?: RequestInit): Promise<T> {
-  const response = await fetch("/api/v1/articles" + path, options);
+  const response = await fetch("/api/v1/articles" + path, {
+    ...options,
+    headers: { ...userHeaders(), ...options?.headers },
+  });
   if (!response.ok) throw new ApiError(response.status);
   return response.json() as Promise<T>;
 }
