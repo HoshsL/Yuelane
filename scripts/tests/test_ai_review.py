@@ -98,28 +98,58 @@ class ReviewTests(unittest.TestCase):
         self.assertEqual(result, (12, HEAD))
         self.assertIn('head=contributor%3Afeature%2Ftest', request.call_args.args[0])
 
-    def test_incremental_review_uses_last_bot_checkpoint(self):
-        previous = 'd' * 40
+    def test_pull_request_is_reviewed_only_once(self):
         calls = []
         def fake_request(url, token, label, body=None):
-            calls.append((url, label, body))
+            calls.append((url, label))
             if '/reviews?' in url:
-                return [{'user': {'login': 'github-actions[bot]'}, 'state': 'COMMENTED', 'commit_id': previous,
-                         'body': f'old review\n<!-- yuelane-ai-reviewed:{previous} -->\n'}]
-            if '/compare/' in url:
-                return {'status': 'ahead', 'files': [{'filename': 'new.py', 'patch': '+new code'},
-                                                     {'filename': 'later.py', 'patch': '+later commit'}]}
-            if label == 'AI API':
-                return {'choices': [{'message': {'content': 'review'}, 'finish_reason': 'stop'}]}
-            return metadata(total=4)
+                return [{'user': {'login': 'github-actions[bot]'}, 'state': 'COMMENTED', 'commit_id': HEAD,
+                         'body': f'old review\n<!-- yuelane-ai-reviewed:{HEAD} -->\n'}]
+            return metadata()
         with patch.object(ai_review, 'request_json', side_effect=fake_request):
             ai_review.run(ai_review.Config.from_env(self.env))
-        self.assertTrue(any(f'/compare/{previous}...{HEAD}' in url for url, _, _ in calls))
-        self.assertFalse(any('/files?' in url for url, _, _ in calls))
-        payload = next(body for _, label, body in calls if label == 'AI API')
-        self.assertEqual([f['filename'] for f in json.loads(payload['messages'][1]['content'])['files']], ['new.py', 'later.py'])
-        review = next(body for url, _, body in calls if url.endswith('/reviews'))
-        self.assertIn(f'<!-- yuelane-ai-reviewed:{HEAD} -->', review['body'])
+        self.assertFalse(any(label == 'AI API' for _, label in calls))
+        self.assertFalse(any(url.endswith('/reviews') for url, _ in calls))
+
+    def test_automatic_resolve_skips_reviewed_pull_request(self):
+        event = {"workflow_run": {"event": "pull_request", "path": ".github/workflows/ci.yml",
+            "head_repository": {"full_name": "example/project"}, "head_branch": "feature",
+            "head_sha": HEAD, "pull_requests": [{"number": 12}]}}
+        event_path = self.root / "event.json"
+        event_path.write_text(json.dumps(event), encoding="utf-8")
+        pr = {"number": 12, "state": "open", "head": {"sha": HEAD, "ref": "feature", "repo": {"full_name": "example/project"}}}
+        reviews = [{"user": {"login": "github-actions[bot]"}, "state": "COMMENTED", "commit_id": HEAD,
+                    "body": f"old review\n<!-- yuelane-ai-reviewed:{HEAD} -->\n"}]
+
+        def fake_request(url, token, label, body=None):
+            if '/reviews?' in url:
+                return reviews
+            if '/pulls?' in url:
+                return [pr]
+            return metadata()
+
+        with patch.object(ai_review, 'request_json', side_effect=fake_request):
+            targets = ai_review.resolve_targets({**self.env, "GITHUB_EVENT_NAME": "workflow_run", "GITHUB_EVENT_PATH": str(event_path)})
+        self.assertEqual(targets, [])
+
+    def test_manual_run_reviews_again_when_a_review_exists(self):
+        posted = []
+        def fake_request(url, token, label, body=None):
+            if '/reviews?' in url:
+                return [{'user': {'login': 'github-actions[bot]'}, 'state': 'COMMENTED', 'commit_id': HEAD,
+                         'body': f'old\n<!-- yuelane-ai-reviewed:{HEAD} -->\n'}]
+            if url.endswith('/reviews'):
+                posted.append(body)
+                return {}
+            if '/files?' in url:
+                return [{'filename': 'a.py', 'patch': '+x'}]
+            if label == 'AI API':
+                return {'choices': [{'message': {'content': 'review'}, 'finish_reason': 'stop'}]}
+            return metadata(total=1)
+        with patch.object(ai_review, 'request_json', side_effect=fake_request):
+            ai_review.run(ai_review.Config.from_env({**self.env, 'GITHUB_EVENT_NAME': 'workflow_dispatch'}))
+        self.assertEqual(len(posted), 1)
+        self.assertIn(f'<!-- yuelane-ai-reviewed:{HEAD} -->', posted[0]['body'])
 
     def test_duplicate_head_does_not_call_model(self):
         calls = []
@@ -133,13 +163,15 @@ class ReviewTests(unittest.TestCase):
             ai_review.run(ai_review.Config.from_env(self.env))
         self.assertFalse(any(label == 'AI API' for _, label in calls))
 
-    def test_force_push_falls_back_to_full_pr(self):
+    def test_review_shows_whole_pull_request(self):
         config = ai_review.Config.from_env(self.env)
         files = [{'filename': 'a.py', 'patch': '+x'}]
-        with patch.object(ai_review, 'request_json', side_effect=[{'status': 'diverged'}, files]):
-            result, total, scope = ai_review.review_files(config, 'https://api.github.com/repos/example/project/pulls/12', (HEAD, BASE, 1), 'd' * 40)
+        with patch.object(ai_review, 'request_json', return_value=files) as request:
+            result, total, scope = ai_review.review_files(config, 'https://api.github.com/repos/example/project/pulls/12', (HEAD, BASE, 1))
         self.assertEqual(result, files)
+        self.assertEqual(total, 1)
         self.assertIn('完整 PR', scope)
+        self.assertIn('/files?', request.call_args.args[0])
 
     def test_target_branch_push_does_not_resolve_for_ai(self):
         event = {'workflow_run': {'event': 'push', 'path': '.github/workflows/ci.yml@main'}}
@@ -148,18 +180,12 @@ class ReviewTests(unittest.TestCase):
         with self.assertRaisesRegex(ai_review.ReviewError, '仅支持 PR'):
             ai_review.resolve_targets({**self.env, 'GITHUB_EVENT_NAME': 'workflow_run', 'GITHUB_EVENT_PATH': str(event_path)})
 
-    def test_large_comparison_is_not_silently_truncated(self):
-        config = ai_review.Config.from_env(self.env)
-        with patch.object(ai_review, 'request_json', return_value={'status': 'ahead', 'files': [{}] * 300}):
-            with self.assertRaisesRegex(ai_review.ReviewError, '比较上限'):
-                ai_review.review_files(config, 'https://example.com/pr', (HEAD, BASE, 1), 'd' * 40)
-
-    def test_human_or_unmarked_review_cannot_set_checkpoint(self):
+    def test_foreign_or_unmarked_review_does_not_count_as_reviewed(self):
         body = f'<!-- yuelane-ai-reviewed:{HEAD} -->'
         reviews = [{'user': {'login': 'person'}, 'state': 'COMMENTED', 'commit_id': HEAD, 'body': body},
                    {'user': {'login': 'github-actions[bot]'}, 'state': 'COMMENTED', 'commit_id': HEAD, 'body': 'partial'}]
         with patch.object(ai_review, 'request_json', return_value=reviews):
-            self.assertIsNone(ai_review.last_reviewed_head('https://example.com/pr', 'token'))
+            self.assertFalse(ai_review.has_published_review('https://example.com/pr', 'token'))
 
     def test_target_branch_changes_do_not_interrupt_pr_review(self):
         posted = []
@@ -181,7 +207,7 @@ class ReviewTests(unittest.TestCase):
             ai_review.run(ai_review.Config.from_env(self.env))
         self.assertEqual(len(posted), 1)
 
-    def test_partial_review_does_not_advance_checkpoint(self):
+    def test_incomplete_review_is_marked_and_not_retried(self):
         posted = []
         def fake_request(url, token, label, body=None):
             if '/reviews?' in url:
@@ -196,7 +222,7 @@ class ReviewTests(unittest.TestCase):
             return metadata(total=1)
         with patch.object(ai_review, 'request_json', side_effect=fake_request):
             ai_review.run(ai_review.Config.from_env(self.env))
-        self.assertNotIn('<!-- yuelane-ai-reviewed:', posted[0]['body'])
+        self.assertIn(f'<!-- yuelane-ai-reviewed:{HEAD} -->', posted[0]['body'])
         self.assertIn('本次审查不完整', posted[0]['body'])
 
     def test_ci_checks_each_pushed_commit_and_pr_merge(self):
@@ -255,7 +281,7 @@ class ReviewTests(unittest.TestCase):
             ai_review.run(ai_review.Config.from_env(self.env))
         self.assertIn('审查正文超过展示上限', posted[0]['body'])
         self.assertIn('本次审查不完整', posted[0]['body'])
-        self.assertNotIn('<!-- yuelane-ai-reviewed:', posted[0]['body'])
+        self.assertIn(f'<!-- yuelane-ai-reviewed:{HEAD} -->', posted[0]['body'])
         self.assertLess(len(posted[0]['body'].encode('utf-8')), 7000)
 
     def test_changed_pr_stops_before_calling_ai(self):

@@ -2,6 +2,10 @@
 
 Only trusted default-branch code runs. Pull-request patches are data, never code.
 The script uses the Python standard library and submits a comment-only PR review.
+
+Each pull request is reviewed once, when its first CI run is requested. Later
+commits on the same pull request are not reviewed again; a manual run is the
+only way to review it a second time.
 """
 
 from __future__ import annotations
@@ -29,6 +33,10 @@ MAX_REVIEW_BYTES = 6_000
 GITHUB_TIMEOUT_SECONDS = 30
 AI_TIMEOUT_SECONDS = 300
 MAX_OUTPUT_TOKENS = 65_536
+
+# Marks a review published by this script, so a second run can tell the PR was
+# already reviewed without trusting author names alone.
+REVIEW_MARKER = re.compile(r"<!-- yuelane-ai-reviewed:[0-9a-f]{40}(?:[0-9a-f]{24})? -->")
 
 SYSTEM_PROMPT = """你是 Yuelane 项目的代码审查助手。只根据提供的 PR 变更和仓库指引审查。
 使用简体中文和 Markdown，仅报告最重要的、具体可复现且值得修复的问题，最多 5 条，按严重程度排序。
@@ -94,6 +102,7 @@ class Config:
     workspace: Path
     summary: Path
     expected_head: str = ""
+    manual: bool = False
 
     @classmethod
     def from_env(cls, env: Mapping[str, str]) -> "Config":
@@ -127,6 +136,7 @@ class Config:
             workspace=Path(required(env, "GITHUB_WORKSPACE")),
             summary=Path(required(env, "GITHUB_STEP_SUMMARY")),
             expected_head=env.get("EXPECTED_PR_HEAD", ""),
+            manual=env.get("GITHUB_EVENT_NAME") == "workflow_dispatch",
         )
 
 
@@ -302,8 +312,11 @@ def resolve_targets(env: Mapping[str, str]) -> list[dict[str, str]]:
         if resolved is None:
             return []
         number, head = resolved
-        current = pr_snapshot(request_json(f"{api}/repos/{repo}/pulls/{number}", token, "GitHub"))
+        pr_url = f"{api}/repos/{repo}/pulls/{number}"
+        current = pr_snapshot(request_json(pr_url, token, "GitHub"))
         if current[0] != head:
+            return []
+        if has_published_review(pr_url, token):
             return []
         return [{"number": str(number), "head": head}]
     raise ReviewError("仅支持 PR 事件和手动审查。")
@@ -317,9 +330,8 @@ def write_targets(env: Mapping[str, str]) -> None:
     print(f"匹配到 {len(targets)} 个需要审查的 PR。")
 
 
-def last_reviewed_head(pr_url: str, token: str) -> str | None:
-    """Use only our published bot review as the incremental checkpoint."""
-    latest = None
+def has_published_review(pr_url: str, token: str) -> bool:
+    """Report whether this workflow already published a review on the PR."""
     page = 1
     while True:
         reviews = request_json(f"{pr_url}/reviews?per_page=100&page={page}", token, "GitHub")
@@ -329,39 +341,18 @@ def last_reviewed_head(pr_url: str, token: str) -> str | None:
             if not isinstance(review, dict) or (review.get("user") or {}).get("login") != "github-actions[bot]":
                 continue
             body = review.get("body") or ""
-            if not isinstance(body, str) or review.get("state") != "COMMENTED":
-                continue
-            marker = re.search(r"<!-- yuelane-ai-reviewed:([0-9a-f]{40}|[0-9a-f]{64}) -->\s*\Z", body)
-            if marker and review.get("commit_id") == marker.group(1):
-                latest = marker.group(1)
+            if isinstance(body, str) and review.get("state") == "COMMENTED" and REVIEW_MARKER.search(body):
+                return True
         if len(reviews) < 100:
-            return latest
+            return False
         page += 1
 
 
-def review_files(config: Config, pr_url: str, snapshot: tuple[str, str, int], previous: str | None) -> tuple[list[Any], int, str]:
-    if previous:
-        compare_url = f"{config.github_api}/repos/{config.repo}/compare/{previous}...{snapshot[0]}"
-        try:
-            comparison = request_json(compare_url, config.github_token, "GitHub")
-        except ReviewError as exc:
-            if not isinstance(exc.__cause__, HTTPError) or exc.__cause__.code not in {404, 422}:
-                raise
-            comparison = None
-        if isinstance(comparison, dict) and comparison.get("status") == "ahead":
-            files = comparison.get("files")
-            if not isinstance(files, list):
-                raise ReviewError("GitHub 提交比较结果缺少文件列表。")
-            if len(files) >= 300:
-                raise ReviewError("新增提交的变更文件达到 GitHub 比较上限，请拆分后审查。")
-            return files, len(files), f"增量审查：{previous} → {snapshot[0]}"
-        scope = "历史已改写或无法比较，回退为完整 PR 审查"
-    else:
-        scope = "首次审查：完整 PR 变更"
+def review_files(config: Config, pr_url: str, snapshot: tuple[str, str, int]) -> tuple[list[Any], int, str]:
     files = request_json(f"{pr_url}/files?per_page={MAX_FILES_FETCHED}&page=1", config.github_token, "GitHub")
     if not isinstance(files, list):
         raise ReviewError("GitHub 文件列表格式无效。")
-    return files, snapshot[2], scope
+    return files, snapshot[2], "首次审查：完整 PR 变更"
 
 
 def run(config: Config) -> None:
@@ -370,11 +361,10 @@ def run(config: Config) -> None:
     if config.expected_head and snapshot[0] != config.expected_head:
         print("PR 已更新，本次 CI 对应的审查已跳过。")
         return
-    previous = last_reviewed_head(pr_url, config.github_token)
-    if previous == snapshot[0]:
-        print("当前 PR 提交已审查，跳过重复调用。")
+    if not config.manual and has_published_review(pr_url, config.github_token):
+        print("该 PR 已完成 AI 审查，后续提交不再重复审查。")
         return
-    files, total, scope = review_files(config, pr_url, snapshot, previous)
+    files, total, scope = review_files(config, pr_url, snapshot)
     if snapshot[0] != pr_snapshot(request_json(pr_url, config.github_token, "GitHub"))[0]:
         raise ReviewError("PR 在读取变更期间发生变化，请重新运行。")
     included, counts = collect_patches(files, total)
@@ -448,9 +438,10 @@ def run(config: Config) -> None:
     if latest[0] != snapshot[0]:
         print("PR 已更新；仅保留运行摘要，不发布过期审查。")
         return
-    complete = (finish_reason in {None, "stop"} and not any(counts[k] for k in ("limited", "truncated", "not_fetched"))
-                and not instructions_truncated and not review_truncated)
-    review_body = summary + (f"\n<!-- yuelane-ai-reviewed:{snapshot[0]} -->\n" if complete else "\n> 本次审查不完整，下次仍从上次完整审查继续。\n")
+    incomplete = (finish_reason not in {None, "stop"} or any(counts[k] for k in ("limited", "truncated", "not_fetched"))
+                  or instructions_truncated or review_truncated)
+    notice = "\n> 本次审查不完整；需要重新审查时请手动运行工作流。\n" if incomplete else ""
+    review_body = summary + notice + f"\n<!-- yuelane-ai-reviewed:{snapshot[0]} -->\n"
     request_json(f"{pr_url}/reviews", config.github_token, "GitHub", {
         "commit_id": snapshot[0], "event": "COMMENT", "body": review_body,
     })
