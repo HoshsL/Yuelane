@@ -23,162 +23,213 @@
   a:hover { text-decoration: underline; text-underline-offset: 2px; }
   :focus-visible { outline: 2px solid var(--yl-focus-ring); outline-offset: 2px; }
 
-  .wrap { max-width: 1240px; margin: 0 auto; padding: 0 48px 120px; }
+  .wrap { max-width: 1280px; margin: 0 auto; padding: 0 48px 120px; }
   .mono { font-family: var(--yl-font-mono); font-size: 11px; line-height: 16px; color: var(--yl-text-secondary); }
 
-  header.top { padding: 56px 0 40px; border-bottom: 1px solid var(--yl-border-subtle); }
+  /* ---------- 文档外壳 ---------- */
+  header.top { padding: 56px 0 36px; border-bottom: 1px solid var(--yl-border-subtle); }
   .back { font-size: 12px; color: var(--yl-text-secondary); display: inline-block; margin-bottom: 24px; }
   h1 { font-size: 40px; line-height: 48px; letter-spacing: -.018em; font-weight: 400; }
   .lede { margin-top: 16px; font-family: var(--yl-font-serif); font-size: 19px; line-height: 32px; color: var(--yl-text-secondary); max-width: 720px; }
   .legend { margin-top: 24px; display: flex; flex-wrap: wrap; gap: 8px 24px; font-size: 12px; color: var(--yl-text-secondary); }
   .legend span { display: inline-flex; align-items: center; gap: 6px; }
   .k { display: inline-block; width: 10px; height: 10px; border-radius: 2px; }
+  .toc { margin-top: 28px; display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 12px; }
+  .toc a { color: var(--yl-text-secondary); }
+  .toc a:hover { color: var(--yl-text-primary); }
+  .toc .n { font-family: var(--yl-font-mono); font-size: 10px; color: var(--yl-text-tertiary); margin-right: 5px; }
+
+  .delta { margin-top: 28px; border-left: 2px solid var(--yl-border-accent); background: var(--yl-sand-50); padding: 16px 18px 14px; border-radius: 0 6px 6px 0; }
+  .delta-head { font-size: 13px; font-weight: 500; color: var(--yl-text-primary); }
+  .delta ul { margin: 8px 0 0; padding-left: 16px; }
+  .delta li { font-size: 12px; line-height: 20px; color: var(--yl-text-secondary); margin-bottom: 6px; }
+  .delta li b { color: var(--yl-text-primary); font-weight: 500; }
+  .delta p { margin-top: 8px; font-size: 11.5px; line-height: 18px; color: var(--yl-text-secondary); }
 
   section.page { padding-top: 56px; margin-top: 56px; border-top: 1px solid var(--yl-border-subtle); }
-  .page-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; flex-wrap: wrap; margin-bottom: 28px; }
+  .page-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 24px; align-items: end; margin-bottom: 28px; }
   .page-head .idx { font-family: var(--yl-font-mono); font-size: 11px; letter-spacing: .08em; color: var(--yl-text-tertiary); display: block; margin-bottom: 10px; }
   .page-head h2 { font-size: 26px; line-height: 36px; font-weight: 600; letter-spacing: -.01em; }
-  .page-head .goal { margin-top: 8px; font-size: 13px; line-height: 22px; color: var(--yl-text-secondary); max-width: 620px; }
-  .chips { display: flex; gap: 6px; flex-wrap: wrap; }
-  .chip { font-size: 11px; line-height: 16px; padding: 4px 8px; border-radius: 4px; background: var(--yl-sea-50); color: var(--yl-sea-700); border: 1px solid var(--yl-sea-100); }
+  .page-head .goal { margin-top: 8px; font-size: 13px; line-height: 22px; color: var(--yl-text-secondary); max-width: 640px; }
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+  .chip { font-size: 11px; line-height: 16px; padding: 4px 8px; border-radius: 4px; background: var(--yl-sea-50); color: var(--yl-sea-700); border: 1px solid var(--yl-sea-100); white-space: nowrap; }
 
-  .board { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 32px; align-items: start; }
-  @media (max-width: 1023px) { .board { grid-template-columns: 1fr; } }
+  .board { display: grid; grid-template-columns: minmax(0, 1fr) 296px; gap: 32px; align-items: start; }
+  @media (max-width: 1087px) { .board { grid-template-columns: 1fr; } }
 
-  /* ---------- wireframe ---------- */
-  .wire {
-    background: #fff; border: 1px solid var(--yl-border-default);
-    border-radius: var(--yl-radius-lg); overflow: hidden; position: relative;
-  }
-  .wire-bar {
-    display: flex; align-items: center; gap: 6px; height: 28px; padding: 0 12px;
-    background: var(--yl-surface-subtle); border-bottom: 1px solid var(--yl-border-subtle);
-  }
-  .wire-bar i { width: 7px; height: 7px; border-radius: 50%; background: var(--yl-border-mid); display: block; }
-  .wire-bar .u { margin-left: auto; font-family: var(--yl-font-mono); font-size: 9px; color: var(--yl-text-tertiary); }
-  .wf { position: relative; background: var(--yl-paper); }
-
-  .wf-nav {
-    display: flex; align-items: center; gap: 20px; height: 46px; padding: 0 24px;
-    border-bottom: 1px solid var(--yl-border-default); background: var(--yl-paper);
-  }
-  .wf-nav .brand { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 500; letter-spacing: .08em; }
-  .wf-nav .brand svg { width: 18px; height: 18px; color: var(--yl-sea-800); }
-  .wf-nav .it { font-size: 11px; color: var(--yl-text-secondary); }
-  .wf-nav .it.on { color: var(--yl-text-primary); box-shadow: inset 0 -2px 0 var(--yl-sea-800); padding: 15px 0; }
-  .wf-nav .sp { margin-left: auto; display: flex; gap: 10px; align-items: center; }
-  .wf-search { width: 96px; height: 24px; border: 1px solid var(--yl-border-control); border-radius: 4px; display: flex; align-items: center; padding: 0 8px; font-size: 9px; color: var(--yl-text-tertiary); background: #fff; }
-  .wf-avatar { width: 22px; height: 22px; border-radius: 50%; background: var(--yl-surface-muted); border: 1px solid var(--yl-border-mid); }
-
-  .wf-main { padding: 28px 32px 36px; }
-  .wf-h1 { font-family: var(--yl-font-serif); font-size: 26px; line-height: 34px; letter-spacing: -.01em; font-weight: 600; }
-  .wf-sub { font-size: 11px; line-height: 18px; color: var(--yl-text-secondary); margin-top: 6px; }
-  .wf-eyebrow { font-size: 9px; line-height: 14px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--yl-sand-700); }
-  .wf-display { font-family: var(--yl-font-serif); font-size: 30px; line-height: 36px; letter-spacing: -.02em; font-weight: 400; }
-  .wf-title { font-family: var(--yl-font-serif); font-size: 18px; line-height: 25px; letter-spacing: -.01em; font-weight: 600; }
-  .wf-title-sm { font-family: var(--yl-font-serif); font-size: 14px; line-height: 21px; font-weight: 600; }
-  .wf-body { font-family: var(--yl-font-serif); font-size: 12px; line-height: 20px; color: var(--yl-text-secondary); }
-  .wf-meta { font-size: 9px; line-height: 16px; color: var(--yl-text-secondary); }
-  .wf-btn { display: inline-flex; align-items: center; justify-content: center; height: 26px; padding: 0 12px; border-radius: 4px; font-size: 10px; font-weight: 500; background: var(--yl-sea-800); color: #fff; }
-  .wf-btn.sec { background: #fff; color: var(--yl-text-primary); border: 1px solid var(--yl-border-control); }
-  .wf-btn.sm { height: 22px; padding: 0 9px; font-size: 9px; }
-  .wf-hr { height: 1px; background: var(--yl-border-default); }
-  .wf-bar { height: 7px; border-radius: 3px; background: #E4E9E2; }
-  .wf-bar.d { background: #CFDCCF; }
-  .wf-bar.xs { height: 5px; }
-  .wf-img {
-    border-radius: 3px;
-    background: repeating-linear-gradient(45deg, #E9ECE7 0 6px, #F2F5F0 6px 12px);
-    border: 1px solid var(--yl-border-default);
-    position: relative;
-  }
-  .wf-img .cap { position: absolute; left: 8px; bottom: 6px; font-family: var(--yl-font-mono); font-size: 8px; color: var(--yl-text-tertiary); }
-
-  .grid12 { display: grid; grid-template-columns: repeat(12, 1fr); gap: 16px; }
-  .g6 { grid-column: span 6; }
-  .g7 { grid-column: span 7; }
-  .g5 { grid-column: span 5; }
-  .g4 { grid-column: span 4; }
-  .g3 { grid-column: span 3; }
-  .g8 { grid-column: span 8; }
-  .g12 { grid-column: span 12; }
-  @media (max-width: 767px) {
-    .g6, .g7, .g5, .g4, .g3, .g8 { grid-column: span 12; }
-  }
-
-  .mk {
-    display: inline-flex; align-items: center; justify-content: center;
-    width: 15px; height: 15px; border-radius: 50%;
-    background: var(--yl-sea-800); color: #fff;
-    font-family: var(--yl-mono, monospace); font-size: 8px; font-weight: 600;
-    vertical-align: 2px; margin-right: 6px; flex: none;
-  }
-  .mk.sand { background: var(--yl-sand-700); }
-  .mk.coral { background: var(--yl-coral-600); }
-
-  /* annotations */
+  /* 说明栏 */
   .notes { display: flex; flex-direction: column; gap: 14px; }
   .note-item { display: grid; grid-template-columns: 15px 1fr; gap: 10px; font-size: 12px; line-height: 20px; color: var(--yl-text-secondary); }
   .note-item b { color: var(--yl-text-primary); font-weight: 500; }
   .note-item .mk { margin-right: 0; margin-top: 2px; }
+  .spec { margin-top: 22px; display: grid; grid-template-columns: 1fr 1fr; gap: 10px 14px; }
+  .spec div { font-size: 11px; line-height: 17px; color: var(--yl-text-secondary); border-left: 1px solid var(--yl-border-default); padding-left: 10px; }
+  .spec b { display: block; color: var(--yl-text-primary); font-weight: 500; font-family: var(--yl-font-mono); font-size: 11px; }
 
-  /* mobile frame */
-  .phone {
-    width: 300px; max-width: 100%; margin: 0 auto;
-    border: 1px solid var(--yl-border-strong); border-radius: 20px;
-    background: #fff; overflow: hidden; box-shadow: var(--yl-shadow-2);
+  /* 标注圆点 */
+  .mk {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 15px; height: 15px; border-radius: 50%;
+    background: var(--yl-sea-800); color: var(--yl-action-primary-fg);
+    font-family: var(--yl-font-mono); font-size: 8px; font-weight: 600;
+    vertical-align: 2px; margin-right: 6px; flex: none;
   }
-  .phone .notch { height: 18px; background: var(--yl-surface-subtle); display: flex; align-items: center; justify-content: center; }
-  .phone .notch i { width: 44px; height: 5px; border-radius: 3px; background: var(--yl-border-mid); display: block; }
-  .phone .wf-nav { height: 38px; padding: 0 14px; gap: 10px; }
-  .phone .wf-nav .brand { font-size: 11px; }
-  .phone .wf-nav .brand svg { width: 15px; height: 15px; }
-  .phone .wf-main { padding: 16px; }
-  .phone .wf-display { font-size: 23px; line-height: 29px; }
-  .phone .wf-title { font-size: 15px; line-height: 21px; }
-  .phone .wf-body { font-size: 10px; line-height: 17px; }
-  .phone .wf-h1 { font-size: 20px; line-height: 27px; }
-  .phone .wf-img { border-radius: 3px; }
-  .phone .grid12 { gap: 10px; }
+  .mk.sand { background: var(--yl-sand-700); }
+  .mk.coral { background: var(--yl-coral-600); }
+  .mk.ghost { background: transparent; color: var(--yl-text-secondary); box-shadow: inset 0 0 0 1px var(--yl-border-strong); }
 
-  .spec { margin-top: 20px; display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; }
-  .spec div { font-size: 11px; line-height: 18px; color: var(--yl-text-secondary); border-left: 1px solid var(--yl-border-default); padding-left: 10px; }
-  .spec b { display: block; color: var(--yl-text-primary); font-weight: 500; }
+  /* ---------- 画框 ---------- */
+  .wire { border: 1px solid var(--yl-border-default); border-radius: var(--yl-radius-lg); overflow: hidden; background: var(--yl-white); }
+  .wire-bar { display: flex; align-items: center; gap: 10px; height: 32px; padding: 0 12px; background: var(--yl-surface-subtle); border-bottom: 1px solid var(--yl-border-subtle); }
+  .wire-bar .v { font-family: var(--yl-font-mono); font-size: 10px; letter-spacing: .04em; color: var(--yl-text-secondary); }
+  .wire-bar .f { margin-left: auto; font-family: var(--yl-font-mono); font-size: 10px; color: var(--yl-text-tertiary); white-space: nowrap; }
+  .wf { background: var(--yl-paper); position: relative; }
 
-  .wf-progress { height: 2px; background: var(--yl-sea-100); }
-  .wf-progress i { display: block; width: 38%; height: 100%; background: var(--yl-sea-600); }
+  /* ---------- 线框元件 ---------- */
+  .wf-nav { display: flex; align-items: center; gap: 17px; height: 46px; padding: 0 20px; border-bottom: 1px solid var(--yl-border-default); }
+  .wf-brand { display: flex; align-items: center; gap: 7px; font-size: 12px; font-weight: 500; letter-spacing: .06em; }
+  .wf-brand img { width: 26px; height: 16px; display: block; }
+  .wf-nav .it { font-size: 11px; color: var(--yl-text-secondary); white-space: nowrap; }
+  .wf-nav .it.on { color: var(--yl-text-primary); align-self: stretch; display: flex; align-items: center; box-shadow: inset 0 -2px 0 var(--yl-sea-800); }
+  .wf-nav .sp { margin-left: auto; display: flex; align-items: center; gap: 10px; }
+  .wf-search { width: 92px; height: 22px; border: 1px solid var(--yl-border-control); border-radius: 3px; display: flex; align-items: center; padding: 0 7px; font-size: 9px; line-height: 1; color: var(--yl-text-tertiary); background: var(--yl-white); }
+  .wf-avatar { width: 20px; height: 20px; border-radius: 50%; background: var(--yl-mist); border: 1px solid var(--yl-border-mid); flex: none; }
+  .wf-main { padding: 24px 26px 30px; }
 
-  .wf-row { display: flex; align-items: center; gap: 12px; }
-  .wf-row + .wf-row { margin-top: 12px; }
+  .wf-eye { font-size: 8.5px; line-height: 12px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--yl-sand-700); }
+  .wf-eye.quiet { color: var(--yl-text-secondary); letter-spacing: .12em; }
+  .wf-h1 { font-family: var(--yl-font-serif); font-size: 21px; line-height: 27px; letter-spacing: -.012em; font-weight: 600; }
+  .wf-display { font-family: var(--yl-font-serif); font-size: 30px; line-height: 37px; letter-spacing: -.02em; font-weight: 400; }
+  .wf-lead { font-family: var(--yl-font-serif); font-size: 12px; line-height: 20px; color: var(--yl-text-secondary); }
+  .wf-t { font-family: var(--yl-font-serif); font-size: 12.5px; line-height: 18px; font-weight: 600; }
+  .wf-t.sm { font-size: 11px; line-height: 16px; }
+  .wf-t.sans { font-family: var(--yl-font-sans); font-size: 11px; line-height: 16px; font-weight: 500; }
+  .wf-meta { font-size: 9px; line-height: 14px; color: var(--yl-text-secondary); }
+  .wf-body { font-family: var(--yl-font-serif); font-size: 11px; line-height: 18px; color: var(--yl-text-primary); }
+  .wf-body .q { font-style: italic; color: var(--yl-text-secondary); }
 
-  .wf-tabbar { display: flex; gap: 18px; border-bottom: 1px solid var(--yl-border-default); margin: 16px 0 4px; }
-  .wf-tabbar span { font-size: 10px; padding-bottom: 8px; color: var(--yl-text-secondary); }
-  .wf-tabbar span.on { color: var(--yl-sea-800); box-shadow: inset 0 -2px 0 var(--yl-sea-800); }
+  .wf-bar { height: 6px; border-radius: 3px; background: var(--yl-mist); }
+  .wf-bar.s { height: 4px; }
+  .wf-hr { height: 1px; background: var(--yl-border-default); }
+  .wf-hr.soft { background: var(--yl-border-subtle); }
 
-  .wf-card { background: #fff; border: 1px solid var(--yl-border-default); border-radius: 6px; padding: 14px; }
-  .wf-card.flat { border: 0; background: transparent; padding: 0; }
+  .wf-btn { display: inline-flex; align-items: center; justify-content: center; height: 24px; padding: 0 11px; border-radius: 3px; font-size: 9.5px; line-height: 1; font-weight: 500; background: var(--yl-sea-800); color: var(--yl-action-primary-fg); white-space: nowrap; }
+  .wf-btn.sec { background: var(--yl-white); color: var(--yl-text-primary); border: 1px solid var(--yl-border-control); }
+  .wf-btn.xs { height: 20px; padding: 0 8px; font-size: 8.5px; }
+  .wf-row { display: flex; align-items: center; gap: 8px; }
 
-  .ring { width: 22px; height: 22px; border-radius: 50%; border: 1px solid var(--yl-border-mid); display: inline-flex; align-items: center; justify-content: center; font-size: 9px; color: var(--yl-text-secondary); }
+  .wf-img {
+    border-radius: 3px; background: repeating-linear-gradient(45deg, var(--yl-fog) 0 6px, var(--yl-sea-50) 6px 12px);
+    border: 1px solid var(--yl-border-default); position: relative;
+  }
+  .wf-img .cap { position: absolute; left: 7px; bottom: 5px; font-family: var(--yl-font-mono); font-size: 8px; color: var(--yl-text-tertiary); }
 
-  .wf-marg { position: absolute; right: 24px; top: 96px; width: 150px; border-left: 1px solid var(--yl-border-default); padding-left: 12px; background: var(--yl-paper); }
-  .wf-pop { position: absolute; background: #fff; border: 1px solid var(--yl-border-default); border-radius: 6px; box-shadow: var(--yl-shadow-3); padding: 10px; }
+  /* ---------- 阅读页三轨 ---------- */
+  .tracks { display: grid; grid-template-columns: 9.45% 48.6% 3.35% 29.2% 9.4%; }
+  .rail-l, .rail-r { position: relative; }
+  .article { padding: 26px 0 34px; }
+  .marg { padding: 26px 8px 0 0; }
+  .marg-inner { background: var(--yl-white); border: 1px solid var(--yl-border-default); border-radius: 4px; padding: 10px; }
+  .marg-slot { border: 1px dashed var(--yl-border-strong); border-radius: 4px; padding: 14px 10px; text-align: center; }
+  .marg-slot .lbl { font-family: var(--yl-font-mono); font-size: 8px; line-height: 13px; color: var(--yl-text-tertiary); letter-spacing: .04em; }
 
-  .heat { display: grid; grid-template-columns: repeat(13, 8px); gap: 2px; }
-  .heat i { width: 8px; height: 8px; border-radius: 1px; background: var(--yl-heatmap-0); display: block; }
+  .wf-word { position: relative; border-bottom: 1px solid var(--yl-sand-500); background: var(--yl-hl-hover-bg); }
+  .wf-word.saved { border-bottom-color: var(--yl-sea-300); background: transparent; }
+  .wf-pop {
+    position: absolute; bottom: calc(100% + 9px); left: 50%; transform: translateX(-50%);
+    width: 168px; background: var(--yl-white); border: 1px solid var(--yl-border-default);
+    border-radius: 5px; box-shadow: var(--yl-shadow-3); padding: 9px; z-index: 3; text-align: left;
+  }
+  .wf-pop::after {
+    content: ""; position: absolute; left: 50%; bottom: -4px; width: 7px; height: 7px;
+    background: var(--yl-white); border-right: 1px solid var(--yl-border-default);
+    border-bottom: 1px solid var(--yl-border-default); transform: translateX(-50%) rotate(45deg);
+  }
+  .wf-pop .w { font-family: var(--yl-font-serif); font-size: 12px; font-weight: 600; }
+  .wf-pop .ph { font-size: 8px; color: var(--yl-text-secondary); margin-top: 1px; }
+  .wf-pop .df { font-size: 8.5px; line-height: 13px; margin-top: 5px; }
 
-  .axis { display: flex; align-items: flex-end; gap: 4px; height: 54px; margin-top: 8px; }
-  .axis i { flex: 1; background: var(--yl-sea-300); border-radius: 1px 1px 0 0; display: block; }
+  /* ---------- 生词本主从 ---------- */
+  .split { display: grid; grid-template-columns: minmax(0, 1fr) 37.5%; }
+  .detail { border-left: 1px solid var(--yl-border-default); background: var(--yl-white); padding: 16px 16px 18px; }
+  .mastery { display: flex; gap: 2px; }
+  .mastery i { width: 9px; height: 3px; border-radius: 1px; display: block; }
+
+  .vrow { display: grid; grid-template-columns: 1.5fr 1.5fr 1fr; gap: 14px; align-items: center; padding: 11px 12px; border-bottom: 1px solid var(--yl-border-subtle); }
+  .vrow.on { background: var(--yl-surface-hover); box-shadow: inset 2px 0 0 var(--yl-sea-800); }
+
+  /* ---------- 复习 ---------- */
+  .focus-stage { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 360px; padding: 28px 20px 30px; }
+  .card { width: 100%; max-width: 320px; min-height: 176px; background: var(--yl-white); border: 1px solid var(--yl-border-default); border-radius: 8px; box-shadow: var(--yl-shadow-2); padding: 22px 18px; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  .rate { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; width: 100%; max-width: 320px; margin-top: 16px; }
+  .rate span { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; height: 28px; border-radius: 3px; background: var(--yl-white); border: 1px solid var(--yl-border-control); font-size: 8.5px; line-height: 1.25; color: var(--yl-text-primary); }
+  .rate span em { font-style: normal; font-size: 7px; line-height: 1.1; color: var(--yl-text-secondary); }
+  .rate .r1 { border-color: var(--yl-coral-200); color: var(--yl-coral-700); }
+  .rate .r2 { border-color: var(--yl-sand-300); color: var(--yl-sand-700); }
+  .rate .r3 { border-color: var(--yl-sea-300); color: var(--yl-sea-700); }
+  .rate .r4 { background: var(--yl-sea-800); border-color: var(--yl-sea-800); color: var(--yl-action-primary-fg); }
+  .rate .r4 em { color: var(--yl-sea-200); }
+
+  /* ---------- 报告 ---------- */
+  .metrics { display: flex; align-items: baseline; gap: 0; }
+  .metrics .hero-metric { padding-right: 22px; }
+  .metrics .m { padding: 0 20px; border-left: 1px solid var(--yl-border-default); }
+  .hero-num { font-family: var(--yl-font-serif); font-size: 26px; line-height: 30px; font-weight: 400; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+  .num { font-size: 13px; line-height: 20px; font-weight: 500; font-variant-numeric: tabular-nums; }
+
+  .cal { display: grid; grid-auto-flow: column; grid-template-rows: repeat(7, 7px); gap: 2px; }
+  .cal i { width: 7px; height: 7px; border-radius: 1px; display: block; background: var(--yl-heatmap-0); }
+  .cal i.l1 { background: var(--yl-heatmap-1); }
+  .cal i.l2 { background: var(--yl-heatmap-2); }
+  .cal i.l3 { background: var(--yl-heatmap-3); }
+  .cal i.l4 { background: var(--yl-heatmap-4); }
+
+  .portrait { display: flex; flex-direction: column; gap: 9px; }
+  .portrait .tr { height: 5px; background: var(--yl-fog); border-radius: 3px; }
+  .portrait .fl { height: 100%; background: var(--yl-sea-600); border-radius: 3px; }
+
+  /* ---------- 第二状态 / 手机 ---------- */
+  .states { margin-top: 28px; display: grid; grid-template-columns: minmax(0, 1fr) 268px; gap: 32px; align-items: stretch; }
+  .states > div { display: flex; flex-direction: column; min-width: 0; }
+  .states .wire { flex: 1; display: flex; flex-direction: column; }
+  .states .wire .wf { flex: 1; }
+  @media (max-width: 1087px) { .states { grid-template-columns: 1fr; } }
+  .mini-cap { font-family: var(--yl-font-mono); font-size: 10px; letter-spacing: .04em; color: var(--yl-text-secondary); margin-bottom: 8px; }
+
+  .phone { width: 100%; border: 1px solid var(--yl-border-strong); border-radius: 18px; background: var(--yl-white); overflow: hidden; box-shadow: var(--yl-shadow-2); }
+  .phone .notch { height: 16px; background: var(--yl-surface-subtle); display: flex; align-items: center; justify-content: center; }
+  .phone .notch i { width: 40px; height: 4px; border-radius: 2px; background: var(--yl-border-mid); display: block; }
+  .phone .wf-nav { height: 36px; padding: 0 12px; gap: 8px; }
+  .phone .wf-brand { font-size: 10px; gap: 5px; }
+  .phone .wf-brand img { width: 18px; height: 11px; }
+  .phone .wf-nav .it { font-size: 9.5px; }
+  .phone .wf-main { padding: 14px; }
+  .phone .wf-display { font-size: 21px; line-height: 27px; }
+  .phone .wf-h1 { font-size: 17px; line-height: 23px; }
+  .phone .wf-body { font-size: 10px; line-height: 16px; }
+
+  /* 系统总览小图 */
+  .shells { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; align-items: start; }
+  @media (max-width: 767px) { .shells { grid-template-columns: 1fr; } .board { grid-template-columns: 1fr; } .page-head { grid-template-columns: 1fr; } .chips { justify-content: flex-start; } }
+  .shell { border: 1px solid var(--yl-border-default); border-radius: 8px; background: var(--yl-white); padding: 14px; }
+  .shell h3 { font-size: 14px; line-height: 20px; font-weight: 600; }
+  .shell .sub { font-size: 11.5px; line-height: 17px; color: var(--yl-text-secondary); margin-top: 4px; }
+  .schema { margin-top: 12px; border: 1px solid var(--yl-border-subtle); border-radius: 4px; background: var(--yl-paper); padding: 8px; }
+  .schema .band { height: 24px; border: 1px solid var(--yl-border-default); border-radius: 2px; background: var(--yl-white); display: flex; align-items: center; justify-content: center; font-family: var(--yl-font-mono); font-size: 9px; color: var(--yl-text-secondary); }
+  .schema .cols { display: flex; gap: 2px; margin-top: 5px; }
+  .schema .cols div { height: 30px; border-radius: 2px; background: var(--yl-surface-muted); display: flex; align-items: center; justify-content: center; font-family: var(--yl-font-mono); font-size: 8.5px; color: var(--yl-text-secondary); }
+
+  table.matrix { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 12px; table-layout: fixed; }
+  table.matrix th, table.matrix td { text-align: left; padding: 10px 12px 10px 0; border-bottom: 1px solid var(--yl-border-subtle); vertical-align: top; line-height: 18px; }
+  table.matrix th { font-weight: 500; color: var(--yl-text-secondary); font-size: 11px; letter-spacing: .02em; }
+  table.matrix td:first-child { color: var(--yl-text-primary); white-space: nowrap; }
+  table.matrix code { font-family: var(--yl-font-mono); font-size: 11px; color: var(--yl-text-secondary); }
+  .scroll-x { overflow-x: auto; }
 
   footer.foot { margin-top: 64px; padding-top: 24px; border-top: 1px solid var(--yl-border-subtle); font-size: 12px; color: var(--yl-text-secondary); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
 
   @media (max-width: 1279px) { .wrap { padding: 0 32px 96px; } }
-  @media (max-width: 767px) {
-    .wrap { padding: 0 20px 72px; }
-    h1 { font-size: 30px; line-height: 38px; }
-    .wf-main { padding: 20px; }
-    .wf-display { font-size: 24px; line-height: 30px; }
-    .wf-marg { display: none; }
-  }
+  @media (max-width: 767px) { .wrap { padding: 0 20px 72px; } h1 { font-size: 30px; line-height: 38px; } }
 </style>
 </head>
 <body>
@@ -187,370 +238,538 @@
   <header class="top">
     <a class="back" href="index.html">← 返回 Design System</a>
     <h1>五页面布局原型</h1>
-    <p class="lede">低保真结构图，用于确认信息层级、栅格与关键尺寸。视觉细节（颜色、字体、组件状态）以 Design System 展示页为准。</p>
+    <p class="lede">低保真结构图，用于确认骨架、轨道与断点行为。灰条代表文字，虚线框代表未展开的容器。视觉细节以 Design System 展示页为准。</p>
     <div class="legend">
-      <span><i class="k" style="background:repeating-linear-gradient(45deg,#E9ECE7 0 3px,#F2F5F0 3px 6px);border:1px solid #DDE3DC"></i>图片 / 封面</span>
-      <span><i class="k" style="background:#CFDCCF"></i>文本块</span>
-      <span><i class="k" style="background:#244F43"></i>主操作</span>
-      <span><span class="mk">1</span>区块编号（对应右侧说明）</span>
+      <span><i class="k" style="background:repeating-linear-gradient(45deg,var(--yl-fog) 0 3px,var(--yl-sea-50) 3px 6px);border:1px solid var(--yl-border-default)"></i>图片 / 封面</span>
+      <span><i class="k" style="background:var(--yl-mist)"></i>文字占位</span>
+      <span><i class="k" style="border:1px dashed var(--yl-border-mid)"></i>未展开容器</span>
+      <span><i class="k" style="background:var(--yl-sea-800)"></i>主操作</span>
+      <span><span class="mk">1</span>区块编号，对应右侧说明</span>
+    </div>
+    <nav class="toc">
+      <a href="#system"><span class="n">00</span>骨架与轨道</a>
+      <a href="#discovery"><span class="n">01</span>发现</a>
+      <a href="#reader"><span class="n">02</span>阅读</a>
+      <a href="#vocabulary"><span class="n">03</span>生词本</a>
+      <a href="#review"><span class="n">04</span>复习</a>
+      <a href="#insights"><span class="n">05</span>报告</a>
+      <a href="#matrix"><span class="n">06</span>断点矩阵</a>
+    </nav>
+
+    <div class="delta">
+      <div class="delta-head">本页相对现行规范的四处提议</div>
+      <ul>
+        <li><b>阅读页居中对象</b>　<a href="../docs/design-language.md#62-阅读页-reader最高优先级">design-language §6.2</a> 与 <a href="../docs/design-review-checklist.md">F2-2</a> 写「正文 700 居中」，但正文居中后两侧各只有 370（1440）／290（1280），放不下 420 的批注栏。本页改为「700 + 48 + 420」三轨组居中，正文自然左移。</li>
+        <li><b>批注栏断点</b>　§8.2 与 F2 记为 ≥1280，实际 1280 时三轨需 1168 + 边距，仅余 56，无法成立。本页改为 ≥1440 常驻、1280–1439 右抽屉 440。</li>
+        <li><b>生词详情载体</b>　§6.3 与 F3-5 写「右抽屉 480」。本页在 ≥1440 改为常驻 420 主从布局（与批注栏同宽），&lt;1440 仍回落抽屉；相应地，列表在该断点去掉语境列（F3-3）、行高 76（F3-2）。</li>
+        <li><b>复习顶栏</b>　§6.4 为 56px，与阅读条同高会削弱「已完成一半」的专注暗示。本页压到 44px。此项仅为建议，未改变 token。</li>
+      </ul>
+      <p>以上均未修改 token 与其他规范文档。若要采纳，需同步 design-language、design-review-checklist 与对应的组件条目；不采纳则本页应改回原值。</p>
     </div>
   </header>
 
-  <!-- 0 骨架 -->
-  <section class="page" id="skeleton">
+  <!-- ============ 00 骨架与轨道 ============ -->
+  <section class="page" id="system">
     <div class="page-head">
       <div>
-        <span class="idx">00 / SHARED</span>
-        <h2>共用页面骨架</h2>
-        <p class="goal">除阅读页与复习页外，四个页面共享同一骨架：单一顶栏、单一 H1、hairline 分组、48px 区块间距。</p>
+        <span class="idx">00 / SYSTEM</span>
+        <h2>两种外壳，三条轨道</h2>
+        <p class="goal">五个页面不是同一副骨架的五种填法。选择与回顾需要导航在场，阅读与复习需要导航离场。所有宽度由三条轨道推导，不靠居中猜。</p>
       </div>
-      <div class="chips"><span class="chip">容器 1120</span><span class="chip">边距 48</span><span class="chip">栅格 12 / gap 32</span></div>
+      <div class="chips"><span class="chip">Library 1120</span><span class="chip">Reading 700</span><span class="chip">Marginalia 420</span></div>
     </div>
 
-    <div class="board">
-      <div class="wire">
-        <div class="wire-bar"><i></i><i></i><i></i><span class="u">desktop · 1280</span></div>
-        <div class="wf">
-          <div class="wf-nav">
-            <span class="brand"><svg viewBox="26 13 283 171" fill="none" width="30" height="18" style="overflow:visible"><g fill="currentColor"><path d="M36 144C38 127 46 111 62 105C72 101 82 100 96 100C112 100 126 104 140 111C156 120 168 128 178 134C185 127 196 120 208 116C222 112 238 110 252 110C266 110 280 114 290 124C295 130 298 136 299 141C296 139 284 136 272 135C258 134 244 137 232 141C222 145 214 151 206 151C196 151 186 147 176 143C162 138 150 134 136 131C122 129 108 129 96 129C82 129 68 132 56 136C48 139 40 142 36 144Z"/><path d="M48 156C56 150 72 144 88 141C100 139 112 138 124 139C140 141 156 148 172 154C184 159 196 164 208 166C224 167 240 166 252 163C260 161 266 159 268 158C262 160 252 164 242 167C228 171 214 174 202 173C190 172 180 168 168 164C156 160 144 155 132 153C120 151 108 150 98 150C84 150 68 152 58 154C52 155 49 156 48 156Z"/></g><g fill="var(--yl-mark-accent, #C59A68)"><path d="M80.7 80.3L83.2 80.5L85.8 80.9L88.4 81.3L91.1 81.7L93.8 82.3L96.5 82.9L99.3 83.6L102.1 84.3L105.0 85.2L108.0 86.1L110.9 87.0L114.0 88.1L117.0 89.2L120.1 90.4L123.3 91.7L126.5 93.0L129.7 94.4L133.0 95.9L136.3 97.4L139.7 99.0L143.1 100.7L146.6 102.5L150.1 104.3L153.6 106.2L157.2 108.2L160.8 110.3L161.2 109.7L157.6 107.6L154.1 105.4L150.6 103.4L147.2 101.4L143.8 99.5L140.4 97.7L137.1 95.9L133.8 94.2L130.6 92.6L127.4 91.0L124.2 89.6L121.1 88.1L118.0 86.8L114.9 85.5L111.9 84.3L109.0 83.2L106.0 82.1L103.1 81.1L100.3 80.2L97.4 79.3L94.7 78.6L91.9 77.9L89.2 77.2L86.5 76.6L83.9 76.1L81.3 75.7Z"/><path d="M179.2 116.2L181.9 113.9L184.6 111.6L187.3 109.4L190.1 107.2L192.9 105.2L195.7 103.2L198.5 101.3L201.4 99.5L204.3 97.8L207.3 96.1L210.2 94.5L213.2 93.0L216.3 91.6L219.3 90.2L222.4 89.0L225.5 87.8L228.7 86.7L231.8 85.6L235.0 84.7L238.3 83.8L241.5 83.0L244.8 82.2L248.1 81.6L251.5 81.0L254.9 80.5L258.3 80.1L257.7 75.9L254.2 76.5L250.8 77.1L247.4 77.9L244.0 78.7L240.7 79.6L237.4 80.5L234.1 81.6L230.9 82.7L227.7 83.9L224.5 85.2L221.4 86.5L218.3 87.9L215.2 89.4L212.2 91.0L209.2 92.6L206.3 94.4L203.4 96.2L200.5 98.1L197.7 100.0L194.9 102.0L192.1 104.1L189.4 106.3L186.7 108.6L184.0 110.9L181.4 113.3L178.8 115.8Z"/><path d="M199.1 109.2L201.8 108.5L204.6 107.8L207.4 107.1L210.1 106.5L212.9 105.9L215.7 105.2L218.4 104.7L221.2 104.1L223.9 103.6L226.7 103.1L229.4 102.6L232.1 102.1L234.9 101.7L237.6 101.2L240.3 100.9L243.0 100.5L245.8 100.1L248.5 99.8L251.2 99.5L253.9 99.2L256.6 99.0L259.3 98.8L262.0 98.6L264.7 98.4L267.4 98.2L270.1 98.1L269.9 95.9L267.2 96.1L264.5 96.3L261.8 96.6L259.1 96.8L256.4 97.1L253.7 97.5L251.0 97.8L248.3 98.2L245.5 98.5L242.8 99.0L240.1 99.4L237.4 99.9L234.6 100.3L231.9 100.8L229.2 101.4L226.4 101.9L223.7 102.5L221.0 103.1L218.2 103.7L215.5 104.4L212.7 105.0L210.0 105.7L207.2 106.5L204.5 107.2L201.7 108.0L198.9 108.8Z"/><path d="M169.0 22.5Q173.9 41.7 193.5 46.5Q173.9 51.3 169.0 70.5Q164.1 51.3 144.5 46.5Q164.1 41.7 169.0 22.5Z"/></g></svg>阅澜</span>
-            <span class="it on">发现</span><span class="it">生词本</span><span class="it">复习</span><span class="it">报告</span>
-            <span class="sp"><span class="wf-search">搜索</span><span class="wf-avatar"></span></span>
+    <div class="shells">
+      <div class="shell">
+        <h3>资料库外壳 · Library</h3>
+        <p class="sub">发现 / 生词本 / 报告。用户在这些页面之间移动，导航必须常驻。</p>
+        <div class="schema">
+          <div class="band">Masthead 72 → 滚动后 56</div>
+          <div class="cols">
+            <div style="flex:1">1</div><div style="flex:1">2</div><div style="flex:1">3</div><div style="flex:1">4</div>
+            <div style="flex:1">5</div><div style="flex:1">6</div><div style="flex:1">7</div><div style="flex:1">8</div>
+            <div style="flex:1">9</div><div style="flex:1">10</div><div style="flex:1">11</div><div style="flex:1">12</div>
           </div>
-          <div class="wf-main">
-            <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:16px">
-              <div>
-                <div class="wf-eyebrow">MASTHEAD 72 · 滚动后 56</div>
-                <div class="wf-h1" style="margin-top:6px">页面主标题</div>
-                <div class="wf-sub">一行说明，最多 60 字。解释这一页能做什么。</div>
-              </div>
-              <div class="wf-row" style="margin:0"><span class="wf-btn sec">次操作</span><span class="wf-btn">主操作</span></div>
-            </div>
-            <div class="wf-hr" style="margin:24px 0 20px"></div>
-            <div class="wf-meta"><span class="mk">1</span>H1 34/44 Serif 600 · 上距顶栏 48 · 下距 48</div>
-            <div style="margin-top:20px;display:grid;grid-template-columns:repeat(3,1fr);gap:16px">
-              <div><div class="wf-bar" style="width:60%"></div><div class="wf-bar xs" style="margin-top:8px"></div><div class="wf-bar xs" style="width:80%;margin-top:6px"></div></div>
-              <div><div class="wf-bar" style="width:70%"></div><div class="wf-bar xs" style="margin-top:8px"></div><div class="wf-bar xs" style="width:65%;margin-top:6px"></div></div>
-              <div><div class="wf-bar" style="width:55%"></div><div class="wf-bar xs" style="margin-top:8px"></div><div class="wf-bar xs" style="width:75%;margin-top:6px"></div></div>
-            </div>
-            <div class="wf-hr" style="margin:28px 0"></div>
-            <div class="wf-meta"><span class="mk sand">2</span>区块之间：48px + 可选 hairline；不使用彩色分隔条</div>
-            <div style="margin-top:16px;display:grid;grid-template-columns:repeat(4,1fr);gap:16px">
-              <div class="wf-img" style="aspect-ratio:3/2"></div><div class="wf-img" style="aspect-ratio:3/2"></div>
-              <div class="wf-img" style="aspect-ratio:3/2"></div><div class="wf-img" style="aspect-ratio:3/2"></div>
-            </div>
-            <div class="wf-meta" style="margin-top:20px"><span class="mk coral">3</span>页脚：80px 上间距，静默样式，无社交图标堆叠</div>
-          </div>
+          <div class="band" style="margin-top:4px">容器 1120 · 12 列 · gap 32 · 区块 48</div>
         </div>
       </div>
 
-      <div>
-        <div class="notes">
-          <div class="note-item"><span class="mk">1</span><span><b>页面头部</b><br>H1 使用 Serif 34/44 600；说明文字 15/24 secondary；操作与 H1 基线对齐，最多 1 主 + 1 次。</span></div>
-          <div class="note-item"><span class="mk">2</span><span><b>分组</b><br>优先使用 hairline + 48px 留白；白色卡片只在确实需要包裹交互时使用。</span></div>
-          <div class="note-item"><span class="mk">3</span><span><b>顶栏</b><br>桌面 72px，滚动后压缩至 56px 并出现底边线；仅一层导航，无左侧常驻侧栏。</span></div>
-        </div>
-        <div class="spec">
-          <div><b>页面最大宽度</b>1440px</div>
-          <div><b>内容容器</b>1120px</div>
-          <div><b>桌面边距</b>48px</div>
-          <div><b>区块间距</b>48px</div>
+      <div class="shell">
+        <h3>专注外壳 · Focus</h3>
+        <p class="sub">阅读 / 复习。离开即失败，导航因此刻意缺席，只留一条可返回的窄栏。</p>
+        <div class="schema">
+          <div class="band" style="height:3px;padding:0"></div>
+          <div class="band" style="margin-top:3px">Reader Bar 56 / Review Bar 44</div>
+          <div class="cols">
+            <div style="flex:9.45">136</div>
+            <div style="flex:48.6;background:var(--yl-sea-100);color:var(--yl-sea-800)">正文 700</div>
+            <div style="flex:3.35;background:transparent;border:1px dashed var(--yl-border-mid);color:var(--yl-text-tertiary)">48</div>
+            <div style="flex:29.2;background:var(--yl-sand-100);color:var(--yl-sand-800)">批注 420</div>
+            <div style="flex:9.4">136</div>
+          </div>
         </div>
       </div>
     </div>
+
+    <div class="scroll-x" style="margin-top:28px">
+      <table class="matrix">
+        <thead>
+          <tr><th style="width:120px">轨道</th><th style="width:88px">取值</th><th>何时存在</th><th style="width:150px">超出时怎么办</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>正文 Measure</td><td><code>700</code></td><td>阅读页恒在；复习页以卡片取代</td><td>不压缩，低于 768 改为视口减 40</td></tr>
+          <tr><td>批注 Marginalia</td><td><code>420</code></td><td>仅 L3 展开时占位；折叠时保留轨道但留白</td><td>&lt;1440 收成 440 右抽屉；&lt;768 底部抽屉 88vh</td></tr>
+          <tr><td>目录 TOC</td><td><code>—</code></td><td>不作为常驻轨道，收进阅读条「目录」浮层</td><td>不占位，无断点行为</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p class="mono" style="margin-top:14px;color:var(--yl-text-tertiary)">注：目录刻意不做左轨。产品差异化在批注而不在章节索引，两条常驻侧轨会把阅读页推回文档站形态。</p>
   </section>
 
-  <!-- 1 Discovery -->
+  <!-- ============ 01 发现 ============ -->
   <section class="page" id="discovery">
     <div class="page-head">
       <div>
         <span class="idx">01 / DISCOVERY</span>
         <h2>发现页</h2>
-        <p class="goal">让用户在 10 秒内找到一篇「现在就想读」的文章。首屏必须有可点击的主推；不使用无限流与商品网格。</p>
+        <p class="goal">十秒内让人找到「现在就想读」的一篇。首屏只回答一个问题，其余按编辑节奏向下排。</p>
       </div>
-      <div class="chips"><span class="chip">Hero 6/6</span><span class="chip">封面 3:2</span><span class="chip">标题 52/60</span></div>
+      <div class="chips"><span class="chip">Hero 7/5</span><span class="chip">封面 3:2</span><span class="chip">标题 52/60</span></div>
     </div>
 
     <div class="board">
       <div class="wire">
-        <div class="wire-bar"><i></i><i></i><i></i><span class="u">desktop · 1280</span></div>
+        <div class="wire-bar"><span class="v">DESKTOP 1440</span><span class="f">容器 1120 · 边距 48</span></div>
         <div class="wf">
           <div class="wf-nav">
-            <span class="brand"><svg viewBox="26 13 283 171" fill="none" width="30" height="18" style="overflow:visible"><g fill="currentColor"><path d="M36 144C38 127 46 111 62 105C72 101 82 100 96 100C112 100 126 104 140 111C156 120 168 128 178 134C185 127 196 120 208 116C222 112 238 110 252 110C266 110 280 114 290 124C295 130 298 136 299 141C296 139 284 136 272 135C258 134 244 137 232 141C222 145 214 151 206 151C196 151 186 147 176 143C162 138 150 134 136 131C122 129 108 129 96 129C82 129 68 132 56 136C48 139 40 142 36 144Z"/><path d="M48 156C56 150 72 144 88 141C100 139 112 138 124 139C140 141 156 148 172 154C184 159 196 164 208 166C224 167 240 166 252 163C260 161 266 159 268 158C262 160 252 164 242 167C228 171 214 174 202 173C190 172 180 168 168 164C156 160 144 155 132 153C120 151 108 150 98 150C84 150 68 152 58 154C52 155 49 156 48 156Z"/></g><g fill="var(--yl-mark-accent, #C59A68)"><path d="M80.7 80.3L83.2 80.5L85.8 80.9L88.4 81.3L91.1 81.7L93.8 82.3L96.5 82.9L99.3 83.6L102.1 84.3L105.0 85.2L108.0 86.1L110.9 87.0L114.0 88.1L117.0 89.2L120.1 90.4L123.3 91.7L126.5 93.0L129.7 94.4L133.0 95.9L136.3 97.4L139.7 99.0L143.1 100.7L146.6 102.5L150.1 104.3L153.6 106.2L157.2 108.2L160.8 110.3L161.2 109.7L157.6 107.6L154.1 105.4L150.6 103.4L147.2 101.4L143.8 99.5L140.4 97.7L137.1 95.9L133.8 94.2L130.6 92.6L127.4 91.0L124.2 89.6L121.1 88.1L118.0 86.8L114.9 85.5L111.9 84.3L109.0 83.2L106.0 82.1L103.1 81.1L100.3 80.2L97.4 79.3L94.7 78.6L91.9 77.9L89.2 77.2L86.5 76.6L83.9 76.1L81.3 75.7Z"/><path d="M179.2 116.2L181.9 113.9L184.6 111.6L187.3 109.4L190.1 107.2L192.9 105.2L195.7 103.2L198.5 101.3L201.4 99.5L204.3 97.8L207.3 96.1L210.2 94.5L213.2 93.0L216.3 91.6L219.3 90.2L222.4 89.0L225.5 87.8L228.7 86.7L231.8 85.6L235.0 84.7L238.3 83.8L241.5 83.0L244.8 82.2L248.1 81.6L251.5 81.0L254.9 80.5L258.3 80.1L257.7 75.9L254.2 76.5L250.8 77.1L247.4 77.9L244.0 78.7L240.7 79.6L237.4 80.5L234.1 81.6L230.9 82.7L227.7 83.9L224.5 85.2L221.4 86.5L218.3 87.9L215.2 89.4L212.2 91.0L209.2 92.6L206.3 94.4L203.4 96.2L200.5 98.1L197.7 100.0L194.9 102.0L192.1 104.1L189.4 106.3L186.7 108.6L184.0 110.9L181.4 113.3L178.8 115.8Z"/><path d="M199.1 109.2L201.8 108.5L204.6 107.8L207.4 107.1L210.1 106.5L212.9 105.9L215.7 105.2L218.4 104.7L221.2 104.1L223.9 103.6L226.7 103.1L229.4 102.6L232.1 102.1L234.9 101.7L237.6 101.2L240.3 100.9L243.0 100.5L245.8 100.1L248.5 99.8L251.2 99.5L253.9 99.2L256.6 99.0L259.3 98.8L262.0 98.6L264.7 98.4L267.4 98.2L270.1 98.1L269.9 95.9L267.2 96.1L264.5 96.3L261.8 96.6L259.1 96.8L256.4 97.1L253.7 97.5L251.0 97.8L248.3 98.2L245.5 98.5L242.8 99.0L240.1 99.4L237.4 99.9L234.6 100.3L231.9 100.8L229.2 101.4L226.4 101.9L223.7 102.5L221.0 103.1L218.2 103.7L215.5 104.4L212.7 105.0L210.0 105.7L207.2 106.5L204.5 107.2L201.7 108.0L198.9 108.8Z"/><path d="M169.0 22.5Q173.9 41.7 193.5 46.5Q173.9 51.3 169.0 70.5Q164.1 51.3 144.5 46.5Q164.1 41.7 169.0 22.5Z"/></g></svg>阅澜</span>
+            <span class="wf-brand"><img src="logo.svg" alt="">阅澜</span>
             <span class="it on">发现</span><span class="it">生词本</span><span class="it">复习</span><span class="it">报告</span>
             <span class="sp"><span class="wf-search">搜索</span><span class="wf-avatar"></span></span>
           </div>
           <div class="wf-main">
-            <div class="grid12">
-              <div class="g6" style="padding-top:8px">
-                <div class="wf-eyebrow"><span class="mk">1</span>TODAY'S READING</div>
-                <div class="wf-display" style="margin-top:12px">The Quiet Architecture<br>of Attention</div>
-                <div class="wf-body" style="margin-top:14px;max-width:340px">We do not simply notice the world; we are taught where to look.</div>
-                <div class="wf-meta" style="margin-top:16px">The Atlantic · 9 min · B2 · 3 生词</div>
-                <div class="wf-row" style="margin-top:22px"><span class="wf-btn">开始阅读</span><span class="wf-btn sec">收藏</span></div>
+            <!-- hero 7/5 -->
+            <div style="display:grid;grid-template-columns:58.3% 38%;gap:3.7%;align-items:start">
+              <div style="padding-top:6px">
+                <div class="wf-eye"><span class="mk">1</span>TODAY'S READING</div>
+                <div class="wf-display" style="margin-top:11px">The Quiet<br>Architecture of<br>Attention</div>
+                <div class="wf-lead" style="margin-top:13px;max-width:300px">We do not simply notice the world; we are taught where to look.</div>
+                <div class="wf-meta" style="margin-top:13px">The Atlantic · 9 min · B2 · 3 生词</div>
+                <div class="wf-row" style="margin-top:17px"><span class="wf-btn">开始阅读</span><span class="wf-btn sec">收藏</span></div>
               </div>
-              <div class="g6">
-                <div class="wf-img" style="aspect-ratio:3/2"><span class="cap">cover 3:2 · radius 4</span></div>
-                <div class="wf-meta" style="margin-top:6px">图 1 · 无阴影、无浮起，与文字同处纸面</div>
+              <div>
+                <div class="wf-img" style="aspect-ratio:3/2;margin-top:34px"><span class="cap">cover 3:2</span></div>
+                <div class="wf-meta" style="margin-top:5px"><span class="mk sand">2</span>封面下沉 34，与文字顶边刻意错位</div>
               </div>
             </div>
 
-            <div class="wf-hr" style="margin:30px 0 24px"></div>
-            <div style="display:flex;align-items:baseline;justify-content:space-between">
-              <div><div class="wf-eyebrow" style="color:var(--yl-text-secondary)">EDITOR'S PICKS</div><div style="font-family:var(--yl-font-serif);font-size:16px;margin-top:4px">编辑精选</div></div>
-              <span class="wf-meta"><span class="mk sand">2</span>1 主 + 2 次，非对称</span>
+            <div class="wf-hr" style="margin:22px 0 14px"></div>
+
+            <!-- 继续阅读 -->
+            <div style="display:flex;align-items:center;gap:12px">
+              <span class="wf-eye quiet" style="width:74px;flex:none"><span class="mk ghost">3</span>继续阅读</span>
+              <span class="wf-t sm" style="flex:none">What the sea remembers</span>
+              <span style="flex:1;height:3px;background:var(--yl-mist);border-radius:2px;position:relative"><i style="position:absolute;inset:0 38% 0 0;background:var(--yl-sea-600);border-radius:2px;display:block"></i></span>
+              <span class="wf-meta" style="font-variant-numeric:tabular-nums;flex:none">62%</span>
+              <span class="wf-meta" style="flex:none">→</span>
             </div>
 
-            <div class="grid12" style="margin-top:16px">
-              <div class="g7">
-                <div class="wf-img" style="aspect-ratio:3/2;margin-bottom:12px"></div>
-                <div class="wf-eyebrow">LONG READ</div>
-                <div class="wf-title" style="margin-top:6px">What the sea remembers</div>
-                <div class="wf-body" style="margin-top:8px">A coastline is a sentence the ocean keeps rewriting.</div>
-                <div class="wf-meta" style="margin-top:10px">The Economist · 14 min · C1</div>
+            <div class="wf-hr" style="margin:14px 0 18px"></div>
+
+            <!-- 编辑精选 -->
+            <div style="display:flex;align-items:baseline;justify-content:space-between;margin-bottom:12px">
+              <div><div class="wf-eye quiet">EDITOR'S PICKS</div><div class="wf-t" style="margin-top:3px">编辑精选</div></div>
+              <span class="wf-meta">1 主 + 2 次</span>
+            </div>
+
+            <div style="display:grid;grid-template-columns:58.3% 38%;gap:3.7%">
+              <div>
+                <div class="wf-img" style="height:206px;margin-bottom:9px"></div>
+                <div class="wf-eye">LONG READ</div>
+                <div class="wf-t" style="margin-top:4px">What the sea remembers</div>
+                <div class="wf-lead" style="margin-top:5px;font-size:11px;line-height:17px">A coastline is a sentence the ocean keeps rewriting.</div>
+                <div class="wf-meta" style="margin-top:7px">The Economist · 14 min · C1</div>
               </div>
-              <div class="g5" style="display:flex;flex-direction:column;justify-content:space-between;gap:16px">
-                <div style="padding-bottom:16px;border-bottom:1px solid var(--yl-border-default)">
-                  <div class="wf-eyebrow">CULTURE</div>
-                  <div class="wf-title" style="font-size:15px;line-height:22px;margin-top:4px">The grammar of silence in translated fiction</div>
-                  <div class="wf-meta" style="margin-top:8px">The New Yorker · 7 min · B2</div>
+              <div>
+                <div style="padding-bottom:14px;border-bottom:1px solid var(--yl-border-default)">
+                  <div class="wf-eye quiet">CULTURE</div>
+                  <div class="wf-t sm" style="margin-top:4px">The grammar of silence in translated fiction</div>
+                  <div class="wf-meta" style="margin-top:6px">The New Yorker · 7 min · B2</div>
                 </div>
-                <div>
-                  <div class="wf-eyebrow">SCIENCE</div>
-                  <div class="wf-title" style="font-size:15px;line-height:22px;margin-top:4px">Why maps lie, and why we need them to</div>
-                  <div class="wf-meta" style="margin-top:8px">Nat. Geographic · 11 min · C1</div>
+                <div style="padding-top:14px">
+                  <div class="wf-eye quiet">SCIENCE</div>
+                  <div class="wf-t sm" style="margin-top:4px">Why maps lie, and why we need them to</div>
+                  <div class="wf-meta" style="margin-top:6px">Nat. Geographic · 11 min · C1</div>
                 </div>
               </div>
             </div>
 
-            <div class="wf-hr" style="margin:28px 0 18px"></div>
-            <div class="wf-tabbar" style="margin-top:0"><span class="on">全部</span><span>科学</span><span>经济</span><span>文化</span><span>社会</span><span>技术</span></div>
-            <div class="wf-meta" style="margin-bottom:6px"><span class="mk">3</span>文字 Tabs，非胶囊；切换只淡入内容</div>
-            <div>
-              <div style="display:flex;justify-content:space-between;gap:20px;padding:12px 0;border-bottom:1px solid var(--yl-border-subtle)">
-                <div><div class="wf-title-sm" style="font-family:var(--yl-font-sans);font-size:12px;line-height:18px">The grammar of silence in translated fiction</div><div class="wf-meta">The New Yorker · 7 min · B2 · 3 生词</div></div>
-                <span class="wf-meta">→</span>
-              </div>
-              <div style="display:flex;justify-content:space-between;gap:20px;padding:12px 0;border-bottom:1px solid var(--yl-border-subtle)">
-                <div><div class="wf-title-sm" style="font-family:var(--yl-font-sans);font-size:12px;line-height:18px">Why maps lie, and why we need them to</div><div class="wf-meta">Nat. Geographic · 11 min · C1 · 6 生词</div></div>
-                <span class="wf-meta">→</span>
-              </div>
-              <div class="wf-meta" style="margin-top:10px"><span class="mk coral">4</span>推荐列表：纯文字，无缩略图，形成与图文区的节奏对比</div>
+            <div class="wf-hr" style="margin:20px 0 0"></div>
+            <div style="display:flex;gap:16px;align-items:center;border-bottom:1px solid var(--yl-border-default);padding:10px 0 0">
+              <span class="it" style="font-size:10px;color:var(--yl-sea-800);box-shadow:inset 0 -2px 0 var(--yl-sea-800);padding-bottom:8px">全部</span>
+              <span style="font-size:10px;color:var(--yl-text-secondary);padding-bottom:8px">科学</span>
+              <span style="font-size:10px;color:var(--yl-text-secondary);padding-bottom:8px">经济</span>
+              <span style="font-size:10px;color:var(--yl-text-secondary);padding-bottom:8px">文化</span>
+              <span style="font-size:10px;color:var(--yl-text-secondary);padding-bottom:8px">社会</span>
+              <span class="wf-meta" style="margin-left:auto;padding-bottom:8px">排序：最新 ▾</span>
             </div>
+
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:0 28px;margin-top:2px">
+              <div style="display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid var(--yl-border-subtle)">
+                <div><div class="wf-t sans">The grammar of silence in translated fiction</div><div class="wf-meta">The New Yorker · 7 min · B2</div></div><span class="wf-meta">→</span>
+              </div>
+              <div style="display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid var(--yl-border-subtle)">
+                <div><div class="wf-t sans">Why maps lie, and why we need them to</div><div class="wf-meta">Nat. Geographic · 11 min · C1</div></div><span class="wf-meta">→</span>
+              </div>
+              <div style="display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid var(--yl-border-subtle)">
+                <div><div class="wf-t sans">The cost of a very short attention span</div><div class="wf-meta">The Atlantic · 6 min · B2</div></div><span class="wf-meta">→</span>
+              </div>
+              <div style="display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid var(--yl-border-subtle)">
+                <div><div class="wf-t sans">A field guide to forgetting</div><div class="wf-meta">Aeon · 12 min · C1</div></div><span class="wf-meta">→</span>
+              </div>
+            </div>
+            <div class="wf-meta" style="margin-top:9px"><span class="mk coral">4</span>两列文字行，行高 56；无缩略图，与上方图文形成节奏落差</div>
           </div>
         </div>
       </div>
 
       <div>
         <div class="notes">
-          <div class="note-item"><span class="mk">1</span><span><b>今日精读</b><br>Eyebrow 前置 24px 沙金短线；标题 52/60（≥1280 可 64/72）；导语 21/34 Serif；元信息 caption。</span></div>
-          <div class="note-item"><span class="mk sand">2</span><span><b>编辑精选</b><br>主卡 span 7，次卡 span 5 纵向堆叠。卡片无白色容器、无阴影，hover 仅标题变色 + 封面 1.01。</span></div>
-          <div class="note-item"><span class="mk">3</span><span><b>主题导航</b><br>6 个文字 Tabs，高 44，gap 24；选中 2px 下划线。</span></div>
-          <div class="note-item"><span class="mk coral">4</span><span><b>为你推荐</b><br>两列文字行，行高 96，hover 整行底色；不放缩略图。</span></div>
+          <div class="note-item"><span class="mk">1</span><span><b>今日精读</b><br>占用 7 列，标题 52/60（≥1536 可 64/72）；导语 21/34 Serif，宽度收到 420 以内，让标题独享行宽。</span></div>
+          <div class="note-item"><span class="mk sand">2</span><span><b>破对称</b><br>封面下沉 34px，不与其上留白对齐。左右等高的 6/6 会让首屏变成产品介绍页；错位让文字压住图片，产生编辑感。</span></div>
+          <div class="note-item"><span class="mk ghost">3</span><span><b>继续阅读</b><br>一行，不占独立区块（<em>待产品确认</em>）。回访者第一诉求是「接着读」而非「找新的」，把它放在 Hero 与精选之间，成本一行，收益最高。</span></div>
+          <div class="note-item"><span class="mk coral">4</span><span><b>为你推荐</b><br>两列 4 行，行高 56，hover 整行底色。列表区总高度控制在 240 内，避免发现页滑成信息流。</span></div>
         </div>
+        <div class="spec">
+          <div><b>1440</b>边距 48 · 容器 1120</div>
+          <div><b>1280</b>边距 40 · 容器 1120</div>
+          <div><b>1024</b>Hero 转 6/6</div>
+          <div><b>768</b>单列，图下移</div>
+        </div>
+      </div>
+    </div>
 
-        <div style="margin-top:24px">
-          <div class="mono" style="margin-bottom:8px">MOBILE · 375</div>
-          <div class="phone">
-            <div class="notch"><i></i></div>
-            <div class="wf-nav"><span class="brand"><svg viewBox="26 13 283 171" fill="none" width="30" height="18" style="overflow:visible"><g fill="currentColor"><path d="M36 144C38 127 46 111 62 105C72 101 82 100 96 100C112 100 126 104 140 111C156 120 168 128 178 134C185 127 196 120 208 116C222 112 238 110 252 110C266 110 280 114 290 124C295 130 298 136 299 141C296 139 284 136 272 135C258 134 244 137 232 141C222 145 214 151 206 151C196 151 186 147 176 143C162 138 150 134 136 131C122 129 108 129 96 129C82 129 68 132 56 136C48 139 40 142 36 144Z"/><path d="M48 156C56 150 72 144 88 141C100 139 112 138 124 139C140 141 156 148 172 154C184 159 196 164 208 166C224 167 240 166 252 163C260 161 266 159 268 158C262 160 252 164 242 167C228 171 214 174 202 173C190 172 180 168 168 164C156 160 144 155 132 153C120 151 108 150 98 150C84 150 68 152 58 154C52 155 49 156 48 156Z"/></g><g fill="var(--yl-mark-accent, #C59A68)"><path d="M80.7 80.3L83.2 80.5L85.8 80.9L88.4 81.3L91.1 81.7L93.8 82.3L96.5 82.9L99.3 83.6L102.1 84.3L105.0 85.2L108.0 86.1L110.9 87.0L114.0 88.1L117.0 89.2L120.1 90.4L123.3 91.7L126.5 93.0L129.7 94.4L133.0 95.9L136.3 97.4L139.7 99.0L143.1 100.7L146.6 102.5L150.1 104.3L153.6 106.2L157.2 108.2L160.8 110.3L161.2 109.7L157.6 107.6L154.1 105.4L150.6 103.4L147.2 101.4L143.8 99.5L140.4 97.7L137.1 95.9L133.8 94.2L130.6 92.6L127.4 91.0L124.2 89.6L121.1 88.1L118.0 86.8L114.9 85.5L111.9 84.3L109.0 83.2L106.0 82.1L103.1 81.1L100.3 80.2L97.4 79.3L94.7 78.6L91.9 77.9L89.2 77.2L86.5 76.6L83.9 76.1L81.3 75.7Z"/><path d="M179.2 116.2L181.9 113.9L184.6 111.6L187.3 109.4L190.1 107.2L192.9 105.2L195.7 103.2L198.5 101.3L201.4 99.5L204.3 97.8L207.3 96.1L210.2 94.5L213.2 93.0L216.3 91.6L219.3 90.2L222.4 89.0L225.5 87.8L228.7 86.7L231.8 85.6L235.0 84.7L238.3 83.8L241.5 83.0L244.8 82.2L248.1 81.6L251.5 81.0L254.9 80.5L258.3 80.1L257.7 75.9L254.2 76.5L250.8 77.1L247.4 77.9L244.0 78.7L240.7 79.6L237.4 80.5L234.1 81.6L230.9 82.7L227.7 83.9L224.5 85.2L221.4 86.5L218.3 87.9L215.2 89.4L212.2 91.0L209.2 92.6L206.3 94.4L203.4 96.2L200.5 98.1L197.7 100.0L194.9 102.0L192.1 104.1L189.4 106.3L186.7 108.6L184.0 110.9L181.4 113.3L178.8 115.8Z"/><path d="M199.1 109.2L201.8 108.5L204.6 107.8L207.4 107.1L210.1 106.5L212.9 105.9L215.7 105.2L218.4 104.7L221.2 104.1L223.9 103.6L226.7 103.1L229.4 102.6L232.1 102.1L234.9 101.7L237.6 101.2L240.3 100.9L243.0 100.5L245.8 100.1L248.5 99.8L251.2 99.5L253.9 99.2L256.6 99.0L259.3 98.8L262.0 98.6L264.7 98.4L267.4 98.2L270.1 98.1L269.9 95.9L267.2 96.1L264.5 96.3L261.8 96.6L259.1 96.8L256.4 97.1L253.7 97.5L251.0 97.8L248.3 98.2L245.5 98.5L242.8 99.0L240.1 99.4L237.4 99.9L234.6 100.3L231.9 100.8L229.2 101.4L226.4 101.9L223.7 102.5L221.0 103.1L218.2 103.7L215.5 104.4L212.7 105.0L210.0 105.7L207.2 106.5L204.5 107.2L201.7 108.0L198.9 108.8Z"/><path d="M169.0 22.5Q173.9 41.7 193.5 46.5Q173.9 51.3 169.0 70.5Q164.1 51.3 144.5 46.5Q164.1 41.7 169.0 22.5Z"/></g></svg>阅澜</span><span class="it" style="margin-left:auto">☰</span></div>
-            <div class="wf-main">
-              <div class="wf-eyebrow">TODAY'S READING</div>
-              <div class="wf-display" style="margin-top:8px">The Quiet Architecture of Attention</div>
-              <div class="wf-body" style="margin-top:10px">We do not simply notice the world.</div>
-              <div class="wf-meta" style="margin-top:10px">The Atlantic · 9 min · B2</div>
-              <div class="wf-btn" style="margin-top:14px;width:100%">开始阅读</div>
-              <div class="wf-img" style="aspect-ratio:3/2;margin-top:16px"></div>
-              <div class="wf-hr" style="margin:16px 0"></div>
-              <div class="wf-eyebrow" style="color:var(--yl-text-secondary)">EDITOR'S PICKS</div>
-              <div class="wf-img" style="aspect-ratio:3/2;margin-top:8px"></div>
-              <div class="wf-title" style="margin-top:8px">What the sea remembers</div>
-              <div class="wf-meta">The Economist · 14 min · C1</div>
+    <div class="states">
+      <div>
+        <div class="mini-cap">1024 · Hero 转上下堆叠</div>
+        <div class="wire">
+          <div class="wire-bar"><span class="v">DESKTOP 1024</span><span class="f">容器 1120 → 视口 − 64</span></div>
+          <div class="wf">
+            <div class="wf-nav" style="height:34px"><span class="wf-brand"><img src="logo.svg" alt="">阅澜</span><span class="it on">发现</span><span class="it">生词本</span><span class="it">复习</span><span class="it">报告</span><span class="sp"><span class="wf-search" style="width:64px">搜索</span></span></div>
+            <div style="padding:18px 20px 22px">
+              <div class="wf-eye">TODAY'S READING</div>
+              <div class="wf-display" style="font-size:24px;line-height:30px;margin-top:8px">The Quiet Architecture of Attention</div>
+              <div class="wf-lead" style="margin-top:8px;max-width:340px">We do not simply notice the world; we are taught where to look.</div>
+              <div class="wf-meta" style="margin-top:9px">The Atlantic · 9 min · B2</div>
+              <div class="wf-row" style="margin-top:12px"><span class="wf-btn">开始阅读</span><span class="wf-btn sec">收藏</span></div>
+              <div class="wf-img" style="height:150px;margin-top:14px"><span class="cap">cover 3:2 · 全宽</span></div>
+              <div class="wf-meta" style="margin-top:12px">编辑精选 · 1 主 + 2 次改为纵向 3 行</div>
+              <div class="wf-hr" style="margin:8px 0"></div>
+              <div style="display:flex;justify-content:space-between;gap:14px"><div><div class="wf-t sm">What the sea remembers</div><div class="wf-meta">The Economist · 14 min · C1</div></div><span class="wf-meta">→</span></div>
             </div>
+          </div>
+        </div>
+      </div>
+      <div>
+        <div class="mini-cap">375</div>
+        <div class="phone">
+          <div class="notch"><i></i></div>
+          <div class="wf-nav"><span class="wf-brand"><img src="logo.svg" alt="">阅澜</span><span class="sp"><span class="it">☰</span></span></div>
+          <div class="wf-main">
+            <div class="wf-eye">TODAY'S READING</div>
+            <div class="wf-display" style="margin-top:7px">The Quiet Architecture of Attention</div>
+            <div class="wf-lead" style="margin-top:8px">We do not simply notice the world.</div>
+            <div class="wf-meta" style="margin-top:8px">The Atlantic · 9 min · B2</div>
+            <div class="wf-btn" style="margin-top:11px;width:100%">开始阅读</div>
+            <div class="wf-img" style="aspect-ratio:3/2;margin-top:12px"></div>
+            <div class="wf-hr" style="margin:13px 0"></div>
+            <div class="wf-eye quiet">EDITOR'S PICKS</div>
+            <div class="wf-img" style="aspect-ratio:3/2;margin-top:7px"></div>
+            <div class="wf-t" style="margin-top:6px">What the sea remembers</div>
+            <div class="wf-meta">The Economist · 14 min · C1</div>
           </div>
         </div>
       </div>
     </div>
   </section>
 
-  <!-- 2 Reader -->
+  <!-- ============ 02 阅读 ============ -->
   <section class="page" id="reader">
     <div class="page-head">
       <div>
         <span class="idx">02 / READER</span>
         <h2>阅读页</h2>
-        <p class="goal">产品最重要的页面。默认界面中 AI 元素数量为 0；正文 700px 居中；三个辅助层级按需展开，一次只有一层。</p>
+        <p class="goal">产品最重要的页面。默认界面中 AI 元素数量为 0；三轨几何固定，辅助内容只在自己那条轨道里出现。</p>
       </div>
-      <div class="chips"><span class="chip">正文 700</span><span class="chip">19/32</span><span class="chip">L0–L3</span></div>
+      <div class="chips"><span class="chip">136 · 700 · 48 · 420 · 136</span><span class="chip">19/32</span><span class="chip">L0–L3</span></div>
     </div>
 
     <div class="board">
       <div class="wire">
-        <div class="wire-bar"><i></i><i></i><i></i><span class="u">desktop · 1440</span></div>
-        <div class="wf" style="min-height:520px">
-          <div class="wf-progress"><i></i></div>
-          <div class="wf-nav" style="height:42px">
-            <span class="it">←</span><span class="it" style="color:var(--yl-text-primary)">The Atlantic</span>
+        <div class="wire-bar"><span class="v">DESKTOP 1440</span><span class="f">三轨组居中：700 + 48 + 420 = 1168</span></div>
+        <div class="wf">
+          <div style="height:2px;background:var(--yl-sea-100)"><i style="display:block;width:38%;height:100%;background:var(--yl-sea-600)"></i></div>
+          <div class="wf-nav" style="height:38px">
+            <span class="it">←</span>
+            <span class="it" style="color:var(--yl-text-primary)">The Atlantic</span>
             <span class="sp"><span class="it">目录</span><span class="it">朗读</span><span class="it">设置</span><span class="it">收藏</span></span>
           </div>
-          <div style="display:flex;justify-content:center;padding:26px 0 40px">
-            <div style="width:58%;min-width:320px">
-              <div class="wf-eyebrow">ESSAY · <span class="mk">1</span></div>
-              <div style="font-family:var(--yl-font-serif);font-size:27px;line-height:34px;letter-spacing:-.02em;margin-top:8px">The Quiet Architecture of Attention</div>
-              <div class="wf-body" style="font-size:12px;line-height:20px;margin-top:10px">We do not simply notice the world; we are taught where to look.</div>
-              <div class="wf-meta" style="margin-top:10px">By Author · Nov 28 · 9 min</div>
-              <div class="wf-hr" style="margin:14px 0 16px"></div>
 
-              <div class="wf-body" style="line-height:18px">
-                <div style="font-size:11px">The quiet <span style="border-bottom:1px solid var(--yl-sand-500);background:rgba(197,154,104,.18)">architecture</span> that attention builds is designed, not given. We do not simply notice the world; we are taught where to look. Reading is the most deliberate version of this arrangement: a discipline of narrowing, sustained by the promise that something beyond the sentence is worth arriving at.</div>
-                <div style="font-size:11px;margin-top:9px">Turn the page and the arrangement changes. A headline lowers its voice. A margin opens. What was background becomes foreground, and the reader — without deciding to — leans in.</div>
-                <div style="font-size:11px;margin-top:9px">Marginalia is the oldest form of annotation: a second voice, kept at a respectful distance from the first. It does not interrupt the sentence it comments on.</div>
+          <div class="tracks">
+            <div class="rail-l"></div>
+
+            <div class="article">
+              <div class="wf-eye">ESSAY · <span class="mk">1</span></div>
+              <div style="font-family:var(--yl-font-serif);font-size:24px;line-height:31px;letter-spacing:-.02em;margin-top:7px">The Quiet Architecture of Attention</div>
+              <div class="wf-lead" style="margin-top:9px">We do not simply notice the world; we are taught where to look.</div>
+              <div class="wf-meta" style="margin-top:9px">By Author · Nov 28 · 9 min</div>
+              <div class="wf-hr" style="margin:11px 0 14px"></div>
+
+              <div class="wf-body">
+                <div>The quiet <span class="wf-word">architecture</span> that attention builds is designed, not given. We do not simply notice the world; we are taught where to look.</div>
+                <div style="margin-top:10px">Reading is the most deliberate version of this arrangement: a discipline of narrowing, sustained by the promise that something <span class="wf-word saved">beyond</span> the sentence is worth arriving at.</div>
+                <div style="margin-top:10px">Turn the page and the arrangement changes. A headline lowers its voice. A margin opens.<span class="mk" style="margin-left:6px;margin-right:0">2</span></div>
               </div>
-              <div class="wf-meta" style="margin-top:12px"><span class="mk">2</span>段间距 24 · 无分割线 · 版心 700 · 行高 32</div>
+
+              <div class="wf-meta" style="margin-top:11px"><span class="mk">3</span>正文 700 固定 · 19/32 · 段距 24 · 首段不缩进</div>
             </div>
 
-            <div class="wf-marg">
-              <div style="font-size:9px;letter-spacing:.1em;text-transform:uppercase;color:var(--yl-text-secondary)"><span class="mk sand">4</span>MARGINALIA</div>
-              <div style="font-size:10px;line-height:16px;margin-top:6px;color:var(--yl-text-primary)">长难句解析</div>
-              <div class="wf-bar xs" style="margin-top:8px"></div>
-              <div class="wf-bar xs" style="width:80%;margin-top:5px"></div>
-              <div class="wf-bar xs" style="width:64%;margin-top:5px"></div>
-              <div class="wf-hr" style="margin:8px 0"></div>
-              <div class="wf-bar xs" style="width:90%"></div>
-              <div class="wf-bar xs" style="width:70%;margin-top:5px"></div>
-              <div style="margin-top:8px;font-size:8px;color:var(--yl-text-secondary)">420px · sticky · 不重排正文</div>
-            </div>
-          </div>
+            <div></div>
 
-          <div class="wf-pop" style="left:29%;top:236px;width:168px">
-            <div style="display:flex;justify-content:space-between;align-items:baseline">
-              <span style="font-family:var(--yl-font-serif);font-size:12px;font-weight:600">architecture</span>
-              <span style="font-size:8px;color:var(--yl-text-secondary)">🔊</span>
+            <div class="marg">
+              <div class="marg-slot">
+                <div class="lbl"><span class="mk sand">4</span>L3 批注栏 420</div>
+                <div class="lbl" style="margin-top:6px">未展开时保留轨道<br>正文宽度不变</div>
+                <div class="lbl" style="margin-top:10px;color:var(--yl-text-secondary)">sticky · top 56</div>
+              </div>
             </div>
-            <div style="font-size:8px;color:var(--yl-text-secondary);margin-top:2px">/ˈɑːkɪtektʃə(r)/ · n.</div>
-            <div class="wf-hr" style="margin:6px 0"></div>
-            <div style="font-size:8px;line-height:13px">1. 建筑学；建筑风格<br>2. （事物的）结构，架构</div>
-            <div class="wf-hr" style="margin:6px 0"></div>
-            <div style="display:flex;gap:4px">
-              <span class="wf-btn sm">＋ 生词本</span><span class="wf-btn sm sec">语境</span>
-            </div>
-            <div style="position:absolute;left:50%;bottom:-5px;width:8px;height:8px;background:#fff;border-right:1px solid var(--yl-border-default);border-bottom:1px solid var(--yl-border-default);transform:translateX(-50%) rotate(45deg)"></div>
-            <div style="position:absolute;left:50%;top:-26px;transform:translateX(-50%);white-space:nowrap" class="wf-meta"><span class="mk">3</span>L1 · 360px</div>
+
+            <div class="rail-r"></div>
           </div>
         </div>
       </div>
 
       <div>
         <div class="notes">
-          <div class="note-item"><span class="mk">1</span><span><b>报头被替换</b><br>阅读页不显示主导航，改为 56px 阅读条：返回、来源、目录、朗读、设置、收藏。顶部 2px 进度条。</span></div>
-          <div class="note-item"><span class="mk">2</span><span><b>正文</b><br>700px 居中，19/32 Serif；标题 40/48；导语 21/34；作者行上下 24/48 并配 hairline。</span></div>
-          <div class="note-item"><span class="mk">3</span><span><b>L1 词典浮层</b><br>360px，锚定选区上方 8px；局部词典，不做 AI 请求，响应 &lt; 50ms。点击「语境」才在同一浮层内展开 L2。</span></div>
-          <div class="note-item"><span class="mk sand">4</span><span><b>L3 批注栏</b><br>≥1280 时出现在正文右侧留白，420px，sticky；正文宽度不变。&lt;1280 改为右抽屉 440，&lt;768 改为底部抽屉 88vh。</span></div>
+          <div class="note-item"><span class="mk">1</span><span><b>阅读条</b><br>56px，不用主导航。左返回与来源，右四项工具；中间留空，避免与正文标题争夺视线。顶部 2px 进度条贴顶。</span></div>
+          <div class="note-item"><span class="mk">2</span><span><b>正文</b><br>700px，19/32 Serif；标题 40/48，导语 21/34，作者行上 24 下 48 并配 hairline。首段不缩进，段距 24。</span></div>
+          <div class="note-item"><span class="mk">3</span><span><b>居中对象</b><br>居中的是「700 + 48 + 420」这组轨道，不是正文。若只居中正文再贴边放批注栏，1280 时会压掉 130px。</span></div>
+          <div class="note-item"><span class="mk sand">4</span><span><b>批注栏</b><br>折叠时保留轨道空位（不让正文回流），展开时 420 宽 sticky，正文位置纹丝不动——这是「阅读位置不跳动」的实现方式。</span></div>
         </div>
+        <div class="spec">
+          <div><b>1440</b>三轨 1168 居中</div>
+          <div><b>1280</b>两轨 1168 居中</div>
+          <div><b>1024</b>正文居中 · L3 抽屉</div>
+          <div><b>375</b>正文 = 视口 − 40</div>
+        </div>
+      </div>
+    </div>
 
-        <div style="margin-top:24px">
-          <div class="mono" style="margin-bottom:8px">MOBILE · 375</div>
-          <div class="phone">
-            <div class="notch"><i></i></div>
-            <div class="wf-progress"><i></i></div>
-            <div class="wf-nav" style="height:34px"><span class="it">←</span><span class="it" style="color:var(--yl-text-primary)">The Atlantic</span><span class="sp"><span class="it">Aa</span></span></div>
-            <div class="wf-main" style="padding:18px 18px 24px">
-              <div class="wf-eyebrow">ESSAY</div>
-              <div style="font-family:var(--yl-font-serif);font-size:20px;line-height:26px;margin-top:6px">The Quiet Architecture of Attention</div>
-              <div class="wf-meta" style="margin-top:8px">We do not simply notice the world.</div>
-              <div class="wf-hr" style="margin:10px 0"></div>
-              <div style="font-size:10px;line-height:17px;color:var(--yl-text-primary)">The quiet architecture that attention builds is designed, not given. We do not simply notice the world; we are taught where to look.</div>
-              <div style="font-size:10px;line-height:17px;color:var(--yl-text-primary);margin-top:8px">Turn the page and the arrangement changes. A headline lowers its voice.</div>
-              <div style="margin-top:18px;margin-left:-18px;margin-right:-18px;border-top:1px solid var(--yl-border-default);background:#fff;padding:12px 18px 14px">
-                <div style="font-size:9px;color:var(--yl-text-secondary);margin-bottom:6px">单词浮层（底部抽屉 92vh）</div>
-                <div style="font-family:var(--yl-font-serif);font-size:14px;font-weight:600">architecture</div>
-                <div class="wf-meta">/ˈɑːkɪtektʃə(r)/ · n. · 1. 建筑学 2. 结构</div>
-                <div class="wf-row" style="margin-top:8px"><span class="wf-btn sm">＋ 生词本</span><span class="wf-btn sm sec">语境释义</span></div>
-              </div>
+    <!-- L1 浮层放大说明 -->
+    <div class="states" style="grid-template-columns:minmax(0,1fr) 296px">
+      <div>
+        <div class="mini-cap">正文章节内的 L1 浮层 · 锚定在词上方 8px</div>
+        <div class="wire">
+          <div class="wire-bar"><span class="v">DETAIL / L1</span><span class="f">360 宽 · 局部词典 &lt; 50ms</span></div>
+          <div class="wf" style="display:flex;justify-content:center;padding:142px 0 34px">
+            <div style="width:70%;max-width:420px">
+              <div class="wf-body" style="line-height:24px">Attention is not a spotlight we aim. It is a room the quiet <span class="wf-word">architecture<div class="wf-pop" style="width:186px">
+                <div style="display:flex;justify-content:space-between;align-items:baseline">
+                  <span class="w">architecture</span><span class="wf-meta">🔊</span>
+                </div>
+                <div class="ph">/ˈɑːkɪtektʃə(r)/ · n.</div>
+                <div class="wf-hr" style="margin:5px 0"></div>
+                <div class="df">1. 建筑学；建筑风格<br>2. （事物的）结构，架构</div>
+                <div style="display:flex;gap:5px;margin-top:7px">
+                  <span class="wf-btn xs">＋ 生词本</span><span class="wf-btn xs sec">语境释义</span>
+                </div>
+              </div></span> builds, and we furnish it by reading.</div>
+
+              <div class="wf-body" style="margin-top:14px;color:var(--yl-text-secondary)">Reading is the most deliberate version of this arrangement: a discipline of narrowing, sustained by the promise that something beyond the sentence is worth arriving at.</div>
             </div>
+          </div>
+        </div>
+      </div>
+      <div>
+        <div class="notes" style="padding-top:2px">
+          <div class="note-item"><span class="mk">5</span><span><b>L1 载体</b><br>浮层不脱离正文列，锚在词上方；空间不足时翻到下方。展开 L2 时同一浮层向下长到 420 高，不新开一层。</span></div>
+          <div class="note-item"><span class="mk">6</span><span><b>层级纪律</b><br>L1/L2 展开时，L3 轨道保持折叠；切到 L3 先关浮层。同一时刻只有一个辅助层存在。</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="states">
+      <div>
+        <div class="mini-cap">1280 · 批注栏降级为右抽屉 440</div>
+        <div class="wire">
+          <div class="wire-bar"><span class="v">DESKTOP 1280</span><span class="f">两轨 1168 居中 · 抽屉浮于其上</span></div>
+          <div class="wf" style="min-height:300px">
+            <div style="height:2px;background:var(--yl-sea-100)"><i style="display:block;width:52%;height:100%;background:var(--yl-sea-600)"></i></div>
+            <div class="wf-nav" style="height:34px"><span class="it">←</span><span class="it" style="color:var(--yl-text-primary)">The Atlantic</span><span class="sp"><span class="it">目录</span><span class="it">Aa</span></span></div>
+            <div style="display:grid;grid-template-columns:1fr 62% 1fr;padding:18px 0 22px">
+              <div></div>
+              <div>
+                <div class="wf-eye">ESSAY</div>
+                <div style="font-family:var(--yl-font-serif);font-size:18px;line-height:24px;margin-top:5px">The Quiet Architecture of Attention</div>
+                <div class="wf-body" style="margin-top:9px">The quiet architecture that attention builds is designed, not given. We do not simply notice the world.</div>
+                <div class="wf-body" style="margin-top:8px">Turn the page and the arrangement changes.</div>
+              </div>
+              <div></div>
+            </div>
+            <div style="position:absolute;top:34px;right:34.4%;bottom:0;left:0;background:var(--yl-surface-scrim);opacity:.3;pointer-events:none"></div>
+            <div style="position:absolute;top:34px;right:0;bottom:0;width:34.4%;background:var(--yl-white);border-left:1px solid var(--yl-border-default);box-shadow:var(--yl-shadow-3);padding:12px">
+              <div class="wf-meta">L3 · 长难句解析 <span class="mk sand" style="float:right;margin:0">4</span></div>
+              <div class="wf-t sm" style="margin-top:7px">Reading is the most deliberate version of this arrangement</div>
+              <div class="wf-hr" style="margin:7px 0"></div>
+              <div style="display:flex;flex-direction:column;gap:4px">
+                <div class="wf-bar s" style="width:88%"></div>
+                <div class="wf-bar s" style="width:70%"></div>
+                <div class="wf-bar s" style="width:80%"></div>
+                <div class="wf-bar s" style="width:54%"></div>
+              </div>
+              <div class="wf-meta" style="margin-top:10px">主干 · 三个修饰 · 直译</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div>
+        <div class="mini-cap">375 · L1 底部抽屉</div>
+        <div class="phone">
+          <div class="notch"><i></i></div>
+          <div style="height:2px;background:var(--yl-sea-100)"><i style="display:block;width:38%;height:100%;background:var(--yl-sea-600)"></i></div>
+          <div class="wf-nav" style="height:30px"><span class="it">←</span><span class="it" style="color:var(--yl-text-primary)">The Atlantic</span><span class="sp"><span class="it">Aa</span></span></div>
+          <div style="padding:14px 14px 0">
+            <div class="wf-eye">ESSAY</div>
+            <div style="font-family:var(--yl-font-serif);font-size:17px;line-height:23px;margin-top:5px">The Quiet Architecture of Attention</div>
+            <div class="wf-body" style="margin-top:9px">The quiet architecture that attention builds is designed, not given.</div>
+            <div class="wf-body" style="margin-top:7px">Reading is the most deliberate version of this arrangement.</div>
+          </div>
+          <div style="margin-top:12px;border-top:1px solid var(--yl-border-default);background:var(--yl-white);padding:10px 14px 14px">
+            <div style="width:34px;height:3px;border-radius:2px;background:var(--yl-border-mid);margin:0 auto 8px"></div>
+            <div style="display:flex;justify-content:space-between;align-items:baseline"><span style="font-family:var(--yl-font-serif);font-size:15px;font-weight:600">architecture</span><span class="wf-meta">🔊</span></div>
+            <div class="wf-meta">/ˈɑːkɪtektʃə(r)/ · n.</div>
+            <div class="wf-meta" style="margin-top:4px">1. 建筑学 2.（事物的）结构</div>
+            <div class="wf-row" style="margin-top:8px"><span class="wf-btn xs">＋ 生词本</span><span class="wf-btn xs sec">语境释义</span></div>
           </div>
         </div>
       </div>
     </div>
   </section>
 
-  <!-- 3 Vocabulary -->
+  <!-- ============ 03 生词本 ============ -->
   <section class="page" id="vocabulary">
     <div class="page-head">
       <div>
         <span class="idx">03 / VOCABULARY</span>
         <h2>生词本</h2>
-        <p class="goal">建立个人词汇档案：不是 Excel，也不是管理后台。统计是一行文字，列表靠 hairline 与留白分组。</p>
+        <p class="goal">建立个人词汇档案。核心动作是扫视与比较，因此详情在 1440 常驻，不靠开合抽屉串行查看。</p>
       </div>
-      <div class="chips"><span class="chip">行高 84</span><span class="chip">详情 480</span><span class="chip">掌握度 5 段</span></div>
+      <div class="chips"><span class="chip">主从 700 / 420</span><span class="chip">行高 76</span><span class="chip">掌握度 5 段</span></div>
     </div>
 
     <div class="board">
       <div class="wire">
-        <div class="wire-bar"><i></i><i></i><i></i><span class="u">desktop · 1280</span></div>
+        <div class="wire-bar"><span class="v">DESKTOP 1440</span><span class="f">列表随详情收窄，语境列移入详情</span></div>
         <div class="wf">
           <div class="wf-nav">
-            <span class="brand"><svg viewBox="26 13 283 171" fill="none" width="30" height="18" style="overflow:visible"><g fill="currentColor"><path d="M36 144C38 127 46 111 62 105C72 101 82 100 96 100C112 100 126 104 140 111C156 120 168 128 178 134C185 127 196 120 208 116C222 112 238 110 252 110C266 110 280 114 290 124C295 130 298 136 299 141C296 139 284 136 272 135C258 134 244 137 232 141C222 145 214 151 206 151C196 151 186 147 176 143C162 138 150 134 136 131C122 129 108 129 96 129C82 129 68 132 56 136C48 139 40 142 36 144Z"/><path d="M48 156C56 150 72 144 88 141C100 139 112 138 124 139C140 141 156 148 172 154C184 159 196 164 208 166C224 167 240 166 252 163C260 161 266 159 268 158C262 160 252 164 242 167C228 171 214 174 202 173C190 172 180 168 168 164C156 160 144 155 132 153C120 151 108 150 98 150C84 150 68 152 58 154C52 155 49 156 48 156Z"/></g><g fill="var(--yl-mark-accent, #C59A68)"><path d="M80.7 80.3L83.2 80.5L85.8 80.9L88.4 81.3L91.1 81.7L93.8 82.3L96.5 82.9L99.3 83.6L102.1 84.3L105.0 85.2L108.0 86.1L110.9 87.0L114.0 88.1L117.0 89.2L120.1 90.4L123.3 91.7L126.5 93.0L129.7 94.4L133.0 95.9L136.3 97.4L139.7 99.0L143.1 100.7L146.6 102.5L150.1 104.3L153.6 106.2L157.2 108.2L160.8 110.3L161.2 109.7L157.6 107.6L154.1 105.4L150.6 103.4L147.2 101.4L143.8 99.5L140.4 97.7L137.1 95.9L133.8 94.2L130.6 92.6L127.4 91.0L124.2 89.6L121.1 88.1L118.0 86.8L114.9 85.5L111.9 84.3L109.0 83.2L106.0 82.1L103.1 81.1L100.3 80.2L97.4 79.3L94.7 78.6L91.9 77.9L89.2 77.2L86.5 76.6L83.9 76.1L81.3 75.7Z"/><path d="M179.2 116.2L181.9 113.9L184.6 111.6L187.3 109.4L190.1 107.2L192.9 105.2L195.7 103.2L198.5 101.3L201.4 99.5L204.3 97.8L207.3 96.1L210.2 94.5L213.2 93.0L216.3 91.6L219.3 90.2L222.4 89.0L225.5 87.8L228.7 86.7L231.8 85.6L235.0 84.7L238.3 83.8L241.5 83.0L244.8 82.2L248.1 81.6L251.5 81.0L254.9 80.5L258.3 80.1L257.7 75.9L254.2 76.5L250.8 77.1L247.4 77.9L244.0 78.7L240.7 79.6L237.4 80.5L234.1 81.6L230.9 82.7L227.7 83.9L224.5 85.2L221.4 86.5L218.3 87.9L215.2 89.4L212.2 91.0L209.2 92.6L206.3 94.4L203.4 96.2L200.5 98.1L197.7 100.0L194.9 102.0L192.1 104.1L189.4 106.3L186.7 108.6L184.0 110.9L181.4 113.3L178.8 115.8Z"/><path d="M199.1 109.2L201.8 108.5L204.6 107.8L207.4 107.1L210.1 106.5L212.9 105.9L215.7 105.2L218.4 104.7L221.2 104.1L223.9 103.6L226.7 103.1L229.4 102.6L232.1 102.1L234.9 101.7L237.6 101.2L240.3 100.9L243.0 100.5L245.8 100.1L248.5 99.8L251.2 99.5L253.9 99.2L256.6 99.0L259.3 98.8L262.0 98.6L264.7 98.4L267.4 98.2L270.1 98.1L269.9 95.9L267.2 96.1L264.5 96.3L261.8 96.6L259.1 96.8L256.4 97.1L253.7 97.5L251.0 97.8L248.3 98.2L245.5 98.5L242.8 99.0L240.1 99.4L237.4 99.9L234.6 100.3L231.9 100.8L229.2 101.4L226.4 101.9L223.7 102.5L221.0 103.1L218.2 103.7L215.5 104.4L212.7 105.0L210.0 105.7L207.2 106.5L204.5 107.2L201.7 108.0L198.9 108.8Z"/><path d="M169.0 22.5Q173.9 41.7 193.5 46.5Q173.9 51.3 169.0 70.5Q164.1 51.3 144.5 46.5Q164.1 41.7 169.0 22.5Z"/></g></svg>阅澜</span>
+            <span class="wf-brand"><img src="logo.svg" alt="">阅澜</span>
             <span class="it">发现</span><span class="it on">生词本</span><span class="it">复习</span><span class="it">报告</span>
             <span class="sp"><span class="wf-search">搜索</span><span class="wf-avatar"></span></span>
           </div>
-          <div class="wf-main">
-            <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:16px">
+
+          <div style="padding:18px 26px 12px">
+            <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:14px">
               <div>
                 <div class="wf-h1">生词档案</div>
-                <div class="wf-sub">从阅读中积累的 248 个词</div>
+                <div class="wf-meta" style="margin-top:4px">从阅读中积累的 248 个词</div>
               </div>
-              <div class="wf-row" style="margin:0"><span class="wf-search" style="width:120px">搜索生词</span><span class="wf-btn sec">＋ 添加</span></div>
+              <div class="wf-row"><span class="wf-search" style="width:116px">搜索生词</span><span class="wf-btn sec">＋ 添加</span></div>
             </div>
-            <div class="wf-hr" style="margin:16px 0 14px"></div>
-            <div style="display:flex;align-items:center;gap:14px;font-size:10px;color:var(--yl-text-secondary)">
+            <div style="display:flex;align-items:center;gap:12px;margin-top:12px;font-size:9.5px;color:var(--yl-text-secondary);font-variant-numeric:tabular-nums">
               <span><span class="mk">1</span>共 <b style="color:var(--yl-text-primary);font-weight:500">248</b></span>
-              <span style="width:1px;height:12px;background:var(--yl-border-default)"></span>
+              <span style="width:1px;height:11px;background:var(--yl-border-default)"></span>
               <span>学习中 <b style="color:var(--yl-text-primary);font-weight:500">62</b></span>
-              <span style="width:1px;height:12px;background:var(--yl-border-default)"></span>
+              <span style="width:1px;height:11px;background:var(--yl-border-default)"></span>
               <span>已掌握 <b style="color:var(--yl-text-primary);font-weight:500">151</b></span>
-              <span style="width:1px;height:12px;background:var(--yl-border-default)"></span>
-              <span style="color:var(--yl-sea-700)">今日待复习 12</span>
+              <span style="width:1px;height:11px;background:var(--yl-border-default)"></span>
+              <span style="color:var(--yl-text-link)">今日待复习 12</span>
+            </div>
+            <div style="display:flex;gap:14px;align-items:center;border-bottom:1px solid var(--yl-border-default);margin-top:11px">
+              <span style="font-size:10px;color:var(--yl-sea-800);box-shadow:inset 0 -2px 0 var(--yl-sea-800);padding-bottom:7px">全部</span>
+              <span style="font-size:10px;color:var(--yl-text-secondary);padding-bottom:7px">学习中</span>
+              <span style="font-size:10px;color:var(--yl-text-secondary);padding-bottom:7px">已掌握</span>
+              <span style="font-size:10px;color:var(--yl-text-secondary);padding-bottom:7px">待复习</span>
+              <span class="wf-meta" style="margin-left:auto;padding-bottom:7px">排序：最近添加 ▾</span>
+            </div>
+          </div>
+
+          <div class="split">
+            <div>
+              <div class="vrow on">
+                <div><div style="font-family:var(--yl-font-serif);font-size:12.5px;font-weight:600">architecture</div><div class="wf-meta">/ˈɑːkɪtektʃə(r)/ · n.</div></div>
+                <div style="font-size:9px;line-height:14px;color:var(--yl-text-secondary)">建筑学；结构<br>（事物的）架构</div>
+                <div><div class="mastery"><i style="background:var(--yl-mastery-4)"></i><i style="background:var(--yl-mastery-4)"></i><i style="background:var(--yl-mastery-4)"></i><i style="background:var(--yl-mastery-4)"></i><i style="background:var(--yl-mastery-4)"></i></div><div class="wf-meta" style="margin-top:3px">已掌握</div></div>
+              </div>
+              <div class="vrow">
+                <div><div style="font-family:var(--yl-font-serif);font-size:12.5px;font-weight:600">recede</div><div class="wf-meta">/rɪˈsiːd/ · v.</div></div>
+                <div style="font-size:9px;line-height:14px;color:var(--yl-text-secondary)">后退；逐渐减弱<br>（记忆）淡去</div>
+                <div><div class="mastery"><i style="background:var(--yl-mastery-2)"></i><i style="background:var(--yl-mastery-2)"></i><i style="background:var(--yl-mastery-0)"></i><i style="background:var(--yl-mastery-0)"></i><i style="background:var(--yl-mastery-0)"></i></div><div class="wf-meta" style="margin-top:3px">学习中</div></div>
+              </div>
+              <div class="vrow">
+                <div><div style="font-family:var(--yl-font-serif);font-size:12.5px;font-weight:600">marginalia</div><div class="wf-meta">/ˌmɑːdʒɪˈneɪliə/ · n.</div></div>
+                <div style="font-size:9px;line-height:14px;color:var(--yl-text-secondary)">页边批注；旁注</div>
+                <div><div class="mastery"><i style="background:var(--yl-mastery-1)"></i><i style="background:var(--yl-mastery-0)"></i><i style="background:var(--yl-mastery-0)"></i><i style="background:var(--yl-mastery-0)"></i><i style="background:var(--yl-mastery-0)"></i></div><div class="wf-meta" style="margin-top:3px">新词</div></div>
+              </div>
+              <div class="vrow">
+                <div><div style="font-family:var(--yl-font-serif);font-size:12.5px;font-weight:600">deliberate</div><div class="wf-meta">/dɪˈlɪbərət/ · adj.</div></div>
+                <div style="font-size:9px;line-height:14px;color:var(--yl-text-secondary)">刻意的；从容的</div>
+                <div><div class="mastery"><i style="background:var(--yl-mastery-3)"></i><i style="background:var(--yl-mastery-3)"></i><i style="background:var(--yl-mastery-3)"></i><i style="background:var(--yl-mastery-0)"></i><i style="background:var(--yl-mastery-0)"></i></div><div class="wf-meta" style="margin-top:3px">熟悉</div></div>
+              </div>
+              <div class="vrow">
+                <div><div style="font-family:var(--yl-font-serif);font-size:12.5px;font-weight:600">sustained</div><div class="wf-meta">/səˈsteɪnd/ · adj.</div></div>
+                <div style="font-size:9px;line-height:14px;color:var(--yl-text-secondary)">持续的；持久的</div>
+                <div><div class="mastery"><i style="background:var(--yl-mastery-2)"></i><i style="background:var(--yl-mastery-0)"></i><i style="background:var(--yl-mastery-0)"></i><i style="background:var(--yl-mastery-0)"></i><i style="background:var(--yl-mastery-0)"></i></div><div class="wf-meta" style="margin-top:3px">学习中</div></div>
+              </div>
+              <div class="vrow">
+                <div><div style="font-family:var(--yl-font-serif);font-size:12.5px;font-weight:600">discipline</div><div class="wf-meta">/ˈdɪsəplɪn/ · n.</div></div>
+                <div style="font-size:9px;line-height:14px;color:var(--yl-text-secondary)">纪律；学科；训练</div>
+                <div><div class="mastery"><i style="background:var(--yl-mastery-1)"></i><i style="background:var(--yl-mastery-0)"></i><i style="background:var(--yl-mastery-0)"></i><i style="background:var(--yl-mastery-0)"></i><i style="background:var(--yl-mastery-0)"></i></div><div class="wf-meta" style="margin-top:3px">新词</div></div>
+              </div>
+              <div class="vrow" style="border-bottom:0">
+                <div><div style="font-family:var(--yl-font-serif);font-size:12.5px;font-weight:600">arrangement</div><div class="wf-meta">/əˈreɪndʒmənt/ · n.</div></div>
+                <div style="font-size:9px;line-height:14px;color:var(--yl-text-secondary)">安排；排列方式</div>
+                <div><div class="mastery"><i style="background:var(--yl-mastery-3)"></i><i style="background:var(--yl-mastery-3)"></i><i style="background:var(--yl-mastery-3)"></i><i style="background:var(--yl-mastery-0)"></i><i style="background:var(--yl-mastery-0)"></i></div><div class="wf-meta" style="margin-top:3px">熟悉</div></div>
+              </div>
+              <div class="wf-meta" style="padding:10px 12px 0"><span class="mk">2</span>3 列：单词 / 释义 / 掌握度。语境列被移走，行高从 84 降到 76</div>
             </div>
 
-            <div class="wf-tabbar"><span class="on">全部</span><span>学习中</span><span>已掌握</span><span>待复习</span><span style="margin-left:auto">排序：最近添加 ▾</span></div>
-
-            <div style="margin-top:4px">
-              <div style="display:grid;grid-template-columns:1.6fr 1.6fr 1.8fr .9fr;gap:12px;padding:12px 10px;border-bottom:1px solid var(--yl-border-default);align-items:center">
-                <div><div style="font-family:var(--yl-font-serif);font-size:13px;font-weight:600">architecture</div><div class="wf-meta">/ˈɑːkɪtektʃə(r)/ · n.</div></div>
-                <div style="font-size:9px;color:var(--yl-text-secondary)">建筑学；结构<br>（事物的）架构</div>
-                <div><div style="font-family:var(--yl-font-serif);font-size:9px;font-style:italic">"the quiet architecture of attention…"</div><div class="wf-meta">The Atlantic · 11-24</div></div>
-                <div><div style="display:flex;gap:2px"><i style="width:8px;height:3px;background:var(--yl-mastery-3);display:block"></i><i style="width:8px;height:3px;background:var(--yl-mastery-3);display:block"></i><i style="width:8px;height:3px;background:var(--yl-mastery-3);display:block"></i><i style="width:8px;height:3px;background:var(--yl-mastery-3);display:block"></i><i style="width:8px;height:3px;background:var(--yl-mastery-0);display:block"></i></div><div class="wf-meta">已掌握</div></div>
+            <div class="detail">
+              <div style="display:flex;justify-content:space-between;align-items:center">
+                <span class="wf-meta"><span class="mk coral">3</span>常驻详情 420</span>
+                <span class="wf-meta">✕</span>
               </div>
-              <div style="display:grid;grid-template-columns:1.6fr 1.6fr 1.8fr .9fr;gap:12px;padding:12px 10px;border-bottom:1px solid var(--yl-border-subtle);align-items:center;background:var(--yl-surface-hover);box-shadow:inset 2px 0 0 var(--yl-sea-800)">
-                <div><div style="font-family:var(--yl-font-serif);font-size:13px;font-weight:600">recede</div><div class="wf-meta">/rɪˈsiːd/ · v.</div></div>
-                <div style="font-size:9px;color:var(--yl-text-secondary)">后退；逐渐减弱<br>（记忆）淡去</div>
-                <div><div style="font-family:var(--yl-font-serif);font-size:9px;font-style:italic">"others recede into the background."</div><div class="wf-meta">The New Yorker · 11-22</div></div>
-                <div><div style="display:flex;gap:2px"><i style="width:8px;height:3px;background:var(--yl-mastery-2);display:block"></i><i style="width:8px;height:3px;background:var(--yl-mastery-2);display:block"></i><i style="width:8px;height:3px;background:var(--yl-mastery-0);display:block"></i><i style="width:8px;height:3px;background:var(--yl-mastery-0);display:block"></i><i style="width:8px;height:3px;background:var(--yl-mastery-0);display:block"></i></div><div class="wf-meta">学习中</div></div>
+              <div style="font-family:var(--yl-font-serif);font-size:19px;line-height:25px;font-weight:600;margin-top:11px">architecture</div>
+              <div class="wf-meta" style="margin-top:3px">/ˈɑːkɪtektʃə(r)/ · n. · 🔊</div>
+              <div class="wf-row" style="margin-top:9px"><span class="wf-btn xs sec">已掌握 ▾</span><span class="wf-meta">第 3 次出现</span></div>
+              <div class="wf-hr" style="margin:11px 0"></div>
+              <div class="wf-eye quiet" style="font-size:7.5px">释义</div>
+              <div style="font-size:9.5px;line-height:15px;margin-top:4px">1. 建筑学；建筑风格<br>2. （事物的）结构，架构</div>
+              <div class="wf-hr" style="margin:11px 0"></div>
+              <div class="wf-eye quiet" style="font-size:7.5px">原文语境</div>
+              <div class="wf-body q" style="font-size:9.5px;line-height:15px;margin-top:4px">"The quiet architecture that attention builds is designed, not given."</div>
+              <div class="wf-meta" style="margin-top:4px">The Atlantic · 11-24 · 第 1 段</div>
+              <div class="wf-hr" style="margin:11px 0"></div>
+              <div class="wf-eye quiet" style="font-size:7.5px">出现记录</div>
+              <div style="display:flex;flex-direction:column;gap:5px;margin-top:5px">
+                <div class="wf-row" style="gap:6px"><i style="width:5px;height:5px;border-radius:50%;background:var(--yl-sea-500);display:block"></i><span class="wf-meta">11-24</span><span style="font-size:9px">The Atlantic</span></div>
+                <div class="wf-row" style="gap:6px"><i style="width:5px;height:5px;border-radius:50%;background:var(--yl-sea-300);display:block"></i><span class="wf-meta">11-18</span><span style="font-size:9px">The New Yorker</span></div>
               </div>
-              <div style="display:grid;grid-template-columns:1.6fr 1.6fr 1.8fr .9fr;gap:12px;padding:12px 10px;border-bottom:1px solid var(--yl-border-subtle);align-items:center">
-                <div><div style="font-family:var(--yl-font-serif);font-size:13px;font-weight:600">marginalia</div><div class="wf-meta">/ˌmɑːdʒɪˈneɪliə/ · n.</div></div>
-                <div style="font-size:9px;color:var(--yl-text-secondary)">页边批注；旁注</div>
-                <div><div style="font-family:var(--yl-font-serif);font-size:9px;font-style:italic">"a second voice, kept at a distance."</div><div class="wf-meta">The Economist · 11-19</div></div>
-                <div><div style="display:flex;gap:2px"><i style="width:8px;height:3px;background:var(--yl-mastery-1);display:block"></i><i style="width:8px;height:3px;background:var(--yl-mastery-0);display:block"></i><i style="width:8px;height:3px;background:var(--yl-mastery-0);display:block"></i><i style="width:8px;height:3px;background:var(--yl-mastery-0);display:block"></i><i style="width:8px;height:3px;background:var(--yl-mastery-0);display:block"></i></div><div class="wf-meta">新词</div></div>
+              <div class="wf-hr" style="margin:11px 0"></div>
+              <div style="display:flex;justify-content:space-between;align-items:baseline">
+                <span class="wf-meta">下次复习</span><span style="font-size:9px">12 月 2 日</span>
               </div>
-            </div>
-            <div class="wf-meta" style="margin-top:10px"><span class="mk">2</span>行高 84 · 无表头排序箭头 · 无斑马纹 · hover 左侧 2px 竖条</div>
-
-            <div style="position:absolute;right:0;top:42px;bottom:0;width:210px;background:#fff;border-left:1px solid var(--yl-border-default);box-shadow:-8px 0 24px rgba(23,38,31,.06);padding:14px">
-              <div class="wf-meta"><span class="mk coral">3</span>DRAWER 480</div>
-              <div style="font-family:var(--yl-font-serif);font-size:19px;font-weight:600;margin-top:8px">architecture</div>
-              <div class="wf-meta">/ˈɑːkɪtektʃə(r)/ · n. · 🔊</div>
-              <div class="wf-hr" style="margin:10px 0"></div>
-              <div class="wf-meta">释义</div>
-              <div class="wf-bar xs" style="margin-top:6px"></div>
-              <div class="wf-bar xs" style="width:75%;margin-top:4px"></div>
-              <div class="wf-hr" style="margin:10px 0"></div>
-              <div class="wf-meta">原文语境</div>
-              <div style="font-family:var(--yl-font-serif);font-size:9px;line-height:14px;margin-top:4px">"The quiet architecture that attention builds…"</div>
-              <div class="wf-meta" style="margin-top:4px">The Atlantic · 11-24</div>
-              <div class="wf-hr" style="margin:10px 0"></div>
-              <div class="wf-meta">出现记录 · 下次复习 12-02</div>
-              <div class="wf-btn sec" style="width:100%;margin-top:10px">立即复习</div>
+              <div class="wf-btn sec" style="width:100%;margin-top:9px">立即复习</div>
+              <div class="wf-meta" style="margin-top:10px;color:var(--yl-coral-700)">移出生词本</div>
             </div>
           </div>
         </div>
@@ -558,31 +777,76 @@
 
       <div>
         <div class="notes">
-          <div class="note-item"><span class="mk">1</span><span><b>统计条</b><br>一行文字 + 1px 竖线分隔，不使用 4 张卡片。数字 17/26 500 tabular-nums。</span></div>
-          <div class="note-item"><span class="mk">2</span><span><b>列表</b><br>四列：单词 2.2fr / 释义 3fr / 语境 2.4fr / 掌握度 1fr。行高 84，hover 出现左竖条与「更多」。</span></div>
-          <div class="note-item"><span class="mk coral">3</span><span><b>详情抽屉</b><br>480px，头部 64 固定；「移出生词本」为文字按钮 + 珊瑚色，并二次确认。</span></div>
+          <div class="note-item"><span class="mk">1</span><span><b>统计条</b><br>一行文字 + 1px 竖线，不用四张卡片。数字 tabular-nums，17/26 500。</span></div>
+          <div class="note-item"><span class="mk">2</span><span><b>列表收窄</b><br>详情在场时，语境列的价值被详情面板完全覆盖，因此去掉它并把行高从 84 收到 76，列表密度反而上升。</span></div>
+          <div class="note-item"><span class="mk coral">3</span><span><b>常驻详情</b><br>420 宽，与批注栏同宽（复用同一 token）。<em>与现行规范不同</em>：规范为 &lt;1440 的右抽屉；此处 1440 常驻、&lt;1440 回落抽屉。</span></div>
         </div>
+        <div class="spec">
+          <div><b>1440</b>列表 700 + 详情 420</div>
+          <div><b>1280</b>列表全宽 · 详情抽屉 480</div>
+          <div><b>768</b>单词 + 释义 2 列</div>
+          <div><b>375</b>单列 · 详情全屏 Sheet</div>
+        </div>
+      </div>
+    </div>
 
-        <div style="margin-top:24px">
-          <div class="mono" style="margin-bottom:8px">MOBILE · 375</div>
-          <div class="phone">
-            <div class="notch"><i></i></div>
-            <div class="wf-nav"><span class="brand"><svg viewBox="26 13 283 171" fill="none" width="30" height="18" style="overflow:visible"><g fill="currentColor"><path d="M36 144C38 127 46 111 62 105C72 101 82 100 96 100C112 100 126 104 140 111C156 120 168 128 178 134C185 127 196 120 208 116C222 112 238 110 252 110C266 110 280 114 290 124C295 130 298 136 299 141C296 139 284 136 272 135C258 134 244 137 232 141C222 145 214 151 206 151C196 151 186 147 176 143C162 138 150 134 136 131C122 129 108 129 96 129C82 129 68 132 56 136C48 139 40 142 36 144Z"/><path d="M48 156C56 150 72 144 88 141C100 139 112 138 124 139C140 141 156 148 172 154C184 159 196 164 208 166C224 167 240 166 252 163C260 161 266 159 268 158C262 160 252 164 242 167C228 171 214 174 202 173C190 172 180 168 168 164C156 160 144 155 132 153C120 151 108 150 98 150C84 150 68 152 58 154C52 155 49 156 48 156Z"/></g><g fill="var(--yl-mark-accent, #C59A68)"><path d="M80.7 80.3L83.2 80.5L85.8 80.9L88.4 81.3L91.1 81.7L93.8 82.3L96.5 82.9L99.3 83.6L102.1 84.3L105.0 85.2L108.0 86.1L110.9 87.0L114.0 88.1L117.0 89.2L120.1 90.4L123.3 91.7L126.5 93.0L129.7 94.4L133.0 95.9L136.3 97.4L139.7 99.0L143.1 100.7L146.6 102.5L150.1 104.3L153.6 106.2L157.2 108.2L160.8 110.3L161.2 109.7L157.6 107.6L154.1 105.4L150.6 103.4L147.2 101.4L143.8 99.5L140.4 97.7L137.1 95.9L133.8 94.2L130.6 92.6L127.4 91.0L124.2 89.6L121.1 88.1L118.0 86.8L114.9 85.5L111.9 84.3L109.0 83.2L106.0 82.1L103.1 81.1L100.3 80.2L97.4 79.3L94.7 78.6L91.9 77.9L89.2 77.2L86.5 76.6L83.9 76.1L81.3 75.7Z"/><path d="M179.2 116.2L181.9 113.9L184.6 111.6L187.3 109.4L190.1 107.2L192.9 105.2L195.7 103.2L198.5 101.3L201.4 99.5L204.3 97.8L207.3 96.1L210.2 94.5L213.2 93.0L216.3 91.6L219.3 90.2L222.4 89.0L225.5 87.8L228.7 86.7L231.8 85.6L235.0 84.7L238.3 83.8L241.5 83.0L244.8 82.2L248.1 81.6L251.5 81.0L254.9 80.5L258.3 80.1L257.7 75.9L254.2 76.5L250.8 77.1L247.4 77.9L244.0 78.7L240.7 79.6L237.4 80.5L234.1 81.6L230.9 82.7L227.7 83.9L224.5 85.2L221.4 86.5L218.3 87.9L215.2 89.4L212.2 91.0L209.2 92.6L206.3 94.4L203.4 96.2L200.5 98.1L197.7 100.0L194.9 102.0L192.1 104.1L189.4 106.3L186.7 108.6L184.0 110.9L181.4 113.3L178.8 115.8Z"/><path d="M199.1 109.2L201.8 108.5L204.6 107.8L207.4 107.1L210.1 106.5L212.9 105.9L215.7 105.2L218.4 104.7L221.2 104.1L223.9 103.6L226.7 103.1L229.4 102.6L232.1 102.1L234.9 101.7L237.6 101.2L240.3 100.9L243.0 100.5L245.8 100.1L248.5 99.8L251.2 99.5L253.9 99.2L256.6 99.0L259.3 98.8L262.0 98.6L264.7 98.4L267.4 98.2L270.1 98.1L269.9 95.9L267.2 96.1L264.5 96.3L261.8 96.6L259.1 96.8L256.4 97.1L253.7 97.5L251.0 97.8L248.3 98.2L245.5 98.5L242.8 99.0L240.1 99.4L237.4 99.9L234.6 100.3L231.9 100.8L229.2 101.4L226.4 101.9L223.7 102.5L221.0 103.1L218.2 103.7L215.5 104.4L212.7 105.0L210.0 105.7L207.2 106.5L204.5 107.2L201.7 108.0L198.9 108.8Z"/><path d="M169.0 22.5Q173.9 41.7 193.5 46.5Q173.9 51.3 169.0 70.5Q164.1 51.3 144.5 46.5Q164.1 41.7 169.0 22.5Z"/></g></svg>阅澜</span><span class="it" style="margin-left:auto">☰</span></div>
-            <div class="wf-main">
-              <div class="wf-h1">生词档案</div>
-              <div class="wf-sub">248 个词 · 今日待复习 12</div>
-              <div class="wf-search" style="width:100%;margin-top:10px">搜索生词</div>
-              <div class="wf-tabbar" style="gap:14px"><span class="on">全部</span><span>学习中</span><span>已掌握</span></div>
-              <div style="padding:10px 0;border-bottom:1px solid var(--yl-border-subtle)">
-                <div style="display:flex;justify-content:space-between"><span style="font-family:var(--yl-font-serif);font-size:13px;font-weight:600">architecture</span><span class="wf-meta">已掌握</span></div>
-                <div class="wf-meta">/ˈɑːkɪtektʃə(r)/ · n. 建筑学；结构</div>
-                <div style="font-family:var(--yl-font-serif);font-size:9px;font-style:italic;color:var(--yl-text-secondary);margin-top:4px">"the quiet architecture of attention…"</div>
+    <div class="states">
+      <div>
+        <div class="mini-cap">1280 · 详情回落为右抽屉</div>
+        <div class="wire">
+          <div class="wire-bar"><span class="v">DESKTOP 1280</span><span class="f">列表恢复 4 列</span></div>
+          <div class="wf" style="min-height:220px">
+            <div class="wf-nav" style="height:38px"><span class="wf-brand"><img src="logo.svg" alt="">阅澜</span><span class="it">发现</span><span class="it on">生词本</span><span class="it">复习</span><span class="it">报告</span><span class="sp"><span class="wf-search" style="width:70px">搜索</span></span></div>
+            <div style="padding:14px 20px">
+              <div class="wf-h1" style="font-size:17px">生词档案</div>
+              <div style="display:grid;grid-template-columns:1.6fr 1.6fr 1.8fr .9fr;gap:12px;padding:9px 0;border-bottom:1px solid var(--yl-border-default)">
+                <div><div style="font-family:var(--yl-font-serif);font-size:11.5px;font-weight:600">architecture</div><div class="wf-meta">/ˈɑːkɪtektʃə(r)/ · n.</div></div>
+                <div style="font-size:8.5px;line-height:13px;color:var(--yl-text-secondary)">建筑学；结构<br>（事物的）架构</div>
+                <div style="font-family:var(--yl-font-serif);font-size:8.5px;font-style:italic">"the quiet architecture…"</div>
+                <div><div class="mastery"><i style="background:var(--yl-mastery-4)"></i><i style="background:var(--yl-mastery-4)"></i><i style="background:var(--yl-mastery-4)"></i><i style="background:var(--yl-mastery-4)"></i><i style="background:var(--yl-mastery-4)"></i></div></div>
               </div>
-              <div style="padding:10px 0;border-bottom:1px solid var(--yl-border-subtle)">
-                <div style="display:flex;justify-content:space-between"><span style="font-family:var(--yl-font-serif);font-size:13px;font-weight:600">recede</span><span class="wf-meta">学习中</span></div>
-                <div class="wf-meta">/rɪˈsiːd/ · v. 后退；减弱</div>
-                <div style="font-family:var(--yl-font-serif);font-size:9px;font-style:italic;color:var(--yl-text-secondary);margin-top:4px">"others recede into the background."</div>
+              <div style="display:grid;grid-template-columns:1.6fr 1.6fr 1.8fr .9fr;gap:12px;padding:9px 0;border-bottom:1px solid var(--yl-border-subtle)">
+                <div><div style="font-family:var(--yl-font-serif);font-size:11.5px;font-weight:600">recede</div><div class="wf-meta">/rɪˈsiːd/ · v.</div></div>
+                <div style="font-size:8.5px;line-height:13px;color:var(--yl-text-secondary)">后退；减弱</div>
+                <div style="font-family:var(--yl-font-serif);font-size:8.5px;font-style:italic">"others recede into…"</div>
+                <div><div class="mastery"><i style="background:var(--yl-mastery-2)"></i><i style="background:var(--yl-mastery-2)"></i><i style="background:var(--yl-mastery-0)"></i><i style="background:var(--yl-mastery-0)"></i><i style="background:var(--yl-mastery-0)"></i></div></div>
               </div>
+            </div>
+            <div style="position:absolute;top:38px;right:0;bottom:0;width:37%;background:var(--yl-white);border-left:1px solid var(--yl-border-default);box-shadow:var(--yl-shadow-3);padding:12px">
+              <div class="wf-meta">DRAWER 480</div>
+              <div style="font-family:var(--yl-font-serif);font-size:14px;font-weight:600;margin-top:6px">architecture</div>
+              <div class="wf-bar s" style="margin-top:9px"></div>
+              <div class="wf-bar s" style="width:78%;margin-top:4px"></div>
+              <div class="wf-bar s" style="width:64%;margin-top:4px"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div>
+        <div class="mini-cap">375</div>
+        <div class="phone">
+          <div class="notch"><i></i></div>
+          <div class="wf-nav"><span class="wf-brand"><img src="logo.svg" alt="">阅澜</span><span class="sp"><span class="it">☰</span></span></div>
+          <div class="wf-main">
+            <div class="wf-h1">生词档案</div>
+            <div class="wf-meta" style="margin-top:4px">248 个词 · 今日待复习 12</div>
+            <div class="wf-search" style="width:100%;margin-top:9px">搜索生词</div>
+            <div style="display:flex;gap:12px;border-bottom:1px solid var(--yl-border-default);margin-top:9px">
+              <span style="font-size:9px;color:var(--yl-sea-800);box-shadow:inset 0 -2px 0 var(--yl-sea-800);padding-bottom:6px">全部</span>
+              <span style="font-size:9px;color:var(--yl-text-secondary);padding-bottom:6px">学习中</span>
+              <span style="font-size:9px;color:var(--yl-text-secondary);padding-bottom:6px">已掌握</span>
+            </div>
+            <div style="padding:8px 0;border-bottom:1px solid var(--yl-border-subtle)">
+              <div style="display:flex;justify-content:space-between"><span style="font-family:var(--yl-font-serif);font-size:12px;font-weight:600">architecture</span><span class="wf-meta">已掌握</span></div>
+              <div class="wf-meta">/ˈɑːkɪtektʃə(r)/ · n. 建筑学；结构</div>
+            </div>
+            <div style="padding:8px 0;border-bottom:1px solid var(--yl-border-subtle)">
+              <div style="display:flex;justify-content:space-between"><span style="font-family:var(--yl-font-serif);font-size:12px;font-weight:600">recede</span><span class="wf-meta">学习中</span></div>
+              <div class="wf-meta">/rɪˈsiːd/ · v. 后退；减弱</div>
+            </div>
+            <div style="padding:8px 0">
+              <div style="display:flex;justify-content:space-between"><span style="font-family:var(--yl-font-serif);font-size:12px;font-weight:600">marginalia</span><span class="wf-meta">新词</span></div>
+              <div class="wf-meta">/ˌmɑːdʒɪˈneɪliə/ · n. 页边批注</div>
             </div>
           </div>
         </div>
@@ -590,75 +854,99 @@
     </div>
   </section>
 
-  <!-- 4 Review -->
+  <!-- ============ 04 复习 ============ -->
   <section class="page" id="review">
     <div class="page-head">
       <div>
         <span class="idx">04 / REVIEW</span>
         <h2>复习页</h2>
-        <p class="goal">专注模式：隐藏主导航，只留一条 56px 顶栏。页面上除了卡片、进度和四档评价，不再有第四个元素。</p>
+        <p class="goal">专注模式：隐藏主导航，只留一条 44px 顶栏。页面上除卡片、进度与四档评价外没有第四个元素。</p>
       </div>
-      <div class="chips"><span class="chip">卡片 560×380</span><span class="chip">翻转 220ms</span><span class="chip">键盘 1–4</span></div>
+      <div class="chips"><span class="chip">卡片 560×380</span><span class="chip">评价 = 卡宽</span><span class="chip">键盘 1–4</span></div>
     </div>
 
     <div class="board">
       <div class="wire">
-        <div class="wire-bar"><i></i><i></i><i></i><span class="u">desktop · 1440</span></div>
-        <div class="wf" style="min-height:480px">
-          <div class="wf-nav" style="height:44px">
+        <div class="wire-bar"><span class="v">DESKTOP 1440</span><span class="f">卡片居中于视口，而非居中于剩余高度</span></div>
+        <div class="wf">
+          <div class="wf-nav" style="height:38px;border-bottom:1px solid var(--yl-border-subtle)">
             <span class="it">✕</span>
-            <span style="flex:1;display:flex;align-items:center;gap:10px;justify-content:center">
-              <span style="width:150px;height:4px;background:var(--yl-sea-100);border-radius:2px;display:block"><span style="display:block;width:30%;height:100%;background:var(--yl-sea-800);border-radius:2px"></span></span>
+            <span style="flex:1;display:flex;align-items:center;justify-content:center;gap:10px">
+              <span style="width:132px;height:3px;background:var(--yl-sea-100);border-radius:2px;display:block"><span style="display:block;width:30%;height:100%;background:var(--yl-sea-800);border-radius:2px"></span></span>
               <span class="wf-meta" style="font-variant-numeric:tabular-nums">12 / 40</span>
             </span>
-            <span style="width:20px"></span>
+            <span style="width:18px"></span>
           </div>
-          <div style="display:flex;flex-direction:column;align-items:center;padding:44px 0 36px">
-            <div class="wf-card" style="width:60%;min-width:300px;max-width:420px;height:212px;border-radius:8px;box-shadow:var(--yl-shadow-2);display:flex;flex-direction:column;align-items:center;justify-content:center">
-              <div style="font-family:var(--yl-font-serif);font-size:26px;font-weight:600;letter-spacing:-.01em">architecture <span style="font-size:11px;font-weight:400;color:var(--yl-text-secondary)">🔊</span></div>
-              <div class="wf-meta" style="margin-top:4px">/ˈɑːkɪtektʃə(r)/</div>
-              <div style="font-family:var(--yl-font-serif);font-size:11px;color:var(--yl-text-primary);margin-top:16px;text-align:center;max-width:260px">"The quiet ______ that attention builds is designed, not given."</div>
-              <div class="wf-meta" style="margin-top:14px;color:var(--yl-text-tertiary)">点击或按空格查看释义</div>
-            </div>
-            <div class="wf-meta" style="margin-top:10px"><span class="mk">1</span>卡片 560×380（示意按比例缩小）</div>
 
-            <div style="display:flex;gap:8px;margin-top:20px;width:60%;min-width:300px;max-width:420px">
-              <span class="wf-btn" style="flex:1;background:#fff;color:var(--yl-text-danger);border:1px solid var(--yl-coral-200);height:30px;font-size:9px">忘记 &lt;1天</span>
-              <span class="wf-btn" style="flex:1;background:#fff;color:var(--yl-text-accent);border:1px solid var(--yl-sand-300);height:30px;font-size:9px">困难 3天</span>
-              <span class="wf-btn" style="flex:1;background:#fff;color:var(--yl-sea-700);border:1px solid var(--yl-sea-300);height:30px;font-size:9px">记得 8天</span>
-              <span class="wf-btn" style="flex:1;height:30px;font-size:9px">简单 21天</span>
+          <div class="focus-stage">
+            <div class="card">
+              <div style="font-family:var(--yl-font-serif);font-size:24px;line-height:30px;font-weight:600;letter-spacing:-.01em">architecture <span style="font-size:10px;font-weight:400;color:var(--yl-text-secondary)">🔊</span></div>
+              <div class="wf-meta" style="margin-top:3px">/ˈɑːkɪtektʃə(r)/</div>
+              <div style="font-family:var(--yl-font-serif);font-size:10px;line-height:16px;color:var(--yl-text-primary);margin-top:15px;text-align:center">"The quiet ______ that attention builds is designed, not given."</div>
+              <div class="wf-meta" style="margin-top:13px;color:var(--yl-text-tertiary)">点击或按空格查看释义</div>
             </div>
-            <div class="wf-meta" style="margin-top:10px"><span class="mk">2</span>翻面后 160ms 出现 · 四等宽 · 快捷键 1–4</div>
-            <div class="wf-meta" style="margin-top:6px;color:var(--yl-text-tertiary)">空格翻面 · 1–4 评价</div>
+
+            <div class="rate">
+              <span class="r1">忘记<em>&lt; 1 天</em></span>
+              <span class="r2">困难<em>3 天</em></span>
+              <span class="r3">记得<em>8 天</em></span>
+              <span class="r4">简单<em>21 天</em></span>
+            </div>
+
+            <div class="wf-meta" style="margin-top:9px;color:var(--yl-text-tertiary)">空格翻面 · 1–4 评价 · Esc 退出</div>
+            <div class="wf-meta" style="margin-top:14px"><span class="mk">1</span>评价条与卡片同宽 560 · 四档各 132 间距 12</div>
           </div>
         </div>
       </div>
 
       <div>
         <div class="notes">
-          <div class="note-item"><span class="mk">1</span><span><b>卡片</b><br>560×380，radius 12，shadow-2；正面单词 44/52，语境句挖空当前词；背面释义 + 语境 + 来源。</span></div>
-          <div class="note-item"><span class="mk">2</span><span><b>评价</b><br>四档 132×44，间距 12；间隔文案在按钮内第二行；选择后 120ms 淡出，下一张 8px 横移进入。</span></div>
-          <div class="note-item"><span class="mk coral">3</span><span><b>完成态</b><br>不弹窗、不放彩带。整页替换为一行文字总结 + 3 个数字 + 「回到阅读 / 再来一组」。</span></div>
+          <div class="note-item"><span class="mk">1</span><span><b>对齐</b><br>评价条宽度必须等于卡片宽度（560），不是各自居中。两者共享同一左边缘，视线不用横向重定位。</span></div>
+          <div class="note-item"><span class="mk">2</span><span><b>卡片</b><br>560×380，radius 12，shadow-2。正面单词 44/52，语境句挖空当前词；背面释义 + 语境 + 来源。</span></div>
+          <div class="note-item"><span class="mk">3</span><span><b>完成态</b><br>不弹窗、不放彩带。整页替换为一行总结 + 3 个数字 + 「回到阅读 / 再来一组」。</span></div>
         </div>
+        <div class="spec">
+          <div><b>1440</b>卡片 560×380</div>
+          <div><b>768</b>卡片 480×340</div>
+          <div><b>375</b>卡宽 = 视口 − 32</div>
+          <div><b>评价</b>375 转 2×2</div>
+        </div>
+      </div>
+    </div>
 
-        <div style="margin-top:24px">
-          <div class="mono" style="margin-bottom:8px">MOBILE · 375</div>
-          <div class="phone">
-            <div class="notch"><i></i></div>
-            <div class="wf-nav" style="height:36px"><span class="it">✕</span><span style="flex:1;display:flex;justify-content:center;gap:8px;align-items:center"><span style="width:90px;height:3px;background:var(--yl-sea-100);border-radius:2px;display:block"><span style="display:block;width:30%;height:100%;background:var(--yl-sea-800)"></span></span><span class="wf-meta">12/40</span></span><span style="width:12px"></span></div>
-            <div class="wf-main" style="padding:20px 16px">
-              <div style="background:#fff;border:1px solid var(--yl-border-default);border-radius:8px;box-shadow:var(--yl-shadow-2);padding:20px 14px;display:flex;flex-direction:column;align-items:center;min-height:190px;justify-content:center">
-                <div style="font-family:var(--yl-font-serif);font-size:22px;font-weight:600">architecture</div>
-                <div class="wf-meta" style="margin-top:2px">/ˈɑːkɪtektʃə(r)/</div>
-                <div style="font-family:var(--yl-font-serif);font-size:10px;text-align:center;margin-top:14px">"The quiet ______ that attention builds is designed."</div>
-                <div class="wf-meta" style="margin-top:12px;color:var(--yl-text-tertiary)">点击查看释义</div>
-              </div>
-              <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:12px">
-                <span class="wf-btn" style="background:#fff;color:var(--yl-text-danger);border:1px solid var(--yl-coral-200);height:28px;font-size:8px">忘记 &lt;1天</span>
-                <span class="wf-btn" style="background:#fff;color:var(--yl-text-accent);border:1px solid var(--yl-sand-300);height:28px;font-size:8px">困难 3天</span>
-                <span class="wf-btn" style="background:#fff;color:var(--yl-sea-700);border:1px solid var(--yl-sea-300);height:28px;font-size:8px">记得 8天</span>
-                <span class="wf-btn" style="height:28px;font-size:8px">简单 21天</span>
-              </div>
+    <div class="states" style="grid-template-columns:minmax(0,1fr) 268px">
+      <div>
+        <div class="mini-cap">完成态 · 整页替换，不叠弹窗</div>
+        <div class="wire">
+          <div class="wire-bar"><span class="v">DONE</span><span class="f">单一文案层，无插图无动效</span></div>
+          <div class="wf" style="padding:44px 24px;text-align:center">
+            <div style="font-family:var(--yl-font-serif);font-size:17px;line-height:24px">这一组 40 个词，你记住了 34 个。</div>
+            <div style="display:flex;justify-content:center;gap:0;margin-top:22px">
+              <div style="padding:0 20px"><div class="hero-num" style="font-size:20px">40</div><div class="wf-meta">本组</div></div>
+              <div style="padding:0 20px;border-left:1px solid var(--yl-border-default)"><div class="hero-num" style="font-size:20px">6</div><div class="wf-meta">需重来</div></div>
+              <div style="padding:0 20px;border-left:1px solid var(--yl-border-default)"><div class="hero-num" style="font-size:20px">12</div><div class="wf-meta">明日到期</div></div>
+            </div>
+            <div class="wf-row" style="justify-content:center;margin-top:22px"><span class="wf-btn sec">回到阅读</span><span class="wf-btn">再来一组</span></div>
+          </div>
+        </div>
+      </div>
+      <div>
+        <div class="mini-cap">375</div>
+        <div class="phone">
+          <div class="notch"><i></i></div>
+          <div class="wf-nav" style="height:32px"><span class="it">✕</span><span style="flex:1;display:flex;align-items:center;justify-content:center;gap:7px"><span style="width:80px;height:3px;background:var(--yl-sea-100);border-radius:2px;display:block"><span style="display:block;width:30%;height:100%;background:var(--yl-sea-800)"></span></span><span class="wf-meta">12/40</span></span><span style="width:10px"></span></div>
+          <div style="padding:22px 14px">
+            <div style="background:var(--yl-white);border:1px solid var(--yl-border-default);border-radius:8px;box-shadow:var(--yl-shadow-2);padding:20px 12px;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:170px">
+              <div style="font-family:var(--yl-font-serif);font-size:20px;font-weight:600">architecture</div>
+              <div class="wf-meta" style="margin-top:2px">/ˈɑːkɪtektʃə(r)/</div>
+              <div style="font-family:var(--yl-font-serif);font-size:9.5px;line-height:15px;text-align:center;margin-top:12px">"The quiet ______ that attention builds is designed."</div>
+              <div class="wf-meta" style="margin-top:10px;color:var(--yl-text-tertiary)">点击查看释义</div>
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:10px">
+              <span class="wf-btn sec" style="height:30px;border-color:var(--yl-coral-200);color:var(--yl-coral-700)">忘记 &lt;1 天</span>
+              <span class="wf-btn sec" style="height:30px;border-color:var(--yl-sand-300);color:var(--yl-sand-700)">困难 3 天</span>
+              <span class="wf-btn sec" style="height:30px;border-color:var(--yl-sea-300);color:var(--yl-sea-700)">记得 8 天</span>
+              <span class="wf-btn" style="height:30px">简单 21 天</span>
             </div>
           </div>
         </div>
@@ -666,74 +954,88 @@
     </div>
   </section>
 
-  <!-- 5 Insights -->
+  <!-- ============ 05 报告 ============ -->
   <section class="page" id="insights">
     <div class="page-head">
       <div>
         <span class="idx">05 / INSIGHTS</span>
         <h2>学习报告</h2>
-        <p class="goal">在 30 秒内让用户感到「我在稳定进步」。指标不是卡片，画像不是雷达，图表没有图例。</p>
+        <p class="goal">三十秒内让人相信「我在稳定进步」。指标有主次，画像不用雷达，图表没有图例。</p>
       </div>
-      <div class="chips"><span class="chip">指标 4 项</span><span class="chip">日历 26×7</span><span class="chip">图表仅水平网格</span></div>
+      <div class="chips"><span class="chip">主指标 1 + 次 3</span><span class="chip">日历 26×7</span><span class="chip">仅水平网格</span></div>
     </div>
 
     <div class="board">
       <div class="wire">
-        <div class="wire-bar"><i></i><i></i><i></i><span class="u">desktop · 1280</span></div>
+        <div class="wire-bar"><span class="v">DESKTOP 1440</span><span class="f">同一栅格：58.3 / 38</span></div>
         <div class="wf">
           <div class="wf-nav">
-            <span class="brand"><svg viewBox="26 13 283 171" fill="none" width="30" height="18" style="overflow:visible"><g fill="currentColor"><path d="M36 144C38 127 46 111 62 105C72 101 82 100 96 100C112 100 126 104 140 111C156 120 168 128 178 134C185 127 196 120 208 116C222 112 238 110 252 110C266 110 280 114 290 124C295 130 298 136 299 141C296 139 284 136 272 135C258 134 244 137 232 141C222 145 214 151 206 151C196 151 186 147 176 143C162 138 150 134 136 131C122 129 108 129 96 129C82 129 68 132 56 136C48 139 40 142 36 144Z"/><path d="M48 156C56 150 72 144 88 141C100 139 112 138 124 139C140 141 156 148 172 154C184 159 196 164 208 166C224 167 240 166 252 163C260 161 266 159 268 158C262 160 252 164 242 167C228 171 214 174 202 173C190 172 180 168 168 164C156 160 144 155 132 153C120 151 108 150 98 150C84 150 68 152 58 154C52 155 49 156 48 156Z"/></g><g fill="var(--yl-mark-accent, #C59A68)"><path d="M80.7 80.3L83.2 80.5L85.8 80.9L88.4 81.3L91.1 81.7L93.8 82.3L96.5 82.9L99.3 83.6L102.1 84.3L105.0 85.2L108.0 86.1L110.9 87.0L114.0 88.1L117.0 89.2L120.1 90.4L123.3 91.7L126.5 93.0L129.7 94.4L133.0 95.9L136.3 97.4L139.7 99.0L143.1 100.7L146.6 102.5L150.1 104.3L153.6 106.2L157.2 108.2L160.8 110.3L161.2 109.7L157.6 107.6L154.1 105.4L150.6 103.4L147.2 101.4L143.8 99.5L140.4 97.7L137.1 95.9L133.8 94.2L130.6 92.6L127.4 91.0L124.2 89.6L121.1 88.1L118.0 86.8L114.9 85.5L111.9 84.3L109.0 83.2L106.0 82.1L103.1 81.1L100.3 80.2L97.4 79.3L94.7 78.6L91.9 77.9L89.2 77.2L86.5 76.6L83.9 76.1L81.3 75.7Z"/><path d="M179.2 116.2L181.9 113.9L184.6 111.6L187.3 109.4L190.1 107.2L192.9 105.2L195.7 103.2L198.5 101.3L201.4 99.5L204.3 97.8L207.3 96.1L210.2 94.5L213.2 93.0L216.3 91.6L219.3 90.2L222.4 89.0L225.5 87.8L228.7 86.7L231.8 85.6L235.0 84.7L238.3 83.8L241.5 83.0L244.8 82.2L248.1 81.6L251.5 81.0L254.9 80.5L258.3 80.1L257.7 75.9L254.2 76.5L250.8 77.1L247.4 77.9L244.0 78.7L240.7 79.6L237.4 80.5L234.1 81.6L230.9 82.7L227.7 83.9L224.5 85.2L221.4 86.5L218.3 87.9L215.2 89.4L212.2 91.0L209.2 92.6L206.3 94.4L203.4 96.2L200.5 98.1L197.7 100.0L194.9 102.0L192.1 104.1L189.4 106.3L186.7 108.6L184.0 110.9L181.4 113.3L178.8 115.8Z"/><path d="M199.1 109.2L201.8 108.5L204.6 107.8L207.4 107.1L210.1 106.5L212.9 105.9L215.7 105.2L218.4 104.7L221.2 104.1L223.9 103.6L226.7 103.1L229.4 102.6L232.1 102.1L234.9 101.7L237.6 101.2L240.3 100.9L243.0 100.5L245.8 100.1L248.5 99.8L251.2 99.5L253.9 99.2L256.6 99.0L259.3 98.8L262.0 98.6L264.7 98.4L267.4 98.2L270.1 98.1L269.9 95.9L267.2 96.1L264.5 96.3L261.8 96.6L259.1 96.8L256.4 97.1L253.7 97.5L251.0 97.8L248.3 98.2L245.5 98.5L242.8 99.0L240.1 99.4L237.4 99.9L234.6 100.3L231.9 100.8L229.2 101.4L226.4 101.9L223.7 102.5L221.0 103.1L218.2 103.7L215.5 104.4L212.7 105.0L210.0 105.7L207.2 106.5L204.5 107.2L201.7 108.0L198.9 108.8Z"/><path d="M169.0 22.5Q173.9 41.7 193.5 46.5Q173.9 51.3 169.0 70.5Q164.1 51.3 144.5 46.5Q164.1 41.7 169.0 22.5Z"/></g></svg>阅澜</span>
+            <span class="wf-brand"><img src="logo.svg" alt="">阅澜</span>
             <span class="it">发现</span><span class="it">生词本</span><span class="it">复习</span><span class="it on">报告</span>
-            <span class="sp"><span class="wf-search">搜索</span><span class="wf-avatar"></span></span>
+            <span class="sp"><span class="wf-avatar"></span></span>
           </div>
           <div class="wf-main">
-            <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:16px">
+            <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:14px">
               <div>
                 <div class="wf-h1">学习报告</div>
-                <div class="wf-sub">近 30 天的阅读与词汇积累</div>
+                <div class="wf-meta" style="margin-top:4px">近 30 天的阅读与词汇积累</div>
               </div>
-              <div class="wf-tabbar" style="margin:0;border:0"><span class="on">近 7 天</span><span>近 30 天</span><span>全部</span></div>
+              <div style="display:flex;gap:14px;align-items:center">
+                <span style="font-size:10px;color:var(--yl-sea-800);box-shadow:inset 0 -2px 0 var(--yl-sea-800);padding-bottom:6px">近 7 天</span>
+                <span style="font-size:10px;color:var(--yl-text-secondary);padding-bottom:6px">近 30 天</span>
+                <span style="font-size:10px;color:var(--yl-text-secondary);padding-bottom:6px">全部</span>
+              </div>
             </div>
 
-            <div style="display:flex;gap:0;margin-top:20px">
-              <div style="flex:1;padding-right:14px"><div class="wf-meta"><span class="mk">1</span>阅读时长</div><div style="font-size:15px;font-weight:500;margin-top:2px">6h 24m</div></div>
-              <div style="flex:1;border-left:1px solid var(--yl-border-default);padding:0 14px"><div class="wf-meta">文章</div><div style="font-size:15px;font-weight:500;margin-top:2px">18 篇</div></div>
-              <div style="flex:1;border-left:1px solid var(--yl-border-default);padding:0 14px"><div class="wf-meta">新增词汇</div><div style="font-size:15px;font-weight:500;margin-top:2px">126</div></div>
-              <div style="flex:1;border-left:1px solid var(--yl-border-default);padding:0 14px"><div class="wf-meta">复习完成率</div><div style="font-size:15px;font-weight:500;margin-top:2px">92%</div></div>
+            <div class="wf-hr" style="margin:13px 0 15px"></div>
+
+            <!-- 主指标 + 次指标 -->
+            <div class="metrics">
+              <div class="hero-metric">
+                <div class="wf-eye quiet" style="letter-spacing:.1em"><span class="mk">1</span>阅读时长</div>
+                <div class="hero-num" style="margin-top:5px">6h 24m</div>
+                <div class="wf-meta" style="margin-top:2px">较上期 +42 分钟</div>
+              </div>
+              <div class="m"><div class="wf-meta">文章</div><div class="num" style="margin-top:3px">18 篇</div></div>
+              <div class="m"><div class="wf-meta">新增词汇</div><div class="num" style="margin-top:3px">126</div></div>
+              <div class="m"><div class="wf-meta">复习完成率</div><div class="num" style="margin-top:3px">92%</div></div>
             </div>
 
-            <div class="wf-hr" style="margin:18px 0"></div>
+            <div class="wf-hr" style="margin:15px 0"></div>
 
-            <div class="grid12">
-              <div class="g7">
-                <div class="wf-meta"><span class="mk">2</span>打卡日历 · 26 周 × 7 · 12px 单元</div>
-                <div class="heat" style="margin-top:8px">
-                  <i style="background:var(--yl-heatmap-2)"></i><i style="background:var(--yl-heatmap-0)"></i><i style="background:var(--yl-heatmap-1)"></i><i style="background:var(--yl-heatmap-3)"></i><i style="background:var(--yl-heatmap-0)"></i><i style="background:var(--yl-heatmap-2)"></i><i style="background:var(--yl-heatmap-1)"></i>
-                  <i style="background:var(--yl-heatmap-0)"></i><i style="background:var(--yl-heatmap-4)"></i><i style="background:var(--yl-heatmap-1)"></i><i style="background:var(--yl-heatmap-0)"></i><i style="background:var(--yl-heatmap-2)"></i><i style="background:var(--yl-heatmap-0)"></i><i style="background:var(--yl-heatmap-1)"></i>
-                  <i style="background:var(--yl-heatmap-1)"></i><i style="background:var(--yl-heatmap-3)"></i><i style="background:var(--yl-heatmap-2)"></i><i style="background:var(--yl-heatmap-0)"></i><i style="background:var(--yl-heatmap-1)"></i><i style="background:var(--yl-heatmap-2)"></i><i style="background:var(--yl-heatmap-0)"></i>
-                  <i style="background:var(--yl-heatmap-3)"></i><i style="background:var(--yl-heatmap-2)"></i><i style="background:var(--yl-heatmap-4)"></i><i style="background:var(--yl-heatmap-1)"></i><i style="background:var(--yl-heatmap-2)"></i><i style="background:var(--yl-heatmap-1)"></i><i style="background:var(--yl-heatmap-3)"></i>
-                  <i style="background:var(--yl-heatmap-2)"></i><i style="background:var(--yl-heatmap-1)"></i><i style="background:var(--yl-heatmap-3)"></i><i style="background:var(--yl-heatmap-2)"></i><i style="background:var(--yl-heatmap-4)"></i><i style="background:var(--yl-heatmap-2)"></i><i style="background:var(--yl-heatmap-1)"></i>
-                  <i style="background:var(--yl-heatmap-1)"></i><i style="background:var(--yl-heatmap-2)"></i><i style="background:var(--yl-heatmap-0)"></i><i style="background:var(--yl-heatmap-3)"></i><i style="background:var(--yl-heatmap-2)"></i><i style="background:var(--yl-heatmap-3)"></i><i style="background:var(--yl-heatmap-0)"></i>
-                  <i style="background:var(--yl-heatmap-2)"></i><i style="background:var(--yl-heatmap-1)"></i><i style="background:var(--yl-heatmap-2)"></i><i style="background:var(--yl-heatmap-1)"></i><i style="background:var(--yl-heatmap-0)"></i><i style="background:var(--yl-heatmap-2)"></i><i style="background:var(--yl-heatmap-1)"></i>
-                </div>
-                <div class="wf-meta" style="margin-top:6px;font-size:8px">11 月 &nbsp;·&nbsp; 12 月 &nbsp;·&nbsp; 1 月</div>
+            <div style="display:grid;grid-template-columns:58.3% 38%;gap:3.7%">
+              <div>
+                <div class="wf-meta"><span class="mk">2</span>打卡日历 · 26 周 × 7 · 7px 单元</div>
+                <div class="cal" data-heat="26" style="margin-top:8px"></div>
+                <div style="display:flex;justify-content:space-between;margin-top:6px" class="wf-meta"><span>6 月</span><span>9 月</span><span>11 月</span></div>
               </div>
-              <div class="g5">
+              <div>
                 <div class="wf-meta"><span class="mk sand">3</span>能力画像 · 横向条</div>
-                <div style="margin-top:10px;display:flex;flex-direction:column;gap:9px">
-                  <div><div style="display:flex;justify-content:space-between" class="wf-meta"><span>词汇广度</span><span>72</span></div><div style="height:5px;background:var(--yl-fog);border-radius:3px;margin-top:3px"><div style="width:72%;height:100%;background:var(--yl-sea-600);border-radius:3px"></div></div></div>
-                  <div><div style="display:flex;justify-content:space-between" class="wf-meta"><span>长难句</span><span>58</span></div><div style="height:5px;background:var(--yl-fog);border-radius:3px;margin-top:3px"><div style="width:58%;height:100%;background:var(--yl-sea-600);border-radius:3px"></div></div></div>
-                  <div><div style="display:flex;justify-content:space-between" class="wf-meta"><span>阅读速度</span><span>64</span></div><div style="height:5px;background:var(--yl-fog);border-radius:3px;margin-top:3px"><div style="width:64%;height:100%;background:var(--yl-sea-600);border-radius:3px"></div></div></div>
-                  <div><div style="display:flex;justify-content:space-between" class="wf-meta"><span>坚持度</span><span>78</span></div><div style="height:5px;background:var(--yl-fog);border-radius:3px;margin-top:3px"><div style="width:78%;height:100%;background:var(--yl-sea-600);border-radius:3px"></div></div></div>
+                <div class="portrait" style="margin-top:9px">
+                  <div><div style="display:flex;justify-content:space-between" class="wf-meta"><span>词汇广度</span><span>72</span></div><div class="tr" style="margin-top:3px"><div class="fl" style="width:72%"></div></div></div>
+                  <div><div style="display:flex;justify-content:space-between" class="wf-meta"><span>长难句</span><span>58</span></div><div class="tr" style="margin-top:3px"><div class="fl" style="width:58%"></div></div></div>
+                  <div><div style="display:flex;justify-content:space-between" class="wf-meta"><span>阅读速度</span><span>64</span></div><div class="tr" style="margin-top:3px"><div class="fl" style="width:64%"></div></div></div>
+                  <div><div style="display:flex;justify-content:space-between" class="wf-meta"><span>坚持度</span><span>78</span></div><div class="tr" style="margin-top:3px"><div class="fl" style="width:78%"></div></div></div>
                 </div>
               </div>
             </div>
 
-            <div class="wf-hr" style="margin:18px 0 14px"></div>
-            <div class="wf-meta"><span class="mk coral">4</span>学习趋势 · 仅水平网格 · 无图例 · 无导出</div>
-            <div class="axis" style="margin-top:8px">
-              <i style="height:28%"></i><i style="height:42%"></i><i style="height:35%"></i><i style="height:58%"></i><i style="height:48%"></i><i style="height:70%"></i><i style="height:62%"></i><i style="height:78%"></i><i style="height:52%"></i><i style="height:44%"></i><i style="height:66%"></i><i style="height:84%"></i><i style="height:72%"></i><i style="height:55%"></i><i style="height:92%"></i><i style="height:68%"></i><i style="height:50%"></i><i style="height:42%"></i><i style="height:70%"></i><i style="height:88%"></i><i style="height:76%"></i><i style="height:58%"></i><i style="height:66%"></i><i style="height:82%"></i><i style="height:74%"></i><i style="height:46%"></i><i style="height:62%"></i><i style="height:80%"></i><i style="height:70%"></i><i style="height:58%"></i>
-            </div>
+            <div class="wf-hr" style="margin:16px 0 12px"></div>
+            <div class="wf-meta"><span class="mk coral">4</span>学习趋势 · 1.5px 线 + 同色相填充 · 仅水平网格</div>
+            <svg viewBox="0 0 600 110" width="100%" height="110" style="margin-top:8px;display:block" role="img" aria-label="近 30 天阅读时长趋势，示意曲线">
+              <defs>
+                <linearGradient id="areaFill" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0" stop-color="var(--yl-chart-1)" stop-opacity="0.14"></stop>
+                  <stop offset="1" stop-color="var(--yl-chart-1)" stop-opacity="0"></stop>
+                </linearGradient>
+              </defs>
+              <line x1="0" y1="26" x2="600" y2="26" stroke="var(--yl-chart-grid)" stroke-width="1"></line>
+              <line x1="0" y1="56" x2="600" y2="56" stroke="var(--yl-chart-grid)" stroke-width="1"></line>
+              <line x1="0" y1="86" x2="600" y2="86" stroke="var(--yl-chart-grid)" stroke-width="1"></line>
+              <line x1="0" y1="106" x2="600" y2="106" stroke="var(--yl-chart-baseline)" stroke-width="1"></line>
+              <path d="M6 88 L48 74 L90 80 L132 62 L174 68 L216 48 L258 56 L300 40 L342 52 L384 58 L426 44 L468 32 L510 38 L552 26 L594 34 L594 106 L6 106 Z" fill="url(#areaFill)"></path>
+              <polyline points="6,88 48,74 90,80 132,62 174,68 216,48 258,56 300,40 342,52 384,58 426,44 468,32 510,38 552,26 594,34" fill="none" stroke="var(--yl-chart-1)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></polyline>
+            </svg>
             <div style="display:flex;justify-content:space-between" class="wf-meta"><span>11-01</span><span>11-15</span><span>11-29</span></div>
           </div>
         </div>
@@ -741,50 +1043,203 @@
 
       <div>
         <div class="notes">
-          <div class="note-item"><span class="mk">1</span><span><b>指标条</b><br>4 项一行，1px 竖线分隔；数值 28/36 500 tabular-nums；不显示涨跌箭头与图标。</span></div>
-          <div class="note-item"><span class="mk">2</span><span><b>日历</b><br>26 周 × 7 天，12px 单元、3px 间距；5 档色阶；今天加 1px 描边；hover 显示明细 Tooltip。</span></div>
-          <div class="note-item"><span class="mk sand">3</span><span><b>能力画像</b><br>4 条横向进度条，替代雷达图；条高 6，轨道 Fog，填充 sea-600。</span></div>
-          <div class="note-item"><span class="mk coral">4</span><span><b>趋势图</b><br>1.5px 线 + 同色相 14%→0 面积；只保留 4 条水平网格；X 轴仅 3 个日期。</span></div>
+          <div class="note-item"><span class="mk">1</span><span><b>指标主次</b><br>四项等宽会变成仪表盘。阅读时长是产品的第一指标，放大到 40/48 独占左侧；其余三项降为 17/26，靠 1px 竖线分隔。</span></div>
+          <div class="note-item"><span class="mk">2</span><span><b>日历</b><br>26 周 × 7 天，7px 单元，5 档色阶，今天是唯一加描边的格子。<br><em>比现有原型多 4 周，横轴才够读出季节。</em></span></div>
+          <div class="note-item"><span class="mk sand">3</span><span><b>能力画像</b><br>4 条横向条替代雷达。条高 5，轨道 Fog，填充 sea-600；分数右对齐，不显示百分号。</span></div>
+          <div class="note-item"><span class="mk coral">4</span><span><b>趋势</b><br>折线 + 面积，不是柱状。柱子读「离散比较」，折线读「走势」——报告要传达的是后者。无图例、无导出、X 轴三个日期。</span></div>
         </div>
+        <div class="spec">
+          <div><b>1440</b>图表高 240</div>
+          <div><b>1024</b>图表高 220</div>
+          <div><b>768</b>画像落到日历下</div>
+          <div><b>375</b>图表高 180</div>
+        </div>
+      </div>
+    </div>
 
-        <div style="margin-top:24px">
-          <div class="mono" style="margin-bottom:8px">MOBILE · 375</div>
-          <div class="phone">
-            <div class="notch"><i></i></div>
-            <div class="wf-nav"><span class="brand"><svg viewBox="26 13 283 171" fill="none" width="30" height="18" style="overflow:visible"><g fill="currentColor"><path d="M36 144C38 127 46 111 62 105C72 101 82 100 96 100C112 100 126 104 140 111C156 120 168 128 178 134C185 127 196 120 208 116C222 112 238 110 252 110C266 110 280 114 290 124C295 130 298 136 299 141C296 139 284 136 272 135C258 134 244 137 232 141C222 145 214 151 206 151C196 151 186 147 176 143C162 138 150 134 136 131C122 129 108 129 96 129C82 129 68 132 56 136C48 139 40 142 36 144Z"/><path d="M48 156C56 150 72 144 88 141C100 139 112 138 124 139C140 141 156 148 172 154C184 159 196 164 208 166C224 167 240 166 252 163C260 161 266 159 268 158C262 160 252 164 242 167C228 171 214 174 202 173C190 172 180 168 168 164C156 160 144 155 132 153C120 151 108 150 98 150C84 150 68 152 58 154C52 155 49 156 48 156Z"/></g><g fill="var(--yl-mark-accent, #C59A68)"><path d="M80.7 80.3L83.2 80.5L85.8 80.9L88.4 81.3L91.1 81.7L93.8 82.3L96.5 82.9L99.3 83.6L102.1 84.3L105.0 85.2L108.0 86.1L110.9 87.0L114.0 88.1L117.0 89.2L120.1 90.4L123.3 91.7L126.5 93.0L129.7 94.4L133.0 95.9L136.3 97.4L139.7 99.0L143.1 100.7L146.6 102.5L150.1 104.3L153.6 106.2L157.2 108.2L160.8 110.3L161.2 109.7L157.6 107.6L154.1 105.4L150.6 103.4L147.2 101.4L143.8 99.5L140.4 97.7L137.1 95.9L133.8 94.2L130.6 92.6L127.4 91.0L124.2 89.6L121.1 88.1L118.0 86.8L114.9 85.5L111.9 84.3L109.0 83.2L106.0 82.1L103.1 81.1L100.3 80.2L97.4 79.3L94.7 78.6L91.9 77.9L89.2 77.2L86.5 76.6L83.9 76.1L81.3 75.7Z"/><path d="M179.2 116.2L181.9 113.9L184.6 111.6L187.3 109.4L190.1 107.2L192.9 105.2L195.7 103.2L198.5 101.3L201.4 99.5L204.3 97.8L207.3 96.1L210.2 94.5L213.2 93.0L216.3 91.6L219.3 90.2L222.4 89.0L225.5 87.8L228.7 86.7L231.8 85.6L235.0 84.7L238.3 83.8L241.5 83.0L244.8 82.2L248.1 81.6L251.5 81.0L254.9 80.5L258.3 80.1L257.7 75.9L254.2 76.5L250.8 77.1L247.4 77.9L244.0 78.7L240.7 79.6L237.4 80.5L234.1 81.6L230.9 82.7L227.7 83.9L224.5 85.2L221.4 86.5L218.3 87.9L215.2 89.4L212.2 91.0L209.2 92.6L206.3 94.4L203.4 96.2L200.5 98.1L197.7 100.0L194.9 102.0L192.1 104.1L189.4 106.3L186.7 108.6L184.0 110.9L181.4 113.3L178.8 115.8Z"/><path d="M199.1 109.2L201.8 108.5L204.6 107.8L207.4 107.1L210.1 106.5L212.9 105.9L215.7 105.2L218.4 104.7L221.2 104.1L223.9 103.6L226.7 103.1L229.4 102.6L232.1 102.1L234.9 101.7L237.6 101.2L240.3 100.9L243.0 100.5L245.8 100.1L248.5 99.8L251.2 99.5L253.9 99.2L256.6 99.0L259.3 98.8L262.0 98.6L264.7 98.4L267.4 98.2L270.1 98.1L269.9 95.9L267.2 96.1L264.5 96.3L261.8 96.6L259.1 96.8L256.4 97.1L253.7 97.5L251.0 97.8L248.3 98.2L245.5 98.5L242.8 99.0L240.1 99.4L237.4 99.9L234.6 100.3L231.9 100.8L229.2 101.4L226.4 101.9L223.7 102.5L221.0 103.1L218.2 103.7L215.5 104.4L212.7 105.0L210.0 105.7L207.2 106.5L204.5 107.2L201.7 108.0L198.9 108.8Z"/><path d="M169.0 22.5Q173.9 41.7 193.5 46.5Q173.9 51.3 169.0 70.5Q164.1 51.3 144.5 46.5Q164.1 41.7 169.0 22.5Z"/></g></svg>阅澜</span><span class="it" style="margin-left:auto">☰</span></div>
-            <div class="wf-main">
-              <div class="wf-h1">学习报告</div>
-              <div class="wf-sub">近 30 天</div>
-              <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px">
-                <div><div class="wf-meta">阅读时长</div><div style="font-size:15px;font-weight:500">6h 24m</div></div>
-                <div><div class="wf-meta">文章</div><div style="font-size:15px;font-weight:500">18 篇</div></div>
-                <div><div class="wf-meta">新增词汇</div><div style="font-size:15px;font-weight:500">126</div></div>
-                <div><div class="wf-meta">完成率</div><div style="font-size:15px;font-weight:500">92%</div></div>
-              </div>
-              <div class="wf-hr" style="margin:12px 0"></div>
-              <div class="wf-meta">打卡日历（横向滚动）</div>
-              <div class="heat" style="grid-template-columns:repeat(13,8px);margin-top:6px">
-                <i style="background:var(--yl-heatmap-2)"></i><i style="background:var(--yl-heatmap-0)"></i><i style="background:var(--yl-heatmap-1)"></i><i style="background:var(--yl-heatmap-3)"></i><i style="background:var(--yl-heatmap-0)"></i><i style="background:var(--yl-heatmap-2)"></i><i style="background:var(--yl-heatmap-1)"></i><i style="background:var(--yl-heatmap-2)"></i><i style="background:var(--yl-heatmap-1)"></i><i style="background:var(--yl-heatmap-3)"></i><i style="background:var(--yl-heatmap-0)"></i><i style="background:var(--yl-heatmap-2)"></i><i style="background:var(--yl-heatmap-1)"></i>
-                <i style="background:var(--yl-heatmap-0)"></i><i style="background:var(--yl-heatmap-4)"></i><i style="background:var(--yl-heatmap-1)"></i><i style="background:var(--yl-heatmap-0)"></i><i style="background:var(--yl-heatmap-2)"></i><i style="background:var(--yl-heatmap-0)"></i><i style="background:var(--yl-heatmap-1)"></i><i style="background:var(--yl-heatmap-2)"></i><i style="background:var(--yl-heatmap-3)"></i><i style="background:var(--yl-heatmap-1)"></i><i style="background:var(--yl-heatmap-2)"></i><i style="background:var(--yl-heatmap-0)"></i><i style="background:var(--yl-heatmap-1)"></i>
-                <i style="background:var(--yl-heatmap-1)"></i><i style="background:var(--yl-heatmap-3)"></i><i style="background:var(--yl-heatmap-2)"></i><i style="background:var(--yl-heatmap-0)"></i><i style="background:var(--yl-heatmap-1)"></i><i style="background:var(--yl-heatmap-2)"></i><i style="background:var(--yl-heatmap-0)"></i><i style="background:var(--yl-heatmap-3)"></i><i style="background:var(--yl-heatmap-2)"></i><i style="background:var(--yl-heatmap-4)"></i><i style="background:var(--yl-heatmap-1)"></i><i style="background:var(--yl-heatmap-2)"></i><i style="background:var(--yl-heatmap-1)"></i>
-              </div>
-              <div class="wf-hr" style="margin:12px 0"></div>
-              <div class="wf-meta">学习趋势</div>
-              <div class="axis" style="height:60px;margin-top:6px">
-                <i style="height:30%"></i><i style="height:48%"></i><i style="height:40%"></i><i style="height:62%"></i><i style="height:52%"></i><i style="height:74%"></i><i style="height:58%"></i><i style="height:82%"></i><i style="height:64%"></i><i style="height:50%"></i><i style="height:70%"></i><i style="height:88%"></i><i style="height:72%"></i><i style="height:60%"></i>
-              </div>
+    <div class="states" style="grid-template-columns:minmax(0,1fr) 268px">
+      <div>
+        <div class="mini-cap">空状态 · 首次进入，还没有数据</div>
+        <div class="wire">
+          <div class="wire-bar"><span class="v">EMPTY</span><span class="f">保留骨架，不给假图表</span></div>
+          <div class="wf" style="padding:40px 24px;text-align:center">
+            <svg viewBox="0 0 120 80" width="120" height="80" aria-hidden="true" style="margin:0 auto;display:block">
+              <path d="M14 62 L44 40 L68 50 L106 18" fill="none" stroke="var(--yl-sea-300)" stroke-width="1" stroke-linecap="round"></path>
+              <line x1="10" y1="66" x2="110" y2="66" stroke="var(--yl-chart-grid)" stroke-width="1"></line>
+              <circle cx="44" cy="40" r="2.5" fill="var(--yl-sea-300)"></circle>
+              <circle cx="68" cy="50" r="2.5" fill="var(--yl-sea-300)"></circle>
+            </svg>
+            <div style="font-family:var(--yl-font-serif);font-size:16px;margin-top:14px">还没有可统计的阅读</div>
+            <div class="wf-meta" style="margin-top:6px;max-width:280px;margin-left:auto;margin-right:auto">读完第一篇文章后，这里会出现时长、打卡与词汇曲线。</div>
+            <div class="wf-row" style="justify-content:center;margin-top:16px"><span class="wf-btn">去发现文章</span></div>
+          </div>
+        </div>
+      </div>
+      <div>
+        <div class="mini-cap">375</div>
+        <div class="phone">
+          <div class="notch"><i></i></div>
+          <div class="wf-nav"><span class="wf-brand"><img src="logo.svg" alt="">阅澜</span><span class="sp"><span class="it">☰</span></span></div>
+          <div class="wf-main">
+            <div class="wf-h1">学习报告</div>
+            <div class="wf-meta" style="margin-top:3px">近 30 天</div>
+            <div style="margin-top:10px"><div class="wf-meta">阅读时长</div><div class="hero-num" style="font-size:19px">6h 24m</div></div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px">
+              <div><div class="wf-meta">文章</div><div class="num" style="font-size:11px">18 篇</div></div>
+              <div><div class="wf-meta">新增词汇</div><div class="num" style="font-size:11px">126</div></div>
+              <div><div class="wf-meta">完成率</div><div class="num" style="font-size:11px">92%</div></div>
+              <div><div class="wf-meta">连续打卡</div><div class="num" style="font-size:11px">14 天</div></div>
             </div>
+            <div class="wf-hr" style="margin:11px 0"></div>
+            <div class="wf-meta">打卡日历 · 横向滚动</div>
+            <div class="cal" data-heat="14" style="margin-top:6px"></div>
+            <div class="wf-hr" style="margin:11px 0"></div>
+            <div class="wf-meta">学习趋势</div>
+            <svg viewBox="0 0 260 70" width="100%" height="70" style="margin-top:6px;display:block" aria-hidden="true">
+              <line x1="0" y1="20" x2="260" y2="20" stroke="var(--yl-chart-grid)" stroke-width="1"></line>
+              <line x1="0" y1="45" x2="260" y2="45" stroke="var(--yl-chart-grid)" stroke-width="1"></line>
+              <line x1="0" y1="66" x2="260" y2="66" stroke="var(--yl-chart-baseline)" stroke-width="1"></line>
+              <polyline points="4,52 40,42 76,48 112,32 148,38 184,24 220,30 256,18" fill="none" stroke="var(--yl-chart-1)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></polyline>
+            </svg>
           </div>
         </div>
       </div>
     </div>
   </section>
 
+  <!-- ============ 06 断点矩阵 ============ -->
+  <section class="page" id="matrix">
+    <div class="page-head">
+      <div>
+        <span class="idx">06 / MATRIX</span>
+        <h2>断点矩阵</h2>
+        <p class="goal">每个断点只回答一件事：哪条轨道消失。消失后不得靠缩小字号补偿。</p>
+      </div>
+      <div class="chips"><span class="chip">xs 375</span><span class="chip">md 768</span><span class="chip">lg 1024</span><span class="chip">xl 1280</span><span class="chip">2xl 1536</span></div>
+    </div>
+
+    <div class="scroll-x">
+      <table class="matrix">
+        <thead>
+          <tr>
+            <th style="width:130px">元素</th>
+            <th>0–767</th>
+            <th>768–1023</th>
+            <th>1024–1279</th>
+            <th>1280–1439</th>
+            <th>≥1440</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>主导航</td>
+            <td>汉堡 + 全屏抽屉</td>
+            <td>横向完整</td>
+            <td>横向完整</td>
+            <td>横向完整</td>
+            <td>横向完整</td>
+          </tr>
+          <tr>
+            <td>内容容器</td>
+            <td>视口 − 40</td>
+            <td>视口 − 64</td>
+            <td>视口 − 80</td>
+            <td>1120</td>
+            <td>1120</td>
+          </tr>
+          <tr>
+            <td>发现 Hero</td>
+            <td>单列，图上文下不破型</td>
+            <td>上下堆叠</td>
+            <td>7/5 左右</td>
+            <td>7/5 左右</td>
+            <td>7/5 左右</td>
+          </tr>
+          <tr>
+            <td>阅读正文</td>
+            <td>视口 − 40</td>
+            <td>视口 − 64</td>
+            <td>700 居中</td>
+            <td>700，三轨组居中</td>
+            <td>700，三轨组居中</td>
+          </tr>
+          <tr>
+            <td>L3 批注</td>
+            <td>底部抽屉 88vh</td>
+            <td>右抽屉 440</td>
+            <td>右抽屉 440</td>
+            <td>右抽屉 440</td>
+            <td>常驻轨道 420</td>
+          </tr>
+          <tr>
+            <td>生词详情</td>
+            <td>全屏 Sheet</td>
+            <td>右抽屉 480</td>
+            <td>右抽屉 480</td>
+            <td>右抽屉 480</td>
+            <td>常驻详情 420</td>
+          </tr>
+          <tr>
+            <td>生词列表列</td>
+            <td>1 列</td>
+            <td>2 列</td>
+            <td>4 列</td>
+            <td>4 列</td>
+            <td>3 列（语境移入详情）</td>
+          </tr>
+          <tr>
+            <td>复习卡片</td>
+            <td>视口 − 32</td>
+            <td>480×340</td>
+            <td>560×380</td>
+            <td>560×380</td>
+            <td>560×380</td>
+          </tr>
+          <tr>
+            <td>复习评价</td>
+            <td>2×2</td>
+            <td>1×4</td>
+            <td>1×4</td>
+            <td>1×4</td>
+            <td>1×4</td>
+          </tr>
+          <tr>
+            <td>报告图表高</td>
+            <td>180</td>
+            <td>220</td>
+            <td>220</td>
+            <td>240</td>
+            <td>240</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p class="mono" style="margin-top:14px;color:var(--yl-text-tertiary)">注：「常驻」只出现在 ≥1440，因为 1120 容器外还剩 320 的可用边距，容得下 420 的副轨——1280 时只剩 80，塞不进去。</p>
+  </section>
+
   <footer class="foot">
-    <span>Yuelane · 低保真布局原型 · 与设计语言 v1.0 同步</span>
+    <span>Yuelane · 低保真布局原型</span>
     <span><a href="index.html">Design System</a> · <a href="../docs/design-language.md">设计语言文档</a></span>
   </footer>
 
 </div>
+<script>
+  (function () {
+    function cells(weeks) {
+      var out = '', seed = 20261124, i, v;
+      for (i = 0; i < weeks * 7; i++) {
+        seed = (seed * 1103515245 + 12345) % 2147483648;
+        v = (seed >> 16) % 100;
+        out += '<i class="' + (v < 20 ? '' : v < 45 ? 'l1' : v < 68 ? 'l2' : v < 85 ? 'l3' : 'l4') + '"></i>';
+      }
+      return out;
+    }
+    var nodes = document.querySelectorAll('[data-heat]');
+    for (var i = 0; i < nodes.length; i++) {
+      nodes[i].innerHTML = cells(parseInt(nodes[i].getAttribute('data-heat'), 10));
+    }
+  })();
+</script>
 </body>
 </html>

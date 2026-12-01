@@ -37,13 +37,22 @@ Before work, read `docs/PRODUCT_BRIEF.md`, `docs/FEATURES.md`, `docs/ARCHITECTUR
 - Explain why a new production dependency is needed.
 - Do not claim planned features are already implemented.
 
+## Repository content and conversation
+- Repository files carry only what belongs to the artifact itself: source code, configuration, specifications, documentation written for users and contributors, and decision records.
+- Everything addressed to the person you are working with — progress reports, reasoning, caveats, open questions, offers, and summaries of what changed — belongs in the conversation and nowhere else.
+- Do not leave conversational residue in the repository: no notes addressed to the user, no first- or second-person commentary about the task, no delivery notes tied to a single session, no running log of actions taken.
+- Code comments and commit messages describe the code and the change for future readers; they are not a channel for talking to the requester.
+- Documentation may record design rationale, but in a neutral voice addressed to the project's readers — never to a named individual or to a single conversation.
+- Scratch notes needed while working stay outside tracked files and are removed before delivery.
+- A practical test: would this sentence still make sense to a contributor who joins a year from now and never saw this conversation? If not, it belongs in the conversation.
+
 ## Local agent memory
 - Do not create, update, or store an agent's personal memory, conversation history, or persistent local state anywhere inside this repository. Keep such files in the agent's own storage outside the repository.
 - Repository instructions and project documentation explicitly intended to be shared are not agent memory. Do not delete or move existing files without the owner's instruction.
 
 ## README documentation standards
 - `README.md` must follow the documentation conventions of a professional open-source GitHub project. Write for users and contributors, and accurately describe the project, its current status, installation and operation, configuration, testing, and applicable contribution and license information.
-- Base the content on the project's actual state; do not invent undecided details. Do not include instructions addressed to a specific conversation participant, prompts, conversational progress reports, or temporary delivery notes.
+- Base the content on the project's actual state; do not invent undecided details. Apply the rules under *Repository content and conversation*.
 
 ## Project design standards
 - Before undertaking design work, consult and strictly follow the current design specifications in `design-system/` that are relevant to the task. This requirement also applies to specifications subsequently added or updated in that directory.
