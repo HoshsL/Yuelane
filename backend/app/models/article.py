@@ -1,6 +1,7 @@
 """Public article content and single-user local reading state."""
 
 from datetime import datetime
+from typing import ClassVar
 from uuid import UUID, uuid4
 
 from sqlalchemy import DateTime, Float, ForeignKey, String, Text, UniqueConstraint, Uuid
@@ -31,13 +32,16 @@ class Article(Base):
     paragraphs: Mapped[list["Paragraph"]] = relationship(
         order_by="Paragraph.position", cascade="all, delete-orphan"
     )
-    reading: Mapped["LocalReadingState"] = relationship(
-        lazy="joined", cascade="all, delete-orphan"
-    )
+    # Reading state belongs to a profile, so it cannot hang off the article as a
+    # relationship. The repository loads it for the acting profile and attaches
+    # it before serialisation.
+    reading: ClassVar["LocalReadingState | None"] = None
 
     @property
     def has_history(self) -> bool:
-        return self.reading.last_read_at is not None or self.reading.fraction > 0
+        return self.reading is not None and (
+            self.reading.last_read_at is not None or self.reading.fraction > 0
+        )
 
 
 class ArticleGroup(Base):
@@ -58,6 +62,9 @@ class Paragraph(Base):
 class LocalReadingState(Base):
     __tablename__ = "local_reading_state"
 
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
+    )
     article_id: Mapped[int] = mapped_column(ForeignKey("articles.id", ondelete="CASCADE"), primary_key=True)
     paragraph_index: Mapped[int] = mapped_column(default=0)
     paragraph_offset: Mapped[float] = mapped_column(Float, default=0.0)

@@ -6,7 +6,7 @@ from fastapi import APIRouter, Depends, status
 from sqlalchemy.orm import Session
 
 from app.api.errors import raise_api_error
-from app.core.identity import LOCAL_USER_ID
+from app.core.identity import current_user_id
 from app.db.session import get_db
 from app.models.tidemap import PARAGRAPH_EVENT_TYPES
 from app.schemas.tidemap import (
@@ -32,6 +32,7 @@ def create_paragraph_event(
     article_id: UUID,
     payload: ParagraphEventCreate,
     session: Session = Depends(get_db),
+    user_id: int = Depends(current_user_id),
 ) -> ParagraphEventOut:
     """Record one paragraph-level reading signal."""
     if payload.event_type not in PARAGRAPH_EVENT_TYPES:
@@ -41,7 +42,7 @@ def create_paragraph_event(
 
     event = tidemap_service.record_event(
         session,
-        user_id=LOCAL_USER_ID,
+        user_id=user_id,
         article_id=article_id,
         paragraph_index=payload.paragraph_index,
         event_type=payload.event_type,
@@ -59,9 +60,12 @@ def create_paragraph_event(
 
 
 @router.get("/articles/{article_id}/tide-map", response_model=TideMapOut)
-def tide_map(article_id: UUID, session: Session = Depends(get_db)) -> TideMapOut:
+def tide_map(
+    article_id: UUID, session: Session = Depends(get_db),
+    user_id: int = Depends(current_user_id),
+) -> TideMapOut:
     """Return the paragraph difficulty distribution of an article."""
-    signals = tidemap_service.aggregate(session, article_id=article_id, user_id=LOCAL_USER_ID)
+    signals = tidemap_service.aggregate(session, article_id=article_id, user_id=user_id)
     return TideMapOut(
         article_id=article_id,
         paragraphs=[

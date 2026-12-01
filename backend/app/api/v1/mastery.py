@@ -5,7 +5,7 @@ from sqlalchemy.orm import Session
 
 from app.algorithms import tidefade
 from app.api.errors import raise_api_error
-from app.core.identity import LOCAL_USER_ID
+from app.core.identity import current_user_id
 from app.db.session import get_db
 from app.models.lexicon import WordSense
 from app.schemas.mastery import MasteryEventCreate, MasteryEventOut, MasteryOut
@@ -16,12 +16,15 @@ router = APIRouter(tags=["mastery"])
 
 
 @router.post("/mastery/events", response_model=MasteryEventOut)
-def create_event(payload: MasteryEventCreate, session: Session = Depends(get_db)) -> MasteryEventOut:
+def create_event(
+    payload: MasteryEventCreate, session: Session = Depends(get_db),
+    user_id: int = Depends(current_user_id),
+) -> MasteryEventOut:
     """Apply one learning event and return the resulting assistance level."""
     try:
         mastery, decision = mastery_service.apply_event(
             session,
-            user_id=LOCAL_USER_ID,
+            user_id=user_id,
             word_sense_id=payload.word_sense_id,
             event_type=payload.event_type,
             value=payload.value,
@@ -48,13 +51,16 @@ def create_event(payload: MasteryEventCreate, session: Session = Depends(get_db)
 
 
 @router.get("/mastery/{word_sense_id}", response_model=MasteryOut)
-def get_mastery(word_sense_id: int, session: Session = Depends(get_db)) -> MasteryOut:
+def get_mastery(
+    word_sense_id: int, session: Session = Depends(get_db),
+    user_id: int = Depends(current_user_id),
+) -> MasteryOut:
     """Return the current state of one word sense for the local user."""
     if session.get(WordSense, word_sense_id) is None:
         raise_api_error(404, "word_sense_not_found", "词义不存在")
 
     row = mastery_service.get_or_create_mastery(
-        session, user_id=LOCAL_USER_ID, word_sense_id=word_sense_id
+        session, user_id=user_id, word_sense_id=word_sense_id
     )
     session.commit()
     state = tidefade.state_label(mastery_service.current_state(row))

@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
 
 from app.api.errors import raise_api_error
-from app.core.identity import LOCAL_USER_ID
+from app.core.identity import current_user_id
 from app.core.time import utcnow
 from app.db.session import get_db
 from app.models.lexicon import WordSense
@@ -31,6 +31,7 @@ def list_notebook(
     sort: str = Query("recent"),
     limit: int = Query(20, ge=1, le=60),
     offset: int = Query(0, ge=0, le=200_000),
+    user_id: int = Depends(current_user_id),
 ) -> VocabularyPage:
     """Return one page of kept words, filtered by assistance level."""
     if scope not in vocabulary_service.SCOPES:
@@ -41,7 +42,7 @@ def list_notebook(
     moment = utcnow()
     rows, total = vocabulary_service.entries(
         session,
-        user_id=LOCAL_USER_ID,
+        user_id=user_id,
         scope=scope,
         query=q,
         sort=sort,
@@ -52,18 +53,21 @@ def list_notebook(
     return VocabularyPage(
         items=[VocabularyWordOut.from_row(row, now=moment) for row in rows],
         total=total,
-        counts=VocabularyCounts(**vocabulary_service.counts(session, user_id=LOCAL_USER_ID, now=moment)),
-        sources=vocabulary_service.sources(session, user_id=LOCAL_USER_ID),
+        counts=VocabularyCounts(**vocabulary_service.counts(session, user_id=user_id, now=moment)),
+        sources=vocabulary_service.sources(session, user_id=user_id),
     )
 
 
 @router.post("", response_model=VocabularyWordOut)
-def keep_word(payload: VocabularyCreate, session: Session = Depends(get_db)) -> VocabularyWordOut:
+def keep_word(
+    payload: VocabularyCreate, session: Session = Depends(get_db),
+    user_id: int = Depends(current_user_id),
+) -> VocabularyWordOut:
     """Keep a sense in the notebook. Repeating the call is harmless."""
     sense = _resolve_sense(session, payload)
     card, _created = vocabulary_service.add(
         session,
-        user_id=LOCAL_USER_ID,
+        user_id=user_id,
         sense=sense,
         article_id=payload.article_id,
         article_ref=payload.article_ref,
@@ -71,7 +75,7 @@ def keep_word(payload: VocabularyCreate, session: Session = Depends(get_db)) -> 
         context=payload.context,
     )
     mastery = mastery_service.get_or_create_mastery(
-        session, user_id=LOCAL_USER_ID, word_sense_id=sense.id
+        session, user_id=user_id, word_sense_id=sense.id
     )
     session.commit()
     row = vocabulary_service.NotebookRow(
@@ -81,10 +85,13 @@ def keep_word(payload: VocabularyCreate, session: Session = Depends(get_db)) -> 
 
 
 @router.delete("/{word_sense_id}", response_model=VocabularyRemoved)
-def drop_word(word_sense_id: int, session: Session = Depends(get_db)) -> VocabularyRemoved:
+def drop_word(
+    word_sense_id: int, session: Session = Depends(get_db),
+    user_id: int = Depends(current_user_id),
+) -> VocabularyRemoved:
     """Drop a card. The sense's mastery history is left untouched."""
     removed = vocabulary_service.remove(
-        session, user_id=LOCAL_USER_ID, word_sense_id=word_sense_id
+        session, user_id=user_id, word_sense_id=word_sense_id
     )
     return VocabularyRemoved(removed=removed)
 

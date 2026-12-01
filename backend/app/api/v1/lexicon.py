@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 
 from app.api.errors import raise_api_error
 from app.algorithms import tidefade
-from app.core.identity import LOCAL_USER_ID
+from app.core.identity import current_user_id
 from app.db.session import get_db
 from app.models.lexicon import WordSense
 from app.models.review import ReviewCard
@@ -33,7 +33,10 @@ router = APIRouter(tags=["lexicon"])
 
 
 @router.post("/lexicon/resolve", response_model=ResolveResponse)
-def resolve_surface(payload: ResolveRequest, session: Session = Depends(get_db)) -> ResolveResponse:
+def resolve_surface(
+    payload: ResolveRequest, session: Session = Depends(get_db),
+    user_id: int = Depends(current_user_id),
+) -> ResolveResponse:
     """Resolve which sense of a surface form the sentence uses.
 
     An ambiguous result is reported as such: no sense key is returned and
@@ -55,7 +58,7 @@ def resolve_surface(payload: ResolveRequest, session: Session = Depends(get_db))
             kept = (
                 session.scalars(
                     select(ReviewCard.id).where(
-                        ReviewCard.user_id == LOCAL_USER_ID,
+                        ReviewCard.user_id == user_id,
                         ReviewCard.word_sense_id == stored.id,
                     )
                 ).first()
@@ -168,9 +171,12 @@ def annotate_sentences(
 
 
 @router.get("/articles/{article_id}/sense-marks", response_model=SenseMarksOut)
-def sense_marks(article_id: UUID, session: Session = Depends(get_db)) -> SenseMarksOut:
+def sense_marks(
+    article_id: UUID, session: Session = Depends(get_db),
+    user_id: int = Depends(current_user_id),
+) -> SenseMarksOut:
     """Return how each known occurrence of an article should be rendered."""
-    rows = lexicon_service.sense_marks(session, article_id=article_id, user_id=LOCAL_USER_ID)
+    rows = lexicon_service.sense_marks(session, article_id=article_id, user_id=user_id)
     marks: list[MarkOut] = []
     for occurrence, mastery, sense in rows:
         level = mastery.level if mastery is not None else tidefade.LEVEL_FULL_GLOSS

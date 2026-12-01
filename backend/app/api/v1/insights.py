@@ -5,7 +5,7 @@ from datetime import date
 from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.orm import Session
 
-from app.core.identity import LOCAL_USER_ID
+from app.core.identity import current_user_id
 from app.db.session import get_db
 from app.schemas.insights import DayStatOut, ReadingTimeIn, RecentArticleOut, ReportOut, SkillOut
 from app.services import insights as insights_service
@@ -14,11 +14,14 @@ router = APIRouter(prefix="/insights", tags=["insights"])
 
 
 @router.post("/reading-time", status_code=status.HTTP_204_NO_CONTENT)
-def record_reading_time(payload: ReadingTimeIn, session: Session = Depends(get_db)) -> None:
+def record_reading_time(
+    payload: ReadingTimeIn, session: Session = Depends(get_db),
+    user_id: int = Depends(current_user_id),
+) -> None:
     """Accumulate foreground reading time into the learner's local day."""
     insights_service.record_reading(
         session,
-        user_id=LOCAL_USER_ID,
+        user_id=user_id,
         article_ref=payload.article_ref,
         article_id=payload.article_id,
         day=payload.day,
@@ -31,6 +34,7 @@ def report(
     session: Session = Depends(get_db),
     today: date | None = Query(default=None),
     offset_minutes: int | None = Query(default=None, ge=-840, le=840),
+    user_id: int = Depends(current_user_id),
 ) -> ReportOut:
     """Return the study window, recent articles and derived ability axes.
 
@@ -38,7 +42,7 @@ def report(
     counted in the learner's local days, not the server's.
     """
     built = insights_service.build_report(
-        session, user_id=LOCAL_USER_ID, today=today, offset_minutes=offset_minutes
+        session, user_id=user_id, today=today, offset_minutes=offset_minutes
     )
     return ReportOut(
         days=[

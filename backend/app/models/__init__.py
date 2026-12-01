@@ -8,6 +8,7 @@ from app.models.lexicon import Lexeme, WordOccurrence, WordSense
 from app.models.reading import ReadingSession
 from app.models.review import ReviewCard, ReviewLog
 from app.models.tidemap import ParagraphEvent
+from app.models.user import User
 
 __all__ = [
     "AnalysisCache",
@@ -25,6 +26,7 @@ __all__ = [
     "ReviewCard",
     "ReviewLog",
     "SenseEventLog",
+    "User",
     "UserSenseMastery",
     "WordOccurrence",
     "WordSense",

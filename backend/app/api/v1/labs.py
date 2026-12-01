@@ -11,6 +11,7 @@ from app.algorithms.mirror import generate_mirror
 from app.algorithms.perspective import compare_perspective
 from app.algorithms.syntax import analyze_syntax
 from app.db.session import get_db
+from app.core.identity import current_user_id
 from app.models.analysis import IndependenceAssessment
 from app.providers.ai import AIProviderError, get_ai_provider
 from app.schemas.labs import (
@@ -34,7 +35,6 @@ from app.services.analysis_store import (
 )
 
 router = APIRouter(prefix="/labs", tags=["learning labs"])
-LOCAL_LEARNER_KEY = "local"
 
 MIRROR_INSTRUCTIONS = """
 Rewrite an English article for a learner at the requested CEFR level.
@@ -133,11 +133,12 @@ def perspective_compare(
 
 @router.post("/independence/assess", response_model=IndependenceResult)
 def independence_assess(
-    request: IndependenceRequest, db: Session = Depends(get_db)
+    request: IndependenceRequest, db: Session = Depends(get_db),
+    user_id: int = Depends(current_user_id),
 ) -> dict:
     metrics = request.metrics.model_dump()
     result = assess_independence(metrics)
-    record = store_independence(db, LOCAL_LEARNER_KEY, metrics, result, request.note)
+    record = store_independence(db, str(user_id), metrics, result, request.note)
     return independence_result(record)
 
 
@@ -145,10 +146,11 @@ def independence_assess(
 def independence_history(
     limit: int = Query(default=12, ge=1, le=52),
     db: Session = Depends(get_db),
+    user_id: int = Depends(current_user_id),
 ) -> dict:
     statement = (
         select(IndependenceAssessment)
-        .where(IndependenceAssessment.learner_key == LOCAL_LEARNER_KEY)
+        .where(IndependenceAssessment.learner_key == str(user_id))
         .order_by(desc(IndependenceAssessment.captured_at))
         .limit(limit)
     )
