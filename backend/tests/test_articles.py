@@ -10,6 +10,7 @@ from app.core.config import get_settings
 from app.db.session import get_engine, get_session_factory
 from app.main import app
 from app.repositories import articles as article_queries
+from app.services import article_feeds
 
 BASE = "/api/v1/articles"
 
@@ -88,3 +89,78 @@ def test_invalid_import_and_bounds(client):
     right = client.get(BASE, params={"limit": 1, "offset": 1}).json()
     assert left["has_more"] is True
     assert left["items"][0]["id"] != right["items"][0]["id"]
+
+
+def test_discovery_groups_persist_and_bookmarks_span_the_library(client):
+    article = client.post(BASE, json={"title": "A personal note", "text": "First paragraph.\n\nSecond paragraph."}).json()
+    path = f'{BASE}/{article["id"]}'
+    assert article["origin"] == "imported"
+    assert client.get(f"{BASE}/discovery").json()["continuation"] is None
+    assert client.get(BASE, params={"origin": "online"}).json()["items"] == []
+    group = client.post(f"{BASE}/groups", json={"name": " Weekend "}).json()
+    assert group["name"] == "Weekend"
+    assert client.post(f"{BASE}/groups", json={"name": "Weekend"}).status_code == 409
+    assert client.put(path + "/group", json={"group_id": 999}).status_code == 404
+    assert client.put(path + "/group", json={"group_id": group["id"]}).json()["group_id"] == group["id"]
+    assert client.get(BASE, params={"group_id": 0}).json()["items"] == []
+    assert client.get(BASE, params={"group_id": group["id"]}).json()["items"][0]["id"] == article["id"]
+    assert client.put(path + "/group", json={"group_id": None}).json()["group_id"] is None
+    assert client.put(path + "/bookmark", json={"bookmarked": True}).status_code == 200
+    assert client.get(BASE, params={"bookmarked": True}).json()["items"][0]["id"] == article["id"]
+    position = {"paragraph_index": 0, "paragraph_offset": 0, "fraction": 0}
+    assert client.put(path + "/progress", json=position).status_code == 200
+    assert client.get(f"{BASE}/discovery").json()["continuation"] is None
+    assert client.get(path).json()["has_history"]
+    assert client.put(path + "/progress", json={**position, "fraction": 0.5}).status_code == 200
+    assert client.get(f"{BASE}/discovery").json()["continuation"]["has_history"]
+    assert client.put(path + "/progress", json={**position, "fraction": 1}).status_code == 200
+    assert client.get(f"{BASE}/discovery").json()["continuation"] is None
+
+
+def test_full_text_feed_refresh_and_combined_filters(client, monkeypatch):
+    monkeypatch.setenv("YUELANE_ARTICLE_FEEDS", """[
+      {"url":"https://source.example/rss","source":"Source","topic":"science","difficulty":"intermediate"},
+      {"url":"https://unavailable.example/rss","source":"Unavailable"}
+    ]""")
+    get_settings.cache_clear()
+
+    def fetch(url):
+        if "unavailable" in url:
+            raise TimeoutError
+        return """<rss xmlns:content="http://purl.org/rss/1.0/modules/content/"><channel>
+          <item><title>A field report</title><link>https://source.example/report</link>
+          <content:encoded><![CDATA[<p>Clean text.</p><script>Hidden</script><p>Second paragraph.</p>]]></content:encoded></item>
+          <item><title>Excerpt only</title><link>https://source.example/excerpt</link><description>Preview.</description></item>
+        </channel></rss>"""
+
+    monkeypatch.setattr(article_feeds, "_fetch_feed", fetch)
+    assert client.get(f"{BASE}/discovery").json()["feeds_configured"]
+    assert client.post(f"{BASE}/online/refresh").json() == {"added": 1, "failed": 1}
+    assert client.post(f"{BASE}/online/refresh").json() == {"added": 0, "failed": 1}
+    filters = {"origin": "online", "difficulty": "intermediate", "duration": "short", "topic": "science"}
+    records = client.get(BASE, params=filters).json()["items"]
+    assert len(records) == 1
+    article = records[0]
+    assert article["original_url"] == "https://source.example/report"
+    assert client.get(BASE, params={**filters, "duration": "long"}).json()["items"] == []
+    assert client.get(BASE, params={"origin": "imported"}).json()["items"] == []
+    path = f'{BASE}/{article["id"]}'
+    assert [item["text"] for item in client.get(path).json()["paragraphs"]] == ["Clean text.", "Second paragraph."]
+    assert client.get(f"{BASE}/discovery").json()["recommended"]["id"] == article["id"]
+    assert client.put(path + "/group", json={"group_id": None}).status_code == 422
+
+
+def test_discovery_migration_keeps_existing_imports_and_progress(client):
+    created = client.post(BASE, json={"title": "Existing article", "text": "Existing text."}).json()
+    path = f'{BASE}/{created["id"]}'
+    position = {"paragraph_index": 0, "paragraph_offset": 0.4, "fraction": 0.5}
+    assert client.put(path + "/progress", json=position).status_code == 200
+    assert client.put(path + "/bookmark", json={"bookmarked": True}).status_code == 200
+    get_engine().dispose()
+    config = Config(str(Path(__file__).resolve().parents[1] / "alembic.ini"))
+    command.downgrade(config, "v2")
+    command.upgrade(config, "head")
+    existing = client.get(path).json()
+    assert existing["origin"] == "imported" and existing["group_id"] is None
+    assert existing["paragraphs"] == created["paragraphs"]
+    assert existing["reading"] == {**position, "bookmarked": True}

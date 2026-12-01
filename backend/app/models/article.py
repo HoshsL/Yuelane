@@ -1,6 +1,8 @@
 """Public article content and single-user local reading state."""
 
-from sqlalchemy import Float, ForeignKey, String, Text
+from datetime import datetime
+
+from sqlalchemy import DateTime, Float, ForeignKey, String, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base
@@ -18,6 +20,10 @@ class Article(Base):
     cover_key: Mapped[str | None] = mapped_column(String(40))
     edition_rank: Mapped[int | None] = mapped_column(unique=True)
     reading_minutes: Mapped[int]
+    origin: Mapped[str] = mapped_column(String(16), default="imported")
+    difficulty: Mapped[str | None] = mapped_column(String(16))
+    original_url: Mapped[str | None] = mapped_column(String(2048), unique=True)
+    group_id: Mapped[int | None] = mapped_column(ForeignKey("article_groups.id"))
 
     paragraphs: Mapped[list["Paragraph"]] = relationship(
         order_by="Paragraph.position", cascade="all, delete-orphan"
@@ -25,6 +31,17 @@ class Article(Base):
     reading: Mapped["LocalReadingState"] = relationship(
         lazy="joined", cascade="all, delete-orphan"
     )
+
+    @property
+    def has_history(self) -> bool:
+        return self.reading.last_read_at is not None or self.reading.fraction > 0
+
+
+class ArticleGroup(Base):
+    __tablename__ = "article_groups"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(48), unique=True)
 
 
 class Paragraph(Base):
@@ -43,3 +60,4 @@ class LocalReadingState(Base):
     paragraph_offset: Mapped[float] = mapped_column(Float, default=0.0)
     fraction: Mapped[float] = mapped_column(Float, default=0.0)
     bookmarked: Mapped[bool] = mapped_column(default=False)
+    last_read_at: Mapped[datetime | None] = mapped_column(DateTime())
