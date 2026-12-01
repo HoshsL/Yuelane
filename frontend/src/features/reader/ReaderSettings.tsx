@@ -1,0 +1,136 @@
+import type { CSSProperties } from "react";
+import { Minus, Plus } from "lucide-react";
+import { IconButton } from "../../components/Controls";
+
+const key = "yuelane.reader.settings";
+const fonts = ["serif", "sans"] as const;
+const sizes = [17, 18, 19, 20, 22] as const;
+const lines = [1.6, 1.75, 1.9] as const;
+const measures = [640, 700, 760] as const;
+const themes = ["paper", "white"] as const;
+export const rates = [0.8, 1, 1.2] as const;
+
+export type VoiceRate = (typeof rates)[number];
+export type Preferences = {
+  font: (typeof fonts)[number];
+  fontSize?: (typeof sizes)[number];
+  lineHeight?: (typeof lines)[number];
+  measure: (typeof measures)[number];
+  theme: (typeof themes)[number];
+  ttsRate: VoiceRate;
+};
+
+function valid<T>(values: readonly T[], value: unknown) {
+  return values.find((allowed) => allowed === value);
+}
+
+export function readPreferences(): Preferences {
+  let stored: Partial<Preferences> = {};
+  try {
+    stored = JSON.parse(localStorage.getItem(key) ?? "{}") ?? {};
+  } catch {
+    // Reading remains available when browser storage is blocked.
+  }
+  return {
+    font: valid(fonts, stored.font) ?? "serif",
+    fontSize: valid(sizes, stored.fontSize),
+    lineHeight: valid(lines, stored.lineHeight),
+    measure: valid(measures, stored.measure) ?? 700,
+    theme: valid(themes, stored.theme) ?? "paper",
+    ttsRate: valid(rates, stored.ttsRate) ?? 1,
+  };
+}
+
+export function savePreferences(preferences: Preferences) {
+  try {
+    localStorage.setItem(key, JSON.stringify(preferences));
+  } catch {
+    // Changes still apply until the page is closed.
+  }
+}
+
+export function preferenceStyle(preferences: Preferences): CSSProperties {
+  return {
+    "--reader-user-font": preferences.font === "sans" ? "var(--yl-font-sans)" : "var(--yl-font-serif)",
+    "--reader-user-size": preferences.fontSize ? preferences.fontSize + "px" : undefined,
+    "--reader-user-line": preferences.lineHeight,
+    "--reader-user-width": {
+      640: "var(--yl-measure-reading-min)",
+      700: "var(--yl-measure-reading)",
+      760: "var(--yl-measure-reading-max)",
+    }[preferences.measure],
+  } as CSSProperties;
+}
+
+function Choices<T extends string | number>({ label, options, selected, onSelect }: {
+  label: string;
+  options: readonly { value: T; label: string }[];
+  selected?: T;
+  onSelect: (value: T) => void;
+}) {
+  return (
+    <fieldset className="setting-group">
+      <legend>{label}</legend>
+      <div className="setting-choices">
+        {options.map((option) => (
+          <button type="button" key={option.value} aria-pressed={option.value === selected}
+            onClick={() => onSelect(option.value)}>{option.label}</button>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
+
+export function RateSelect({ rate, setRate }: { rate: VoiceRate; setRate: (rate: VoiceRate) => void }) {
+  return (
+    <select className="input rate-input" aria-label="朗读语速" value={rate}
+      onChange={(event) => setRate(Number(event.target.value) as VoiceRate)}>
+      {rates.map((value) => <option key={value} value={value}>{value.toFixed(1)}×</option>)}
+    </select>
+  );
+}
+
+export function ReaderSettings({ settings, mobile, onChange }: {
+  settings: Preferences;
+  mobile: boolean;
+  onChange: (settings: Preferences) => void;
+}) {
+  const currentSize = settings.fontSize ?? (mobile ? 17 : 19);
+  const index = sizes.indexOf(currentSize);
+  return (
+    <div className="reading-settings">
+      <Choices label="字体" options={[{ value: "serif", label: "衬线" }, { value: "sans", label: "无衬线" }]}
+        selected={settings.font} onSelect={(font) => onChange({ ...settings, font })} />
+      <fieldset className="setting-group">
+        <legend>字号</legend>
+        <div className="size-stepper">
+          <IconButton icon={Minus} iconSize={16} label="减小字号" disabled={index === 0}
+            onClick={() => onChange({ ...settings, fontSize: sizes[index - 1] })} />
+          <output aria-live="polite">{currentSize}</output>
+          <IconButton icon={Plus} iconSize={16} label="增大字号" disabled={index === sizes.length - 1}
+            onClick={() => onChange({ ...settings, fontSize: sizes[index + 1] })} />
+        </div>
+      </fieldset>
+      <Choices label="行距" options={lines.map((value, i) => ({ value, label: ["紧凑", "标准", "舒展"][i] }))}
+        selected={settings.lineHeight ?? 1.75} onSelect={(lineHeight) => onChange({ ...settings, lineHeight })} />
+      <Choices label="版心" options={measures.map((value) => ({ value, label: String(value) }))}
+        selected={settings.measure} onSelect={(measure) => onChange({ ...settings, measure })} />
+      <fieldset className="setting-group">
+        <legend>主题</legend>
+        <div className="reading-themes">
+          {themes.map((theme) => (
+            <button type="button" key={theme} aria-pressed={settings.theme === theme}
+              onClick={() => onChange({ ...settings, theme })}>
+              <span className="theme-swatch" data-reading-theme={theme} aria-hidden="true" />
+              {theme === "paper" ? "纸" : "白"}
+            </button>
+          ))}
+        </div>
+      </fieldset>
+      <div className="setting-group">
+        <p>朗读语速</p>
+        <RateSelect rate={settings.ttsRate} setRate={(ttsRate) => onChange({ ...settings, ttsRate })} />
+      </div>
+    </div>
+  );
+}
