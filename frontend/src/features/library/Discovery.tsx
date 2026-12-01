@@ -1,6 +1,6 @@
 import { useState } from "react";
-import type { FormEvent, KeyboardEvent, ReactNode } from "react";
-import { ArrowRight, Bookmark, Plus, RefreshCw } from "lucide-react";
+import type { ComponentProps, FormEvent, KeyboardEvent, ReactNode } from "react";
+import { ArrowRight, Bookmark, ChevronDown, Plus, RefreshCw } from "lucide-react";
 import { ActiveIndicator } from "../../components/ActiveIndicator";
 import { ActionLink, Button, Icon } from "../../components/Controls";
 import { ApiError, articleHref, createGroup, DIFFICULTIES, moveToGroup, refreshOnlineArticles, TOPICS } from "../../lib/articles";
@@ -11,6 +11,13 @@ import type { DiscoveryLibrary } from "./useDiscovery";
 const themes = [["", "全部"], ...Object.entries(TOPICS)] as const;
 const durations = { short: "不到 5 分钟", medium: "5–10 分钟", long: "超过 10 分钟" } as const;
 const pageSize = 8;
+
+function DiscoverySelect({ className, ...props }: ComponentProps<"select">) {
+  return <span className={className ? "discovery-select " + className : "discovery-select"}>
+    <select className="input" {...props} />
+    <Icon icon={ChevronDown} />
+  </span>;
+}
 
 function percent(article: ArticleSummary) {
   return Math.min(99, Math.floor(article.reading.fraction * 100));
@@ -137,13 +144,13 @@ function PersonalArticles({ library, onImport }: { library: DiscoveryLibrary; on
       </div>
       {grouped && groups && <div className="catalog-controls">
         <label>分组
-          <select className="input" value={library.group ?? ""} onChange={(event) => library.changeGroup(
+          <DiscoverySelect value={library.group ?? ""} onChange={(event) => library.changeGroup(
             event.target.value === "" ? undefined : Number(event.target.value)
           )}>
             <option value="">全部分组</option>
             <option value={0}>未分组</option>
             {groups.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
-          </select>
+          </DiscoverySelect>
         </label>
         <Button variant="ghost" aria-expanded={creating} onClick={() => setCreating((value) => !value)}>
           <Icon icon={Plus} />新建分组
@@ -164,11 +171,11 @@ function PersonalArticles({ library, onImport }: { library: DiscoveryLibrary; on
       empty={grouped ? (library.group === undefined ? "还没有导入文章。" : "这个分组还没有文章。") : "还没有收藏文章。"}
       retry={library.reload} origin={!grouped}
       actions={grouped && groups?.length ? (item) =>
-        <select className="input article-group" value={item.group_id ?? ""} disabled={pending}
+        <DiscoverySelect className="article-group" value={item.group_id ?? ""} disabled={pending}
           aria-label={"为 " + item.title + " 选择分组"} onChange={(event) => void move(item, event.target.value)}>
           <option value="">未分组</option>
           {groups.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
-        </select> : undefined}
+        </DiscoverySelect> : undefined}
     />
   </section>;
 }
@@ -262,16 +269,16 @@ export function Discovery({ library, onImport, onBookmark, isBookmarking, bookma
           <ActiveIndicator selection={library.topic} activeSelector='[aria-selected="true"]' />
         </div>
         <div className="catalog-controls">
-          <label>难度<select className="input" value={library.difficulty}
+          <label>难度<DiscoverySelect value={library.difficulty}
             onChange={(event) => library.changeDifficulty(event.target.value as Difficulty | "")}>
             <option value="">不限</option>
             {Object.entries(DIFFICULTIES).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-          </select></label>
-          <label>阅读时长<select className="input" value={library.duration}
+          </DiscoverySelect></label>
+          <label>阅读时长<DiscoverySelect value={library.duration}
             onChange={(event) => library.changeDuration(event.target.value as Duration | "")}>
             <option value="">不限</option>
             {Object.entries(durations).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-          </select></label>
+          </DiscoverySelect></label>
         </div>
       </div>
       <div id="browse-results" role="tabpanel" aria-labelledby={"topic-" + themes.findIndex(([value]) => value === library.topic)}>
