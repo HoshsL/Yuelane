@@ -21,6 +21,8 @@ carries a human-readable reason so the interval can be explained.
 from dataclasses import dataclass, replace
 from datetime import datetime, timedelta
 
+from app.core.time import as_utc
+
 RATING_AGAIN = 1
 RATING_HARD = 2
 RATING_GOOD = 3
@@ -355,7 +357,8 @@ def _outcome(
 def _elapsed_days(card: CardState, now: datetime) -> float:
     if card.last_review_at is None:
         return 0.0
-    return max((now - card.last_review_at).total_seconds() / 86400, 0.0)
+    delta = as_utc(now) - as_utc(card.last_review_at)
+    return max(delta.total_seconds() / 86400, 0.0)
 
 
 def _check(rating: int) -> None:
