@@ -1,4 +1,5 @@
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 from alembic import command
@@ -8,6 +9,7 @@ from fastapi.testclient import TestClient
 from app.core.config import get_settings
 from app.db.session import get_engine, get_session_factory
 from app.main import app
+from app.repositories import articles as article_queries
 
 BASE = "/api/v1/articles"
 
@@ -29,18 +31,22 @@ def client(tmp_path, monkeypatch):
         get_settings.cache_clear()
 
 
-def test_fresh_library_contains_readable_editorial_content(client):
+def test_fresh_database_contains_no_mock_articles(client):
     response = client.get(f"{BASE}/editorial")
     assert response.status_code == 200
-    edition = response.json()
-    assert len(edition["picks"]) == 3
+    assert response.json() == {"featured": None, "picks": []}
+    assert client.get(BASE).json() == {"items": [], "has_more": False}
 
-    featured = edition["featured"]
-    detail = client.get(f'{BASE}/{featured["id"]}').json()
-    assert detail["title"] == featured["title"]
-    assert len(detail["paragraphs"]) > 1
-    assert detail["reading"]["fraction"] == 0
-    assert detail["reading"]["bookmarked"] is False
+
+def test_editorial_response_from_mock_repository(client, monkeypatch):
+    feature = SimpleNamespace(
+        id=100, title="Mock feature", source=None, author=None, topic="science",
+        intro=None, cover_key=None, reading_minutes=1,
+        reading=SimpleNamespace(paragraph_index=0, paragraph_offset=0, fraction=0, bookmarked=False),
+    )
+    monkeypatch.setattr(article_queries, "editorial_articles", lambda db: [feature])
+    assert client.get(f"{BASE}/editorial").json()["featured"]["title"] == feature.title
+    assert client.get(BASE).json()["items"] == []
 
 
 def test_import_search_and_reading_state_are_persisted(client):
@@ -76,6 +82,8 @@ def test_invalid_import_and_bounds(client):
     assert client.post(BASE, json={"title": "Note", "text": " \n "}).status_code == 422
     assert client.get(f"{BASE}/2000").status_code == 404
     assert client.get(BASE, params={"limit": 25}).status_code == 422
+    for title in ("First article", "Second article"):
+        assert client.post(BASE, json={"title": title, "text": "Article body."}).status_code == 201
     left = client.get(BASE, params={"limit": 1}).json()
     right = client.get(BASE, params={"limit": 1, "offset": 1}).json()
     assert left["has_more"] is True
