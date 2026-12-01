@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import type { MouseEvent } from "react";
 import { flushSync } from "react-dom";
 import { Discovery, useLibrary } from "../features/library/Discovery";
-import { ImportDialog, SearchDialog } from "../features/library/LibraryDialogs";
+import { ImportDialog } from "../features/library/LibraryDialogs";
 import { Reader, ReaderState } from "../features/reader/Reader";
 import { readPreferences, savePreferences } from "../features/reader/ReaderSettings";
 import type { Preferences } from "../features/reader/ReaderSettings";
@@ -19,7 +19,7 @@ function plainClick(event: MouseEvent) {
 const articleError = (reason: unknown) => reason instanceof ApiError && reason.status === 404 ? "missing" : "network";
 
 export function App() {
-  const [dialog, setDialog] = useState<"search" | "menu" | "import" | null>(null);
+  const [dialog, setDialog] = useState<"menu" | "import" | null>(null);
   const [settings, setSettings] = useState(readPreferences);
   const [revision, setRevision] = useState(0);
   const [retry, setRetry] = useState(0);
@@ -88,18 +88,6 @@ export function App() {
     });
     return () => controller.abort();
   }, [id, article, readingError, retry]);
-
-  useEffect(() => {
-    if (id) return;
-    function shortcut(event: KeyboardEvent) {
-      if (!currentDialog.current && (event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
-        event.preventDefault();
-        setDialog("search");
-      }
-    }
-    window.addEventListener("keydown", shortcut);
-    return () => window.removeEventListener("keydown", shortcut);
-  }, [id]);
 
   useEffect(() => {
     const title = article?.title ?? (id ? "阅读" : sections.find(({ href }) => href === navigation.path)?.label);
@@ -199,8 +187,7 @@ export function App() {
         ? <Reader key={id} article={article} settings={settings} setSettings={updateSettings} onBack={back}
             onBookmark={() => void bookmark(article)} isBookmarking={isBookmarking} bookmarkError={bookmarkError} />
         : <ReaderState onBack={back} error={readingError} onRetry={() => { setReadError(undefined); setRetry((count) => count + 1); }} />
-        : <LibraryShell path={navigation.path} onSearch={() => setDialog("search")} onMenu={() => setDialog("menu")}>{section}</LibraryShell>}
-      {dialog === "search" && <SearchDialog onClose={closeDialog} />}
+        : <LibraryShell path={navigation.path} onMenu={() => setDialog("menu")}>{section}</LibraryShell>}
       {dialog === "menu" && <MobileMenu path={navigation.path} close={closeDialog} />}
       {dialog === "import" && <ImportDialog onClose={closeDialog} onImport={afterImport} />}
     </div>

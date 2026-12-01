@@ -1,12 +1,12 @@
 import type { PropsWithChildren } from "react";
-import { BookOpen, ChartNoAxesColumn, Menu, Search, TimerReset } from "lucide-react";
+import { BookOpen, ChartNoAxesColumn, Menu, TimerReset } from "lucide-react";
 import logo from "../../../design-system/logo.svg";
 import { ActiveIndicator } from "../components/ActiveIndicator";
-import { ActionLink, Button, Icon, IconButton, Modal } from "../components/Controls";
+import { ActionLink, Icon, IconButton, Modal } from "../components/Controls";
+import { MastheadSearch } from "../features/library/MastheadSearch";
 import { sections } from "./navigation";
 
-export function Masthead({ path, onSearch, onMenu }: { path: string; onSearch: () => void; onMenu: () => void }) {
-  const mac = /Mac|iPhone|iPad/.test(navigator.platform);
+export function Masthead({ path, onMenu }: { path: string; onMenu: () => void }) {
   return (
     <header className="masthead">
       <div className="masthead-inner shell-width">
@@ -23,10 +23,7 @@ export function Masthead({ path, onSearch, onMenu }: { path: string; onSearch: (
           <ActiveIndicator selection={path} activeSelector='[aria-current="page"]' />
         </nav>
         <div className="masthead-actions">
-          <Button className="desktop-search" variant="ghost" onClick={onSearch} aria-haspopup="dialog" aria-keyshortcuts="Control+K Meta+K">
-            <Icon icon={Search} size={18} /><span>搜索</span><kbd aria-hidden="true">{mac ? "⌘ K" : "Ctrl K"}</kbd>
-          </Button>
-          <IconButton className="mobile-search" icon={Search} label="搜索文章" aria-haspopup="dialog" onClick={onSearch} />
+          <MastheadSearch key={path} />
           <IconButton className="menu-trigger" icon={Menu} iconSize={20} label="打开菜单"
             aria-haspopup="dialog" onClick={onMenu} />
         </div>
@@ -77,15 +74,14 @@ export function SectionPage({ path }: { path: string }) {
   );
 }
 
-export function LibraryShell({ path, onSearch, onMenu, children }: PropsWithChildren<{
+export function LibraryShell({ path, onMenu, children }: PropsWithChildren<{
   path: string;
-  onSearch: () => void;
   onMenu: () => void;
 }>) {
   return (
     <div className="site-shell">
       <a className="skip-link" href="#main-content">跳到主要内容</a>
-      <Masthead path={path} onSearch={onSearch} onMenu={onMenu} />
+      <Masthead path={path} onMenu={onMenu} />
       {children}
       <Footer />
     </div>

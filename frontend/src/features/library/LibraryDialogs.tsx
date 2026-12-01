@@ -1,9 +1,8 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import type { FormEvent } from "react";
-import { ArrowRight, Search } from "lucide-react";
-import { Button, Icon, Modal } from "../../components/Controls";
-import { ApiError, articleHref, importArticle, listArticles, TOPICS } from "../../lib/articles";
-import type { Article, ArticlePage, Topic } from "../../lib/articles";
+import { Button, Modal } from "../../components/Controls";
+import { ApiError, importArticle, TOPICS } from "../../lib/articles";
+import type { Article, Topic } from "../../lib/articles";
 
 export function ImportDialog({ onClose, onImport }: { onClose: () => void; onImport: (article: Article) => void }) {
   const [busy, setBusy] = useState(false);
@@ -72,66 +71,6 @@ export function ImportDialog({ onClose, onImport }: { onClose: () => void; onImp
           <Button onClick={onClose} disabled={busy}>取消</Button>
         </div>
       </form>
-    </Modal>
-  );
-}
-
-export function SearchDialog({ onClose }: { onClose: () => void }) {
-  const [input, setInput] = useState("");
-  const [result, setResult] = useState<{ query: string; page?: ArticlePage }>({ query: "" });
-  const query = input.trim();
-
-  useEffect(() => {
-    if (!query) return;
-    const controller = new AbortController();
-    const id = window.setTimeout(() => {
-      listArticles({ query, signal: controller.signal })
-        .then((page) => setResult({ query, page }))
-        .catch(() => { if (!controller.signal.aborted) setResult({ query }); });
-    }, 160);
-    return () => {
-      window.clearTimeout(id);
-      controller.abort();
-    };
-  }, [query]);
-
-  const ready = result.query === query;
-  const items = ready ? result.page?.items : undefined;
-
-  return (
-    <Modal title="搜索文章" onClose={onClose}>
-      <label className="field">
-        <span>标题、来源或作者</span>
-        <div className="search-field">
-          <Icon icon={Search} />
-          <input className="input" type="search" name="query" autoComplete="off" value={input} maxLength={120}
-            onChange={(event) => setInput(event.target.value)} data-initial-focus />
-        </div>
-      </label>
-      {query && (
-        <div className="search-results">
-          <p className={items?.length ? "sr-only" : "muted"} role="status">
-            {!ready ? "正在搜索…" : items
-              ? items.length ? "找到 " + items.length + " 篇文章" : "没有找到匹配的文章。"
-              : "无法搜索文章。请检查本地服务后再试。"}
-          </p>
-          {items && items.length > 0 && (
-            <>
-              <ul className="content-change" key={result.query}>
-                {items.map((item) => (
-                  <li key={item.id}>
-                    <a className="search-result" href={articleHref(item.id)}>
-                      <span>{item.title}{item.source && <small>{item.source}</small>}</span>
-                      <Icon icon={ArrowRight} />
-                    </a>
-                  </li>
-                ))}
-              </ul>
-              {result.page?.has_more && <small>仅显示前 {items.length} 篇，可再缩小搜索范围。</small>}
-            </>
-          )}
-        </div>
-      )}
     </Modal>
   );
 }

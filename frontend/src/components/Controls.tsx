@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef } from "react";
-import type { ButtonHTMLAttributes, PropsWithChildren, ReactNode } from "react";
+import type { ButtonHTMLAttributes, ComponentPropsWithRef, PropsWithChildren, ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
 import { LoaderCircle, X } from "lucide-react";
 
@@ -8,7 +8,7 @@ export function Icon({ icon: Glyph, size = 16 }: { icon: LucideIcon; size?: numb
 }
 
 type Variant = "primary" | "secondary" | "ghost" | "quiet";
-type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant; busy?: boolean };
+type ButtonProps = ComponentPropsWithRef<"button"> & { variant?: Variant; busy?: boolean };
 
 export function Button({ variant = "secondary", className, children, busy, ...props }: ButtonProps) {
   return (
