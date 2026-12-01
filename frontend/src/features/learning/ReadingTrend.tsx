@@ -105,16 +105,14 @@ export function ReadingTrend({ days, theme }: { days: StudyDay[]; theme: "light"
     <div className="section-heading"><h2 className="section-title" id="trend-heading">学习趋势</h2>
       <span className="muted">{selected ? selected.date.slice(5) + " · " + selected.minutes + " 分钟" : "阅读时长 · 分钟"}</span>
     </div>
-    <canvas ref={canvas} className="reading-trend" role="img" aria-label="所选周期每日阅读时长折线图"
+    <canvas ref={canvas} className="reading-trend" role="img" aria-label="所选周期每日阅读时长折线图" aria-describedby="trend-daily-data"
       onPointerMove={(event) => {
         const rect = event.currentTarget.getBoundingClientRect();
         const ratio = (event.clientX - rect.left - 38) / Math.max(1, rect.width - 52);
         const index = Math.max(0, Math.min(days.length - 1, Math.round(ratio * (days.length - 1))));
         setActive(index); render.current?.(index);
       }} onPointerLeave={() => { setActive(undefined); render.current?.(); }} />
-    <details className="trend-data"><summary>查看每日数据</summary>
-      <ul>{days.map((day) => <li key={day.date}>{day.date}<span>{day.minutes} 分钟</span></li>)}</ul>
-    </details>
+    <ul id="trend-daily-data" className="sr-only">{days.map((day) => <li key={day.date}>{day.date}：{day.minutes} 分钟</li>)}</ul>
   </section>;
 }
 
