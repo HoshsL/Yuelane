@@ -85,7 +85,19 @@ npm run dev
 
 ### 配置外刊来源
 
-在 `.env` 中将 `YUELANE_ARTICLE_FEEDS` 配置为 JSON 列表。每项包含 `url` 和 `source`，可按来源设置 `topic` 与 `difficulty`。字段示例见 `.env.example`。重启后在发现页点击「更新外刊」。当前支持常见 RSS 和 Atom 订阅源中的全文条目，原文链接用于去重。正式环境默认没有预置来源，已有的本地导入文章可继续使用。
+默认预置五个提供**全文条目**的英文来源，无需配置即可在发现页点击「更新外刊」：
+
+| 来源 | 主题 | 难度 |
+| --- | --- | --- |
+| ProPublica | 社会 | 进阶 |
+| The Markup | 技术 | 进阶 |
+| MIT News | 科学 | 中级 |
+| KFF Health News | 社会 | 中级 |
+| Open Culture | 文化 | 入门 |
+
+选源标准是「订阅源本身带全文」：绝大多数媒体只提供摘要，而本项目不抓取原文网页，摘要条目会被直接跳过。加 `User-Agent` 之前，部分出版方还会把默认的 Python 客户端当作爬虫拒绝。
+
+要换成自己的来源，在 `.env` 中把 `YUELANE_ARTICLE_FEEDS` 设为 JSON 列表（每项含 `url` 与 `source`，可选 `topic`、`difficulty`），最多五项；设为 `[]` 可关闭预置。修改后重启，再到发现页点击「更新外刊」。原文链接用于去重，重复点击不会重复导入。
 
 ## 功能 API
 
