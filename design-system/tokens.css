@@ -31,6 +31,7 @@
   --yl-mist:       #DCE5DC;   /* Mist Green */
   --yl-ink:        #27332E;   /* Ink */
   --yl-ink-2:      #68736D;   /* Secondary Text */
+  --yl-ink-2-strong: #5C6862; /* 雾色底上的次级文字：标签等小字号场景，4.88:1 */
   --yl-ink-3:      #8B958E;   /* 仅用于禁用态与装饰，不可承载信息 */
   --yl-border:     #DDE3DC;   /* Border */
   --yl-border-mid: #CBD4C9;
@@ -135,7 +136,7 @@
   --yl-status-danger-bg:  var(--yl-coral-100);
   --yl-status-info-fg:    var(--yl-sea-700);
   --yl-status-info-bg:    var(--yl-sea-100);
-  --yl-status-neutral-fg: var(--yl-ink-2);
+  --yl-status-neutral-fg: var(--yl-ink-2-strong);
   --yl-status-neutral-bg: var(--yl-fog);
 
   /* 2.7 掌握度 Mastery（0–4 段，只用 sea 阶） */

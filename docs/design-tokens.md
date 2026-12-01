@@ -72,6 +72,7 @@ Component  --yl-{component}-{prop}    --yl-btn-height-md
 | `--yl-mist` | `#DCE5DC` | Mist Green：选中底、徽章底 |
 | `--yl-ink` | `#27332E` | Ink：正文与标题 |
 | `--yl-ink-2` | `#68736D` | Secondary Text：次要文字 |
+| `--yl-ink-2-strong` | `#5C6862` | 雾色底上的次级文字：标签等小字号场景 |
 | `--yl-ink-3` | `#8B958E` | 仅禁用 / 装饰 |
 | `--yl-border` | `#DDE3DC` | Border：装饰性分隔线 |
 | `--yl-border-mid` | `#CBD4C9` | 中等描边（卡片 hover） |
@@ -193,11 +194,11 @@ Component  --yl-{component}-{prop}    --yl-btn-height-md
 | Warning | `#8A6236` | `#F4EDE2` | 难度过高提示、复习积压 |
 | Danger | `#8A4A3E` | `#F3E3DE` | 同步失败、删除确认 |
 | Info | `#33584A` | `#E6EDE7` | 中性提示 |
-| Neutral | `#68736D` | `#E9ECE7` | 默认标签 |
+| Neutral | `#5C6862` | `#E9ECE7` | 默认标签 |
 
 > Success 与 Info 共用同一组颜色是刻意设计：避免引入「绿色 = 成功」的第三套绿。
 >
-> **已知冲突：**Neutral 的 `#68736D` 文字在 `#E9ECE7` 背景上约为 4.13:1，低于普通文字要求的 4.5:1。当前小字号标签不可仅凭该组合判定合格；调整前应逐项核对实际前景、背景和字号。
+> Neutral 的前景使用 `--yl-ink-2-strong`，在雾色底上为 4.88:1，满足普通文字的 4.5:1；`--yl-ink-2` 在同底上只有 4.13:1，不用于小字号标签。
 
 ### 2.11 Semantic · Mastery（掌握度）
 

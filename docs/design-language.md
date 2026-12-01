@@ -281,7 +281,8 @@ Primitive（原始色阶）  →  Semantic（语义）  →  Component（组件�
 | Ink `#27332E` | Paper `#F7F6F1` | 12.14:1 | ✅ AAA 正文 |
 | Secondary `#68736D` | Paper | 4.55:1 | ✅ AA 正文（任何字号） |
 | Secondary `#68736D` | White | 4.93:1 | ✅ AA |
-| Secondary `#68736D` | Fog `#E9ECE7` | 4.13:1 | ❌ 普通尺寸信息文字未达到 4.5:1 |
+| Secondary `#68736D` | Fog `#E9ECE7` | 4.13:1 | ❌ 普通尺寸信息文字未达到 4.5:1，改用 Secondary-strong |
+| Secondary-strong `#5C6862` | Fog `#E9ECE7` | 4.88:1 | ✅ AA 小字号标签 |
 | Deep Sea `#244F43` | Paper | 8.53:1 | ✅ AAA |
 | White | Deep Sea | 9.23:1 | ✅ AAA（主按钮） |
 | Sea Glass `#B5C9BB` | Deep Sea | 5.29:1 | ✅ AA（深底次级文字） |
