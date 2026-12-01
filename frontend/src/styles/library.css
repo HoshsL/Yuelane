@@ -41,15 +41,14 @@
   position: absolute;
   left: 0;
   inset-block-end: 0;
-  width: 1px;
   height: var(--yl-focus-width);
   background: var(--yl-action-primary);
   visibility: hidden;
   pointer-events: none;
-  transform-origin: left top;
 }
 .active-indicator[data-slide] {
-  transition: transform var(--yl-duration-base) var(--yl-ease-standard);
+  /* The measured width avoids stretching a rounded pixel at fractional zoom. */
+  transition: left var(--yl-duration-base) var(--yl-ease-standard), width var(--yl-duration-base) var(--yl-ease-standard);
 }
 .theme-tabs .active-indicator {
   inset-block-end: auto;

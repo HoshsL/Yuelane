@@ -22,11 +22,12 @@ export function ActiveIndicator({ selection, activeSelector }: { selection: stri
         indicator.removeAttribute("data-positioned");
         return;
       }
-      const left = text.left - bounds.left;
-      const transform = "translateX(" + left + "px) scaleX(" + text.width + ")";
-      if (indicator.style.transform !== transform) {
+      const left = (text.left - bounds.left) + "px";
+      const width = text.width + "px";
+      if (indicator.style.left !== left || indicator.style.width !== width) {
         indicator.toggleAttribute("data-slide", slide && indicator.hasAttribute("data-positioned"));
-        indicator.style.transform = transform;
+        indicator.style.left = left;
+        indicator.style.width = width;
       }
       indicator.style.setProperty("--indicator-row-end", (item.bottom - bounds.top) + "px");
       indicator.setAttribute("data-positioned", "");
