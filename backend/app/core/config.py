@@ -36,6 +36,7 @@ class Settings(BaseSettings):
     ai_api_key: str = ""
     ai_model: str = ""
     ai_timeout_seconds: float = 12.0
+    ecdict_path: str = str(REPOSITORY_ROOT / "data" / "ecdict.db")
 
 
 @lru_cache

@@ -5,9 +5,9 @@ from logging.config import fileConfig
 from alembic import context
 from sqlalchemy import engine_from_config, pool
 
+import app.models  # noqa: F401  (importing registers every table on Base.metadata)
 from app.core.config import get_settings
 from app.db.base import Base
-from app import models as _models  # noqa: F401
 
 config = context.config
 if config.config_file_name is not None:

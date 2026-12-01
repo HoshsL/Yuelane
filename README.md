@@ -80,7 +80,7 @@ npm run dev:api
 
 如需使用其他数据库路径，可复制 `.env.example` 为 `.env`，设置 `YUELANE_DATABASE_URL` 并确保父目录存在。若目录保留早期原型的 `data/yuelane.db`，应为本地版使用独立的数据库路径。`v2` 迁移清理由早期 `v1` 安装的示例文章及其阅读记录，保留用户通过导入功能创建的文章。
 
-`v3` 迁移创建学习实验室的分析缓存与独立阅读评估表。Local Edition 默认在启动时补齐当前模型表；可通过 `YUELANE_AUTO_CREATE_SCHEMA=false` 关闭自动建表，仅使用 Alembic。
+`v4` 迁移创建学习实验室的分析缓存与独立阅读评估表；紧随其后的两个迁移建立 LexiDNA、TideFade、TideMap 与 ContextEcho 所需的词义、掌握度和语境索引表。Local Edition 默认在启动时补齐当前模型表；可通过 `YUELANE_AUTO_CREATE_SCHEMA=false` 关闭自动建表，仅使用 Alembic。
 
 ### 配置外刊来源
 
@@ -94,15 +94,26 @@ npm run dev:api
 | --- | --- | --- |
 | `GET` | `/health` | 进程健康检查 |
 | `GET/POST` | `/articles` | 文章列表与导入 |
-| `GET/PUT` | `/articles/{id}` | 文章详情、进度和收藏 |
+| `GET/PUT` | `/articles/{article_id}` | 文章详情、进度和收藏 |
 | `POST` | `/labs/syntax/analyze` | 分析一个英文句子 |
 | `POST` | `/labs/mirror/read` | 生成简化文章与句段对应 |
 | `POST` | `/labs/perspective/compare` | 比较同一事件的多篇报道 |
 | `POST` | `/labs/independence/assess` | 计算并保存个人独立性评估 |
 | `GET` | `/labs/independence/history` | 读取本地个人评估历史 |
 | `GET` | `/labs/capabilities` | 读取功能与 AI 配置能力 |
+| `POST` | `/lexicon/resolve` | 判定词形在句中的义项 |
+| `POST` | `/lexicon/annotate` | 批量标注句子中的词义 |
+| `POST` | `/lexicon/occurrences` | 记录义项出现位置 |
+| `GET` | `/mastery/{word_sense_id}` | 读取义项掌握度与辅助等级 |
+| `POST` | `/mastery/events` | 提交掌握度事件 |
+| `GET` | `/articles/{article_id}/sense-marks` | 取回文章的义项标记 |
+| `POST` | `/articles/{article_id}/paragraph-events` | 上报段落级阅读事件 |
+| `GET` | `/articles/{article_id}/tide-map` | 读取阅读潮汐图 |
+| `POST` | `/echo/sentences` | 建立语境索引 |
+| `GET` | `/echo/candidates` | 查找未读语境中的重逢句子 |
+| `POST` | `/echo/attempts` | 记录语境重逢作答 |
 
-接口字段、响应结构和示例见 [功能 API](docs/API.md)，评分与证据口径见 [学习功能算法](docs/ALGORITHM.md)。
+接口字段、响应结构和示例见 [功能 API](docs/API.md)，评分与证据口径见 [学习与差异化功能算法](docs/ALGORITHM.md)，差异化模块与阅读模块的对接约定见 [差异化模块对接说明](docs/INTEGRATION.md)。
 
 ## 可选 AI 配置
 
@@ -115,6 +126,8 @@ YUELANE_AI_MODEL=model-name
 ```
 
 密钥只由后端读取。MirrorRead 会校验 AI 输出是否覆盖全部原句并保留全部数字；校验失败时退回本地规则版并在响应中说明。
+
+LexiDNA 的词义判定不依赖在线模型，使用本地 ECDICT 词典。词库文件不进入版本控制，导入后用 `YUELANE_ECDICT_PATH` 指向它；没有词库时回退到内置种子义项，空环境仍可启动。词义判定与掌握度接口目前只提供服务端能力，尚未接入前端界面。
 
 ## Docker Compose
 

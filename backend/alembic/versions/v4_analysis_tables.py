@@ -1,7 +1,7 @@
 """Create analysis cache and independence assessment tables.
 
-Revision ID: v3
-Revises: v2
+Revision ID: v4
+Revises: v3
 Create Date: 2026-12-01
 """
 
@@ -10,8 +10,8 @@ from collections.abc import Sequence
 import sqlalchemy as sa
 from alembic import op
 
-revision: str = "v3"
-down_revision: str | None = "v2"
+revision: str = "v4"
+down_revision: str | None = "v3"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

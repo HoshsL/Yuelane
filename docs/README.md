@@ -7,7 +7,7 @@
 | 任务 | 优先查阅 | 重点 |
 | --- | --- | --- |
 | 产品范围或阶段 | [产品概要](./PRODUCT_BRIEF.md)、[功能规划](./FEATURES.md)、[路线图](./ROADMAP.md)、[决策记录](./DECISIONS.md) | 区分已实现、规划中和待确认事项。 |
-| 架构、数据或 API | [技术架构](./ARCHITECTURE.md)、[核心数据模型](./DATA_MODEL.md)、[功能 API](./API.md)、[学习功能算法](./ALGORITHM.md) | 保持本地优先、模块边界和私有数据隔离；核对证据、降级与指数口径。 |
+| 架构、数据或 API | [技术架构](./ARCHITECTURE.md)、[核心数据模型](./DATA_MODEL.md)、[功能 API](./API.md)、[学习与差异化功能算法](./ALGORITHM.md)、[差异化模块对接说明](./INTEGRATION.md) | 保持本地优先、模块边界和私有数据隔离；核对证据、降级与指数口径，以及阅读模块与差异化模块的对接约定。 |
 | AI 参与项目协作 | [AI 辅助代码审查](./AI_COLLABORATION.md) | PR 首次及增量审查；了解接口配置、发送范围和人工复核要求。 |
 | 页面布局、品牌或交互 | [设计语言](./design-language.md)的对应章节、[页面布局原型](../design-system/layouts.html) | 查看目标页面、断点、交互层级和设计红线。 |
 | 色彩、字号、间距或其他 Token | [Token 规范](./design-tokens.md)、[tokens.css](../design-system/tokens.css) | 文档说明语义与用途；CSS 是当前实际生效的变量定义。 |
@@ -30,6 +30,7 @@
 2. **原型差异**：[发现页规范](./design-language.md#61-发现页-discovery)规定主推区为 6/6，而布局原型展示 7/5。阅读版心居中，原型中的偏移版心与批注栏调整属于提议。一级复习页沿用主导航，56px 顶栏用于进入复习会话后。
 3. **待确认决策**：中文文章标题字体、v1 夜读入口及发现页「继续阅读」见[设计语言开放问题](./design-language.md#12-开放问题)；最终 Logo、字体及其他资产的授权状态见[决策记录](./DECISIONS.md)。不要把建议或现有演示资产当成已确认的授权或功能。
 4. **分析组件 Token**：句子解析与原文证据标记已补入 Analysis 语义 / 组件 Token，并同步 CSS、Tailwind 映射和组件规范。学习趋势图实际使用 `--yl-chart-grid` 的 `#DDE3DC`；设计语言中旧描述仍记录为 `#E9ECE7`，后续修订设计语言时需去除这处文本冲突。
+5. **主键口径不一**：差异化模块以 UUID 引用 `article_id`、`sentence_id`、`paragraph_id`，而阅读模块的文章与段落目前使用整数主键，且尚未调用 `app.services.reading_integration` 建立语境索引与词义标注。两套接口各自可用，打通需在阅读模块侧统一标识类型并发起调用，见[差异化模块对接说明](./INTEGRATION.md)。
 
 ## 执行与验证
 
