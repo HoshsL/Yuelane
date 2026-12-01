@@ -257,12 +257,11 @@
     </nav>
 
     <div class="delta">
-      <div class="delta-head">本页相对现行规范的四处提议</div>
+      <div class="delta-head">本页相对现行规范的三处提议</div>
       <ul>
         <li><b>阅读页居中对象</b>　<a href="../docs/design-language.md#62-阅读页-reader最高优先级">design-language §6.2</a> 与 <a href="../docs/design-review-checklist.md">F2-2</a> 写「正文 700 居中」，但正文居中后两侧各只有 370（1440）／290（1280），放不下 420 的批注栏。本页改为「700 + 48 + 420」三轨组居中，正文自然左移。</li>
         <li><b>批注栏断点</b>　§8.2 与 F2 记为 ≥1280，实际 1280 时三轨需 1168 + 边距，仅余 56，无法成立。本页改为 ≥1440 常驻、1280–1439 右抽屉 440。</li>
         <li><b>生词详情载体</b>　§6.3 与 F3-5 写「右抽屉 480」。本页在 ≥1440 改为常驻 420 主从布局（与批注栏同宽），&lt;1440 仍回落抽屉；相应地，列表在该断点去掉语境列（F3-3）、行高 76（F3-2）。</li>
-        <li><b>复习顶栏</b>　§6.4 为 56px，与阅读条同高会削弱「已完成一半」的专注暗示。本页压到 44px。此项仅为建议，未改变 token。</li>
       </ul>
       <p>以上均未修改 token 与其他规范文档。若要采纳，需同步 design-language、design-review-checklist 与对应的组件条目；不采纳则本页应改回原值。</p>
     </div>
@@ -274,7 +273,7 @@
       <div>
         <span class="idx">00 / SYSTEM</span>
         <h2>两种外壳，三条轨道</h2>
-        <p class="goal">五个页面不是同一副骨架的五种填法。选择与回顾需要导航在场，阅读与复习需要导航离场。所有宽度由三条轨道推导，不靠居中猜。</p>
+        <p class="goal">四个一级页面共用报头与内容轨道。进入文章或开始复习会话后，切换到各自的专注工具条。</p>
       </div>
       <div class="chips"><span class="chip">Library 1120</span><span class="chip">Reading 700</span><span class="chip">Marginalia 420</span></div>
     </div>
@@ -282,7 +281,7 @@
     <div class="shells">
       <div class="shell">
         <h3>资料库外壳 · Library</h3>
-        <p class="sub">发现 / 生词本 / 报告。用户在这些页面之间移动，导航必须常驻。</p>
+        <p class="sub">发现 / 生词本 / 复习 / 报告。互切时只过渡内容，报头留在原位。</p>
         <div class="schema">
           <div class="band">Masthead 72 → 滚动后 56</div>
           <div class="cols">
@@ -296,10 +295,10 @@
 
       <div class="shell">
         <h3>专注外壳 · Focus</h3>
-        <p class="sub">阅读 / 复习。离开即失败，导航因此刻意缺席，只留一条可返回的窄栏。</p>
+        <p class="sub">文章阅读 / 复习会话。只保留一条带返回操作的专注工具栏。</p>
         <div class="schema">
           <div class="band" style="height:3px;padding:0"></div>
-          <div class="band" style="margin-top:3px">Reader Bar 56 / Review Bar 44</div>
+          <div class="band" style="margin-top:3px">Reader Bar 56 / Review Session Bar 56</div>
           <div class="cols">
             <div style="flex:9.45">136</div>
             <div style="flex:48.6;background:var(--yl-sea-100);color:var(--yl-sea-800)">正文 700</div>
@@ -860,14 +859,25 @@
       <div>
         <span class="idx">04 / REVIEW</span>
         <h2>复习页</h2>
-        <p class="goal">专注模式：隐藏主导航，只留一条 44px 顶栏。页面上除卡片、进度与四档评价外没有第四个元素。</p>
+        <p class="goal">一级复习页沿用共享报头。开始一组复习后进入独立会话，使用 56px 专注顶栏。</p>
       </div>
       <div class="chips"><span class="chip">卡片 560×380</span><span class="chip">评价 = 卡宽</span><span class="chip">键盘 1–4</span></div>
     </div>
 
+    <div class="wire" style="margin-bottom:var(--yl-space-6)">
+      <div class="wire-bar"><span class="v">复习入口</span><span class="f">一级导航 · 复习选中</span></div>
+      <div class="wf">
+        <div class="wf-nav">
+          <span class="wf-brand"><img src="logo.svg" alt="">阅澜</span>
+          <span class="it">发现</span><span class="it">生词本</span><span class="it on">复习</span><span class="it">报告</span>
+        </div>
+        <div class="wf-main"><div class="wf-display">复习</div></div>
+      </div>
+    </div>
+
     <div class="board">
       <div class="wire">
-        <div class="wire-bar"><span class="v">DESKTOP 1440</span><span class="f">卡片居中于视口，而非居中于剩余高度</span></div>
+        <div class="wire-bar"><span class="v">复习会话 · DESKTOP 1440</span><span class="f">卡片居中于视口</span></div>
         <div class="wf">
           <div class="wf-nav" style="height:38px;border-bottom:1px solid var(--yl-border-subtle)">
             <span class="it">✕</span>

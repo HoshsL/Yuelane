@@ -532,16 +532,17 @@ Primitive（原始色阶）  →  Semantic（语义）  →  Component（组件�
 ```
 
 - 主导航项：发现 / 生词本 / 复习 / 报告（4 项，不再增加）。
-- 当前项：文字颜色 `--yl-text-primary` + 底部 2px `--yl-action-primary` 指示线；非当前项 `--yl-text-secondary`。
+- 这四个一级页面共享同一报头、导航项、搜索入口和响应式尺寸。平级切换时只动内容区。
+- 当前项：文字颜色 `--yl-text-primary` + 底部 2px `--yl-action-primary` 指示线；非当前项 `--yl-text-secondary`。选中线在 160ms 内移动并匹配标签宽度。
 - 二级导航一律使用**页内文字 Tabs**（下划线式），不使用侧边栏或胶囊分段控件。
-- 阅读页隐藏报头，替换为 56px 阅读工具条，避免与阅读争夺注意力。
+- 阅读页和已开始的复习会话使用各自的专注工具条。
 - 移动端：报头 56px，Logo + 汉堡；菜单为全屏抽屉（每项 56px 高，衬线标题 + 无衬线副标题）。
 
 > 该决策的直接效果：产品看起来像**杂志**，而不是后台系统。
 
 ### 5.9 页面骨架
 
-所有非阅读页共享同一骨架，保证五页面使用同一视觉语言：
+四个一级页面共享同一骨架。文章阅读和已开始的复习会话使用专注骨架：
 
 ```
 ┌─ Masthead 72 ──────────────────────────────────────────┐
@@ -575,12 +576,12 @@ Primitive（原始色阶）  →  Semantic（语义）  →  Component（组件�
 
 | 维度 | 统一规则 |
 | --- | --- |
-| 顶栏 | 72px Masthead，滚动后 56px + hairline |
+| 顶栏 | 四个一级页面共享 Masthead，桌面 72px，滚动后 56px + hairline |
 | 标题 | 页面级 H1 用 Serif 34/44 600；区块标题 H2 Serif 26/36 600 |
 | 元信息 | caption 12/18，`·` 分隔，颜色 secondary |
 | 分组 | 优先 hairline + 留白，其次白色卡片 |
 | 强调 | 每屏沙金 ≤ 2 处 |
-| 动效 | 页面进入 240ms 淡入 + 8px 上移，一次性，不重复 |
+| 动效 | 一级页面内容区 160ms 淡入并向上移动 4px，专注面的节奏见 §7.6 |
 | 空状态 | 一句克制的文案 + 一个主操作，配极简线描 |
 
 ---
@@ -1069,9 +1070,13 @@ Tabs：全部   学习中   已掌握   待复习            排序：最近添�
 
 **目标**：3 分钟内完成一组复习，全程无需思考「现在该做什么」。
 
-#### 页面结构（专注模式）
+#### 一级复习页
 
-复习页**隐藏 Masthead**，只保留一条极简顶栏：
+从顶部「复习」进入时保留主导航，与发现、生词本和报告共享报头和切换动效。顶部包含「复习」标题，正文展示可用的复习入口或简洁的空状态。
+
+#### 复习会话（专注模式）
+
+用户主动开始一组复习后进入独立的会话，使用 56px 极简顶栏：
 
 ```
 ┌──────────────────────────────────────────────────────────────┐
@@ -1294,6 +1299,7 @@ Page Header：学习报告 / 近 30 天的阅读与词汇积累
 2. **短。** 常规 120–240ms；超过 320ms 必须说明理由。
 3. **轻。** 位移 ≤ 8px，缩放 ≤ 2%，不使用弹性与回弹。
 4. **不打断阅读。** 正文区域内的动效仅限：单词提示底色、朗读句底色、进度条。
+5. **可感知的反馈。** 可用的交互应通过颜色、指示器或进出场反馈状态变化。键盘焦点、文本输入和阅读排版立即更新，段落跳转可使用浏览器平滑滚动。
 
 ### 7.2 Duration 与 Easing
 
@@ -1302,6 +1308,7 @@ Page Header：学习报告 / 近 30 天的阅读与词汇积累
 | `duration-instant` | 80ms | 悬浮消失、按下反馈 |
 | `duration-fast` | 120ms | Hover 变色、Tooltip 出现、单词选中 |
 | `duration-base` | 160ms | 浮层出现、按钮状态、Tab 切换 |
+| `duration-dialog` | 200ms | 对话框进入 |
 | `duration-slow` | 240ms | Drawer、页面进入、卡片翻转（220） |
 | `duration-deliberate` | 320ms | 仅在复习完成态的总览进入 |
 
@@ -1321,13 +1328,16 @@ Page Header：学习报告 / 近 30 天的阅读与词汇积累
 | 页面进入 | 见 [7.6 页面切换](#76-页面切换) | 240ms | out | 冷启动不转场，细则见 7.6 |
 | 区块滚动进入 | opacity + translateY(8px) | 240ms | out | 只对首屏以下区块，阈值 15% |
 | Drawer 展开 | translateX(100%→0) + scrim opacity | 240ms | tide | 关闭 160ms |
+| 全屏导航菜单 | opacity + translateY(8px→0)；遮罩淡入 | 240ms | tide | 关闭淡出 120ms |
+| 对话框 | opacity + scale(.98→1)；遮罩淡入 | 200ms | out | 关闭淡出 120ms |
+| 阅读目录 / 设置 | opacity + translateY(4px→0) | 160ms | out | 关闭淡出 120ms，焦点回到触发按钮 |
 | 底部抽屉 | translateY(100%→0) | 280ms | tide | 带 12px 顶部圆角 |
 | Tooltip | opacity 0→1, translateY(2px→0) | 120ms | standard | 延迟 400ms 出现 |
 | 划词浮层 | opacity, translateY(4px→0) | 120ms | out | 关闭 80ms |
 | 单词选中 | background-color | 120ms | standard | 不使用放大/描边动画 |
 | 进度条 | width | 240ms | standard | 连续滚动时关闭过渡（防抖） |
 | Tab 指示器 | translateX + width | 160ms | standard | 不做弹跳 |
-| Tab 内容切换 | opacity 交叉 | 120ms | standard | 列表不逐项 stagger，交换不做级联 |
+| Tab / 筛选内容更新 | opacity 淡入 | 160ms | out | 新结果就绪后整组淡入 |
 | 列表行选中 | background-color + 左侧 2px 竖条 height 0→100% | 120ms | standard | 竖条自顶部展开，行本身不位移 |
 | 主从详情切换 | 面板内容 opacity 交叉 | 120ms | standard | 面板本身不位移、不改宽度 |
 | 顶栏收窄 | height 72→56 | 160ms | standard | 只变高度；字标不缩放、不发生重排 |
@@ -1367,15 +1377,15 @@ Page Header：学习报告 / 近 30 天的阅读与词汇积累
 
 ### 7.6 页面切换
 
-五个页面之间只有三种关系，对应三套转场；其余组合一律不做。
+四个一级页面与专注面使用下面的转场。活动标签使用单独的指示线动画。
 
 | 关系 | 从 → 到 | 进入 | 退出 | 位移 |
 | --- | --- | --- | --- | --- |
-| 平级 | 发现 ↔ 生词本 ↔ 报告 | 160ms opacity，`translateY(4px→0)` | 120ms opacity | 4px |
-| 落座 | 发现 / 生词本 / 报告 → 阅读 | 240ms：chrome 先入 120ms，正文 240ms 纯淡入 | 120ms opacity | 正文 0，标题 8px |
-| 落座 | 生词本 / 报告 → 复习 | 240ms：卡片 `translateY(8px→0)` | 120ms opacity | 卡片 8px |
-| 抽身 | 阅读 / 复习 → 来源页 | 120ms opacity，同时恢复来源页滚动位置 | — | 0 |
-| 状态内 | 复习 → 完成态 | 320ms opacity | — | 0 |
+| 平级 | 发现 / 生词本 / 复习 / 报告任意互切 | 内容区 160ms 淡入，`translateY(4px→0)`，共享顶栏留在原位 | 内容区 120ms 淡出 | 4px |
+| 落座 | 一级页面 → 阅读 | 240ms：chrome 先入 120ms，正文 240ms 纯淡入 | 120ms opacity | 正文 0，标题 8px |
+| 落座 | 开始复习 → 复习会话 | 240ms：卡片 `translateY(8px→0)` | 120ms opacity | 卡片 8px |
+| 抽身 | 阅读 / 复习会话 → 来源页 | 120ms opacity，同时恢复来源页滚动位置 | — | 0 |
+| 状态内 | 复习会话 → 完成态 | 320ms opacity | — | 0 |
 | 冷启动 | 任意页面首次渲染 | 无转场 | — | 0 |
 
 「落座」与「抽身」是这套转场的两个隐喻：进入专注面像坐下，离开像起身；起身永远比坐下快。
@@ -1394,17 +1404,10 @@ Page Header：学习报告 / 近 30 天的阅读与词汇积累
 **实施约定**
 
 - 页面级只对 `opacity` 与 `transform` 做动画；不给 `height`、`width`、`filter` 做路由过渡。
-- 优先使用 View Transitions API，不支持时降级为根容器的状态类：
-
-```tsx
-const go = (to: string) =>
-  document.startViewTransition
-    ? document.startViewTransition(() => navigate(to))
-    : navigateWithClass(to); // 加 data-route-enter，transitionend 后移除
-```
-
-- 动画期间转场容器 `pointer-events: none`，避免用户在 240ms 内点中正在淡出的页面。
-- 时长取 `--yl-motion-page` / `--yl-motion-page-exit`，不在路由层另写字面值。
+- 平级切换仅动画化内容容器。顶栏不卸载，导航仍可点击，连续选择以最后一次为准。
+- 专注面优先使用 View Transitions API，降级时对页面容器使用状态类。
+- 动画期间暂时关闭正在过渡的内容区的指针反馈。
+- 时长取 `--yl-motion-enter` / `--yl-motion-page` / `--yl-motion-page-exit`。
 
 **减弱动效**
 

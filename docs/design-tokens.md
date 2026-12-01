@@ -425,6 +425,7 @@ Token 本身不随断点变化；页面在 `<768` 使用以下覆盖（Tailwind 
 | `--yl-duration-instant` | 80ms | 消失、按下 |
 | `--yl-duration-fast` | 120ms | hover、tooltip、单词选中 |
 | `--yl-duration-base` | 160ms | 浮层、状态切换 |
+| `--yl-duration-dialog` | 200ms | 对话框进入 |
 | `--yl-duration-slow` | 240ms | Drawer、页面进入 |
 | `--yl-duration-deliberate` | 320ms | 完成态总览 |
 
@@ -445,10 +446,11 @@ Token 本身不随断点变化；页面在 `<768` 使用以下覆盖（Tailwind 
 | `--yl-motion-enter` | `160ms cubic-bezier(0.16, 1, 0.30, 1)` |
 | `--yl-motion-exit` | `120ms cubic-bezier(0.40, 0, 0.20, 1)` |
 | `--yl-motion-overlay` | `240ms cubic-bezier(0.33, 0, 0.12, 1)` |
+| `--yl-motion-dialog` | `200ms cubic-bezier(0.16, 1, 0.30, 1)` |
 | `--yl-motion-page` | `240ms cubic-bezier(0.16, 1, 0.30, 1)` |
 | `--yl-motion-page-exit` | `120ms cubic-bezier(0.40, 0, 0.20, 1)` |
 
-页面级转场只组合 `--yl-motion-page` 与 `--yl-motion-page-exit`，不在路由层另写时长；转场类型与适用场景见[设计语言 §7.6](./design-language.md#76-页面切换)。
+一级页面的内容区进入使用 `--yl-motion-enter`。专注面进入使用 `--yl-motion-page`，页面退出使用 `--yl-motion-page-exit`。转场类型与适用场景见[设计语言 §7.6](./design-language.md#76-页面切换)。
 
 ### 8.4 降级
 
@@ -768,7 +770,7 @@ rg -n -g '*.tsx' -- '\[[0-9]+px\]|\[#[0-9A-Fa-f]{6}\]|rounded-(3xl|\[[0-9]+px\])
 | Spacing | 14 |
 | Radius | 7 |
 | Shadow | 6 |
-| Motion | 15 |
+| Motion | 17 |
 | Layout / Z-index | 31 |
 | Component（含 Reader 与 Heatmap） | 61 |
-| **合计** | **321** |
+| **合计** | **323** |

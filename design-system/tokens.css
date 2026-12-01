@@ -253,6 +253,7 @@
   --yl-duration-instant: 80ms;
   --yl-duration-fast:    120ms;
   --yl-duration-base:    160ms;
+  --yl-duration-dialog:  200ms;
   --yl-duration-slow:    240ms;
   --yl-duration-deliberate: 320ms;
 
@@ -265,6 +266,7 @@
   --yl-motion-enter:   var(--yl-duration-base) var(--yl-ease-out);
   --yl-motion-exit:    var(--yl-duration-fast) var(--yl-ease-in-out);
   --yl-motion-overlay: var(--yl-duration-slow) var(--yl-ease-tide);
+  --yl-motion-dialog:  var(--yl-duration-dialog) var(--yl-ease-out);
   --yl-motion-page:      var(--yl-duration-slow) var(--yl-ease-out);      /* 进入页面：落座 */
   --yl-motion-page-exit: var(--yl-duration-fast) var(--yl-ease-in-out);   /* 离开页面：抽身 */
 }
@@ -487,6 +489,7 @@
     --yl-duration-instant: 1ms;
     --yl-duration-fast: 1ms;
     --yl-duration-base: 1ms;
+    --yl-duration-dialog: 1ms;
     --yl-duration-slow: 1ms;
     --yl-duration-deliberate: 1ms;
   }
