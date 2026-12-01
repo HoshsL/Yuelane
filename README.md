@@ -2,7 +2,9 @@
 
 **Read beyond the words.** 在文字之间，读见更广阔的世界。
 
-阅澜是一款以阅读为中心的外刊学习工具。本仓库目前处于 Phase 0：包含前端品牌壳、后端健康检查、基础配置和数据库迁移入口。阅读器、词典、复习、AI 及用户系统均处于规划阶段。
+阅澜是一款以阅读为中心的外刊学习工具。目前提供本地文章库和专注阅读器。迁移后可阅读内置的四篇英文读本，也可以粘贴英文纯文本导入，按主题或收藏筛选，并按标题、来源或作者搜索。
+
+阅读器支持按段落跳转、保存阅读位置、纸色和白色主题，以及字体、字号、行距和版心设置。朗读使用设备上可用的本地英语语音。生词本、复习和学习报告仍在规划中。
 
 ## 目录
 
@@ -10,15 +12,15 @@
 Yuelane/
 ├── frontend/              React + TypeScript + Vite 前端
 │   └── src/
-│       ├── app/           应用入口和品牌壳
-│       ├── components/    共用组件（预留）
-│       ├── features/      发现、阅读、词汇、复习、报告、设置（预留）
-│       ├── lib/           共用工具（预留）
+│       ├── app/           应用入口、页面切换与导航
+│       ├── components/    按钮、图标和对话框
+│       ├── features/      发现与阅读
+│       ├── lib/           文章 API 与共用类型
 │       └── styles/        全局样式
 ├── backend/               FastAPI、配置、数据库和迁移入口
-│   ├── app/               API 与模块边界
-│   ├── alembic/           Alembic 环境；尚无业务表
-│   └── tests/             基础测试
+│   ├── app/               API、文章模型、查询和导入逻辑
+│   ├── alembic/           数据库迁移与内置读本
+│   └── tests/             配置、健康检查与文章 API 测试
 ├── data/                  本地 SQLite 数据目录，数据库文件不提交
 ├── design-system/         原始设计令牌、品牌资产和静态原型
 ├── docs/                  产品、架构与设计文档
@@ -40,6 +42,7 @@ python -m venv .venv
 Set-Location backend
 python -m pip install -e ".[dev]"
 Set-Location ..
+python -m alembic -c backend/alembic.ini upgrade head
 python -m uvicorn app.main:app --app-dir backend --reload
 ```
 
@@ -53,15 +56,9 @@ npm run dev
 
 前端默认地址为 `http://localhost:5173`；后端健康检查为 `http://127.0.0.1:8000/api/v1/health`，返回 `{"status":"ok"}`。前端开发服务器将 `/api` 请求代理到本地后端。
 
-默认数据库路径为仓库根目录下的 `data/yuelane.db`。如需覆盖，可复制 `.env.example` 为 `.env` 并设置 `YUELANE_DATABASE_URL`，或设置同名环境变量。数据库父目录需事先存在。当前健康检查不连接数据库，也不会创建数据库文件或业务表。
+默认数据库是仓库根目录下的 `data/yuelane-local.db`。首次启动和更新数据版本后需运行迁移。文章、收藏与阅读位置写入 SQLite，阅读偏好保存在当前浏览器。内置读本的封面为生成素材，页面使用仓库自带的品牌资产和系统字体回退。
 
-迁移入口可在仓库根目录执行：
-
-```powershell
-python -m alembic -c backend/alembic.ini upgrade head
-```
-
-当前没有业务迁移；待确认模型后再添加。
+如需使用其他数据库路径，可复制 `.env.example` 为 `.env`，设置 `YUELANE_DATABASE_URL` 并确保父目录存在。若目录保留早期原型的 `data/yuelane.db`，应为本地版使用独立的数据库路径。迁移与内置读本使用版本号识别。健康检查仅验证 API 进程可用。
 
 ## Docker Compose
 
@@ -71,6 +68,8 @@ python -m alembic -c backend/alembic.ini upgrade head
 docker compose up --build
 ```
 
+首次启动及更新后，在另一个终端运行 `docker compose exec backend python -m alembic -c backend/alembic.ini upgrade head`，完成后刷新页面。
+
 前端为 `http://localhost:5173`，后端为 `http://localhost:8000/api/v1/health`。本地 `data/` 挂载到容器内 `/app/data`；通过 `Ctrl+C` 停止服务。Docker 构建需要下载基础镜像及项目依赖。
 
 ## 检查
@@ -78,11 +77,14 @@ docker compose up --build
 ```powershell
 # 激活根目录 .venv 后，在仓库根目录运行
 python -m pytest backend/tests
+python -m alembic -c backend/alembic.ini check
 npm --prefix frontend run build
 docker compose config
 ```
 
 `design-system/index.html` 和 `design-system/layouts.html` 是设计展示与布局原型，不是业务实现。开始新功能前，请先阅读 `docs/` 与根目录 `AGENTS.md`。
+
+前端通过相同来源的 `/api/v1` 访问后端。Lucide 提供设计规范指定的导航和阅读工具图标。
 
 ## AI 辅助代码审查
 
