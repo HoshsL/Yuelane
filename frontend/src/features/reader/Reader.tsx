@@ -11,6 +11,7 @@ import { useReaderSpeech } from "./readerSpeech";
 import { preferenceStyle, RateSelect, ReaderSettings } from "./ReaderSettings";
 import type { Preferences } from "./ReaderSettings";
 import { useArticleMarks } from "./useArticleMarks";
+import { useParagraphSignals } from "./useParagraphSignals";
 import { SenseText } from "./SenseText";
 import { useWordLookup, WordPopover } from "./WordLookup";
 import { useReadingTime } from "./useReadingTime";
@@ -74,7 +75,11 @@ export function Reader({ article, settings, setSettings, onBack, onBookmark, isB
   const progress = useReadingPosition(article.id, article.reading, body);
   const speech = useReaderSpeech(article.paragraphs, settings.ttsRate);
   const sense = useArticleMarks(article.id);
-  const lookup = useWordLookup(article, sense.refresh);
+  const signals = useParagraphSignals(article.uid, body);
+  const lookup = useWordLookup(article, { onMarksChanged: sense.refresh, onLookup: signals.reportLookup });
+  const signalByParagraph = new Map(signals.signals.map((signal) => [signal.paragraph_index, signal]));
+  const hardest = [...signals.signals].filter((signal) => signal.difficulty_signal > 0.15)
+    .sort((a, b) => b.difficulty_signal - a.difficulty_signal).slice(0, 3);
   useReadingTime(article);
   const playing = !!speech.current;
 
@@ -203,14 +208,23 @@ export function Reader({ article, settings, setSettings, onBack, onBookmark, isB
             {panel === "settings" ? <ReaderSettings settings={settings} mobile={mobile} onChange={setSettings} />
               : (
                 <ol className="toc-list">
-                  {article.paragraphs.map(({ position, text }) => (
-                    <li key={position}>
-                      <button type="button" onClick={() => { closePanel(false); scrollToParagraph(position); }}>
-                        <span>第 {position + 1} 段</span>
-                        <span lang="en">{text}</span>
-                      </button>
-                    </li>
-                  ))}
+                  {article.paragraphs.map(({ position, text }) => {
+                    const signal = signalByParagraph.get(position);
+                    return (
+                      <li key={position}>
+                        <button type="button" onClick={() => { closePanel(false); scrollToParagraph(position); }}>
+                          <span>第 {position + 1} 段</span>
+                          <span className="toc-text" lang="en">{text}</span>
+                          {signal && signal.difficulty_signal > 0 && (
+                            <span className="toc-signal" aria-label={`困难度 ${Math.round(signal.difficulty_signal * 100)}`}
+                              data-level={Math.round(signal.difficulty_signal * 100) > 55 ? "high" : Math.round(signal.difficulty_signal * 100) > 25 ? "mid" : "low"}>
+                              <i style={{ width: `${Math.round(signal.difficulty_signal * 100)}%` }} />
+                            </span>
+                          )}
+                        </button>
+                      </li>
+                    );
+                  })}
                 </ol>
               )}
           </div>
@@ -249,6 +263,25 @@ export function Reader({ article, settings, setSettings, onBack, onBookmark, isB
             ))}
           </div>
           <div className="article-end" aria-hidden="true" />
+          {hardest.length > 0 && (
+            <section className="tide-summary" aria-labelledby="tide-heading">
+              <h2 className="section-title" id="tide-heading">阅读潮汐</h2>
+              <p className="tide-note">按停留时长与查词次数估算的段落困难度，不是理解成绩。</p>
+              <ol className="tide-list">
+                {hardest.map((signal) => (
+                  <li key={signal.paragraph_index}>
+                    <span className="tide-index">第 {signal.paragraph_index + 1} 段</span>
+                    <span className="tide-bar" aria-hidden="true"><i data-level={signal.difficulty_signal > 0.55 ? "high" : "mid"}
+                      style={{ width: `${Math.round(signal.difficulty_signal * 100)}%` }} /></span>
+                    <span className="tide-evidence">
+                      查词 {signal.lookups} 次 · 停留 {Math.round(signal.dwell_seconds)} 秒
+                      {signal.top_senses.length > 0 && <> · {signal.top_senses.slice(0, 2).map((sense) => sense.lemma).join("、")}</>}
+                    </span>
+                  </li>
+                ))}
+              </ol>
+            </section>
+          )}
         </article>
 
         {progress.timeHint && !playing && !panel && (

@@ -69,7 +69,14 @@ type State =
 
 export type WordLookup = ReturnType<typeof useWordLookup>;
 
-export function useWordLookup(article: Article, onMarksChanged?: () => void) {
+type LookupOptions = {
+  onMarksChanged?: () => void;
+  onLookup?: (wordSenseId: number) => void;
+};
+
+export function useWordLookup(article: Article, options: LookupOptions = {}) {
+  const handlers = useRef(options);
+  handlers.current = options;
   const [target, setTarget] = useState<Target | null>(null);
   const [state, setState] = useState<State>({ status: "loading" });
   const [keptAs, setKeptAs] = useState<number | null>(null);
@@ -108,7 +115,11 @@ export function useWordLookup(article: Article, onMarksChanged?: () => void) {
     if (!target) return;
     let active = true;
     resolveWord(target.sentence, target.surface)
-      .then((result) => { if (active) setState({ status: "ready", result }); })
+      .then((result) => {
+        if (!active) return;
+        setState({ status: "ready", result });
+        if (result.word_sense_id !== null) handlers.current.onLookup?.(result.word_sense_id);
+      })
       .catch((error: unknown) => {
         if (!active) return;
         const message = error instanceof ApiError ? error.message : "查词失败，请稍后再试。";
@@ -129,7 +140,7 @@ export function useWordLookup(article: Article, onMarksChanged?: () => void) {
       });
       setKeptAs(word.word_sense_id);
       setNotice("已收进生词本，今天复习时会出现。");
-      onMarksChanged?.();
+      handlers.current.onMarksChanged?.();
     } catch (error) {
       setNotice(error instanceof ApiError ? error.message : "未能收进生词本，请稍后再试。");
     }

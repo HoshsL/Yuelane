@@ -151,6 +151,38 @@ export type ArticleMarks = {
 export const loadArticleMarks = (articleId: number) =>
   apiGet<ArticleMarks>(`/articles/${articleId}/marks`);
 
+export type ParagraphSignal = {
+  paragraph_index: number;
+  lookups: number;
+  explain_requests: number;
+  repeat_reads: number;
+  dwell_seconds: number;
+  excluded_dwells: number;
+  difficulty_signal: number;
+  evidence: Record<string, number>;
+  top_senses: { word_sense_id: number; lemma: string; sense_key: string; count: number }[];
+};
+
+export type TideMap = {
+  article_id: string;
+  paragraphs: ParagraphSignal[];
+  excluded_dwells: number;
+  note: string;
+};
+
+export type ParagraphEvent = {
+  paragraph_index: number;
+  event_type: "paragraph_enter" | "paragraph_exit" | "lookup" | "repeat_read" | "explain_request";
+  word_sense_id?: number;
+  dwell_seconds?: number;
+};
+
+export const reportParagraphEvent = (articleUid: string, event: ParagraphEvent) =>
+  apiPost<void>(`/articles/${articleUid}/paragraph-events`, event);
+
+export const loadTideMap = (articleUid: string) =>
+  apiGet<TideMap>(`/articles/${articleUid}/tide-map`);
+
 export const resolveWord = (sentence: string, surface: string) =>
   apiPost<ResolveResult>("/lexicon/resolve", { sentence, surface });
 
