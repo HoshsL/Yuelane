@@ -12,6 +12,7 @@
 | 页面布局、品牌或交互 | [设计语言](./design-language.md)的对应章节、[页面布局原型](../design-system/layouts.html) | 查看目标页面、断点、交互层级和设计红线。 |
 | 色彩、字号、间距或其他 Token | [Token 规范](./design-tokens.md)、[tokens.css](../design-system/tokens.css) | 文档说明语义与用途；CSS 是当前实际生效的变量定义。 |
 | 组件 | [组件设计系统](./design-system.md)的对应组件、[设计展示页](../design-system/index.html) | 查看状态、尺寸、键盘与无障碍要求；先确认组件是否已经实现。 |
+| 动效、页面切换与转场 | [设计语言 §7 动效体系](./design-language.md#7-动效体系)、[展示页动效区](../design-system/index.html#motion) | 时长与曲线 token、页面切换矩阵、组件切换节奏；对照验收清单 G 组。 |
 | 设计检查 | [设计验收清单](./design-review-checklist.md) | 只核对本次交付适用的条目，记录通过、未通过、未验证和不适用。 |
 | 标志与 favicon | [标志规范](./design-language.md#21-标志概念开卷见澜)、[logo.svg](../design-system/logo.svg)、[favicon.svg](../design-system/favicon.svg) | 复用现有资产；最终商用授权状态见决策记录。 |
 
