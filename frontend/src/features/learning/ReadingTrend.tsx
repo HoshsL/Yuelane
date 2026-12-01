@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { prefersReducedMotion } from "../../lib/motion";
-import type { StudyDay } from "./learning";
+import type { StudyDay } from "./types";
 
 export function ReadingTrend({ days, theme }: { days: StudyDay[]; theme: "light" | "dark" }) {
   const canvas = useRef<HTMLCanvasElement>(null);

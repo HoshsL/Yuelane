@@ -172,7 +172,7 @@ export function localDay(date = new Date()) {
   return local.toISOString().slice(0, 10);
 }
 
-export function loadReport(signal?: AbortSignal) {
+export function loadReport() {
   const params = new URLSearchParams({ today: localDay(), offset_minutes: String(-new Date().getTimezoneOffset()) });
   return apiGet<StudyReport>(`/insights/report?${params}`);
 }

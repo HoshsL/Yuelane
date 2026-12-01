@@ -3,7 +3,7 @@ import type { MouseEvent } from "react";
 import { flushSync } from "react-dom";
 import { Discovery } from "../features/library/Discovery";
 import { useLibrary } from "../features/library/useDiscovery";
-import { useLearningPreview } from "../features/learning/learning";
+import { useReport } from "../features/learning/useReport";
 import { Reports } from "../features/learning/Reports";
 import { Review, ReviewSession } from "../features/learning/Review";
 import { Vocabulary } from "../features/learning/Vocabulary";
@@ -78,7 +78,7 @@ export function App() {
     },
   });
   const id = readerId(navigation.path);
-  const study = useLearningPreview(["/review", "/review/session", "/reports"].includes(navigation.path));
+  const report = useReport(navigation.path === "/reports");
   const library = useLibrary(navigation.path === "/", revision);
   const article = id ? opened.current.get(id) : undefined;
   const readingError = readError?.id === id ? readError?.kind : undefined;
@@ -193,7 +193,7 @@ export function App() {
       isBookmarking={isBookmarking} bookmarkError={bookmarkError} />,
     "/vocabulary": <Vocabulary active={navigation.path === "/vocabulary"} />,
     "/review": <Review active={navigation.path === "/review"} />,
-    "/reports": <Reports data={study.data} loading={study.loading} theme={appearance.resolved} />,
+    "/reports": <Reports data={report.data} loading={report.loading} theme={appearance.resolved} />,
   };
   const section = pages[navigation.path as keyof typeof pages] ?? <SectionPage />;
 

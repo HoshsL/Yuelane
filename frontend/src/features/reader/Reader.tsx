@@ -11,6 +11,7 @@ import { useReaderSpeech } from "./readerSpeech";
 import { preferenceStyle, RateSelect, ReaderSettings } from "./ReaderSettings";
 import type { Preferences } from "./ReaderSettings";
 import { useWordLookup, WordPopover } from "./WordLookup";
+import { useReadingTime } from "./useReadingTime";
 
 type Panel = "contents" | "settings";
 
@@ -71,6 +72,7 @@ export function Reader({ article, settings, setSettings, onBack, onBookmark, isB
   const progress = useReadingPosition(article.id, article.reading, body);
   const speech = useReaderSpeech(article.paragraphs, settings.ttsRate);
   const lookup = useWordLookup(article);
+  useReadingTime(article);
   const playing = !!speech.current;
 
   useEffect(() => {

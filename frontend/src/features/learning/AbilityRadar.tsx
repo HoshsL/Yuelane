@@ -1,8 +1,8 @@
 import { useEffect, useRef } from "react";
 import { prefersReducedMotion } from "../../lib/motion";
-import type { LearningData } from "./learning";
+import type { Skill } from "./types";
 
-export function AbilityRadar({ skills, theme }: { skills: LearningData["skills"]; theme: "light" | "dark" }) {
+export function AbilityRadar({ skills, theme }: { skills: Skill[]; theme: "light" | "dark" }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const revealed = useRef(false);
 
@@ -92,7 +92,7 @@ export function AbilityRadar({ skills, theme }: { skills: LearningData["skills"]
   return <figure className="ability-radar">
     <canvas ref={canvas} aria-hidden="true" />
     <dl className="radar-axes" aria-label="各项能力得分，满分 100">
-      {skills.map(({ label, score }) => <div key={label}><dt>{label}</dt><dd>{score}</dd></div>)}
+      {skills.map(({ label, score, hint }) => <div key={label} title={hint}><dt>{label}</dt><dd>{score}</dd></div>)}
     </dl>
   </figure>;
 }
