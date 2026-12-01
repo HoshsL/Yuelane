@@ -1,16 +1,12 @@
 import type { PropsWithChildren, ReactNode } from "react";
 import { ActionLink } from "../../components/Controls";
 
-export function StudyPage({ title, children, aside, description }: PropsWithChildren<{
-  title: string; aside?: ReactNode; description?: string;
+export function StudyPage({ title, children, aside }: PropsWithChildren<{
+  title: string; aside?: ReactNode;
 }>) {
   return <main id="main-content" className="library-content page-content study-page" tabIndex={-1}>
-    <header className="page-heading study-heading">
-      <div><h1 className="page-title" tabIndex={-1}>{title}</h1>
-        {description && <p className="muted">{description}</p>}
-      </div>
-      {aside}
-    </header>
+    <h1 className="sr-only" tabIndex={-1}>{title}</h1>
+    {aside && <div className="study-toolbar">{aside}</div>}
     {children}
   </main>;
 }

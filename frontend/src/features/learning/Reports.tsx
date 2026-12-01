@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import type { CSSProperties } from "react";
 import { ArrowUpRight, BookOpen, X } from "lucide-react";
 import { ActiveIndicator } from "../../components/ActiveIndicator";
 import { Icon, IconButton } from "../../components/Controls";
@@ -7,6 +8,7 @@ import { prefersReducedMotion } from "../../lib/motion";
 import { localDate } from "./learning";
 import type { LearningData, StudyDay } from "./learning";
 import { StudyEmpty, StudyLoading, StudyPage } from "./StudyPage";
+import { AbilityRadar } from "./AbilityRadar";
 
 const ranges = [{ label: "近 7 天", length: 7 }, { label: "近 30 天", length: 30 }, { label: "全部", length: 182 }];
 
@@ -49,6 +51,7 @@ function Calendar({ data }: { data: LearningData }) {
           const intensity = day.minutes + day.reviewed;
           const level = intensity === 0 ? 0 : intensity < 16 ? 1 : intensity < 32 ? 2 : intensity < 50 ? 3 : 4;
           return day.date > today ? <span key={day.date} aria-hidden="true" /> : <button key={day.date} type="button"
+            style={{ "--week": Math.floor(index / 7) } as CSSProperties}
             data-level={level} data-date={day.date} data-today={day.date === today || undefined} tabIndex={day.date === focusDate ? 0 : -1}
             aria-pressed={day.date === selected?.date} aria-label={dayLabel(day)} title={dayLabel(day)}
             onFocus={() => { focused.current = day.date; setFocusDate(day.date); }}
@@ -89,9 +92,9 @@ function Trend({ days, theme }: { days: StudyDay[]; theme: "light" | "dark" }) {
     if (!node || !context) return;
     const from = previous.current;
     const target = days.map((day) => day.minutes);
-    previous.current = target;
     let animation = 0;
-    let fraction = from.length && !prefersReducedMotion() ? 0 : 1;
+    let fraction = prefersReducedMotion() ? 1 : 0;
+    if (fraction === 1) previous.current = target;
     let width = 0;
     let height = 0;
     const palette = getComputedStyle(node);
@@ -106,7 +109,7 @@ function Trend({ days, theme }: { days: StudyDay[]; theme: "light" | "dark" }) {
       const baseline = height - padding.y;
       const right = width - 14;
       const values = target.map((value, i) => {
-        const old = from[Math.round(i * (from.length - 1) / Math.max(1, target.length - 1))] ?? value;
+        const old = from[Math.round(i * (from.length - 1) / Math.max(1, target.length - 1))] ?? 0;
         return old + (value - old) * fraction;
       });
       const points = values.map((value, i) => ({
@@ -168,6 +171,7 @@ function Trend({ days, theme }: { days: StudyDay[]; theme: "light" | "dark" }) {
         fraction = 1 - (1 - progress) ** 3;
         paint();
         if (progress < 1) animation = requestAnimationFrame(tick);
+        else previous.current = target;
       };
       animation = requestAnimationFrame(tick);
     }
@@ -208,7 +212,7 @@ function ReportBody({ data, period, setPeriod, theme }: {
   const newWords = shown.reduce((sum, day) => sum + day.words, 0);
   const scheduled = shown.reduce((sum, day) => sum + day.scheduled, 0);
   const reviewed = shown.reduce((sum, day) => sum + day.reviewed, 0);
-  return <StudyPage title="学习报告" description="回顾阅读时间与词汇积累。"
+  return <StudyPage title="学习报告"
     aside={<div className="theme-tabs" role="group" aria-label="报告周期">
       {ranges.map(({ label }, index) => <button key={label} type="button" aria-pressed={period === index} onClick={() => setPeriod(index)}><span data-indicator-label>{label}</span></button>)}
       <ActiveIndicator selection={String(period)} activeSelector='[aria-pressed="true"]' />
@@ -221,11 +225,9 @@ function ReportBody({ data, period, setPeriod, theme }: {
     </dl>
     <div className="report-overview report-band">
       <Calendar data={data} />
-      <section className="report-panel" aria-labelledby="ability-heading"><h2 className="section-title" id="ability-heading">能力画像</h2>
-        <ul className="report-abilities">{data.skills.map(({ label, score }) => <li key={label}>
-          <span>{label}</span><span className="muted">{score}</span>
-          <meter min={0} max={100} value={score} aria-label={label} />
-        </li>)}</ul>
+      <section className="report-panel" aria-labelledby="ability-heading">
+        <div className="section-heading"><h2 className="section-title" id="ability-heading">能力画像</h2><small className="muted">满分 100</small></div>
+        <AbilityRadar skills={data.skills} theme={theme} />
       </section>
     </div>
     <Trend days={shown} theme={theme} />

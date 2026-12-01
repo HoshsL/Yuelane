@@ -1,13 +1,9 @@
-.study-page .study-heading {
+.study-page { padding-block-start: var(--yl-space-8); }
+.study-toolbar {
   display: flex;
-  flex-wrap: wrap;
-  align-items: end;
-  justify-content: space-between;
-  gap: var(--yl-space-4);
-  padding-block: var(--yl-space-12) var(--yl-space-8);
+  justify-content: flex-end;
+  margin-block-end: var(--yl-space-4);
 }
-.study-page .study-heading > :not(:first-child) { margin-top: 0; }
-.study-heading .muted { margin-top: var(--yl-space-2); }
 .study-empty { border-top: 1px solid var(--yl-border-default); }
 .study-stat-strip {
   display: flex;
@@ -242,6 +238,11 @@
   background: var(--yl-surface-sunken);
   transition: outline-color var(--yl-motion-hover);
 }
+.activity-days button:not([data-level="0"]) {
+  animation: activity-enter var(--yl-motion-enter) both;
+  animation-delay: calc(var(--week) * 4ms);
+}
+@keyframes activity-enter { from { opacity: 0.18; } }
 .activity-days [data-level="1"] { background: var(--yl-mastery-1); }
 .activity-days [data-level="2"] { background: var(--yl-mastery-2); }
 .activity-days [data-level="3"] { background: var(--yl-mastery-3); }
@@ -259,15 +260,25 @@
   border-radius: var(--yl-popover-radius); box-shadow: var(--yl-popover-shadow);
 }
 .activity-detail a { color: var(--yl-text-link); text-decoration: underline; }
-.report-abilities { display: grid; gap: var(--yl-space-4); margin-top: var(--yl-space-4); }
-.report-abilities li { display: grid; grid-template-columns: 1fr auto; gap: var(--yl-space-1) var(--yl-space-2); font-size: var(--yl-text-body-s-size); }
-.report-abilities meter {
-  grid-column: 1 / -1; width: 100%; height: 6px; appearance: none;
-  background: var(--yl-surface-sunken); border: 0; border-radius: var(--yl-radius-full); overflow: hidden;
+.ability-radar {
+  position: relative;
+  inline-size: min(100%, 420px);
+  min-block-size: 220px;
+  aspect-ratio: 1.45;
+  margin: var(--yl-space-4) auto 0;
 }
-.report-abilities meter::-webkit-meter-bar { height: 6px; background: var(--yl-surface-sunken); border: 0; }
-.report-abilities meter::-webkit-meter-optimum-value { background: var(--yl-chart-1); }
-.report-abilities meter::-moz-meter-bar { background: var(--yl-chart-1); }
+.ability-radar canvas, .radar-axes { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; }
+.radar-axes { font-size: var(--yl-text-caption-size); text-align: center; }
+.radar-axes > div { position: absolute; }
+.radar-axes dt { color: var(--yl-text-secondary); }
+.radar-axes dd { font-weight: var(--yl-weight-semibold); font-variant-numeric: tabular-nums; }
+.radar-axes > :is(:first-child, :nth-child(4)) { inset-inline-start: 50%; translate: -50% 0; }
+.radar-axes > :first-child { inset-block-start: 0; }
+.radar-axes > :nth-child(4) { inset-block-end: 0; }
+.radar-axes > :is(:nth-child(2), :nth-child(3)) { inset-inline-end: 0; }
+.radar-axes > :is(:nth-child(5), :nth-child(6)) { inset-inline-start: 0; }
+.radar-axes > :is(:nth-child(2), :nth-child(6)) { inset-block-start: 25%; }
+.radar-axes > :is(:nth-child(3), :nth-child(5)) { inset-block-end: 25%; }
 .reading-trend { display: block; width: 100%; height: 220px; margin-top: var(--yl-space-3); }
 .trend-data { font-size: var(--yl-text-caption-size); color: var(--yl-text-secondary); }
 .trend-data summary { width: fit-content; cursor: pointer; }
@@ -292,7 +303,7 @@
   .report-overview { grid-template-columns: minmax(0, 1fr); gap: var(--yl-space-8); }
 }
 @media (max-width: 767px) {
-  .study-page .study-heading { padding-block: var(--yl-space-8) var(--yl-space-6); }
+  .study-page { padding-block-start: var(--yl-space-6); }
   .study-stat-strip { column-gap: var(--yl-space-3); }
   .study-stat-strip > :not(:first-child) { padding-inline-start: var(--yl-space-2); }
   .word-controls-fields { width: 100%; }
@@ -317,6 +328,7 @@
   .reading-trend { height: 180px; }
 }
 @media (prefers-reduced-motion: reduce) {
+  .activity-days button:not([data-level="0"]) { animation: none; }
   .review-card-inner, .review-card[data-flipped] .review-card-inner, .review-back { transform: none; }
   .review-face { opacity: 1; transition: opacity 120ms; }
   .review-face[aria-hidden="true"] { opacity: 0; pointer-events: none; }

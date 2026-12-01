@@ -37,6 +37,9 @@ export function mockLearning(): LearningData {
       cover: index === 0 ? new URL("./covers/low-tide-small.webp", import.meta.url).href
         : index === 1 ? new URL("./covers/reading-room-small.webp", import.meta.url).href : undefined,
     })),
-    skills: [{ label: "词汇广度", score: 72 }, { label: "长难句", score: 58 }, { label: "阅读速度", score: 64 }, { label: "坚持度", score: 78 }],
+    skills: [
+      { label: "词汇广度", score: 72 }, { label: "语境推断", score: 65 }, { label: "长句理解", score: 58 },
+      { label: "主旨提炼", score: 82 }, { label: "信息定位", score: 76 }, { label: "细节理解", score: 69 },
+    ],
   };
 }

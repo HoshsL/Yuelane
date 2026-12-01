@@ -10,7 +10,7 @@ const ratings = ["忘记", "困难", "记得", "简单"] as const;
 
 export function Review({ preview }: { preview: LearningPreview }) {
   const due = preview.data?.words.filter((word) => word.due).length ?? 0;
-  return <StudyPage title="复习" description="在原来的语境里，再遇见这些词。">
+  return <StudyPage title="复习">
     {preview.loading ? <StudyLoading /> : due > 0 ? <section className="review-entry" aria-labelledby="review-plan">
       <p className="editorial-kicker">今日复习</p>
       <h2 className="section-title" id="review-plan">{due} 个词等你回顾</h2>

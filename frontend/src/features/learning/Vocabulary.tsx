@@ -87,8 +87,8 @@ export function Vocabulary({ preview }: { preview: LearningPreview }) {
     });
   }
 
-  return <StudyPage title="生词本" description="把生词留在读到它的语境里。"
-    aside={preview.data && <Button variant="primary" onClick={() => { setProblem(""); setOverlay("add"); }}><Icon icon={Plus} />添加单词</Button>}>
+  const addButton = <Button variant="primary" onClick={() => { setProblem(""); setOverlay("add"); }}><Icon icon={Plus} />添加单词</Button>;
+  return <StudyPage title="生词本" aside={preview.data && !words.length && addButton}>
     {preview.loading ? <StudyLoading /> : !words.length ? <StudyEmpty>生词本还没有词条。</StudyEmpty> : <>
       <div className="study-stat-strip">
         <span>全部 <strong>{words.length}</strong></span>
@@ -112,6 +112,7 @@ export function Vocabulary({ preview }: { preview: LearningPreview }) {
           <SelectControl className="word-order" aria-label="生词排序" value={sort} onChange={(event) => { setSort(event.target.value); setLimit(6); }}>
             <option value="recent">最近添加</option><option value="alphabetical">按字母排序</option>
           </SelectControl>
+          {addButton}
         </div>
       </div>
       <ResultsMotion pending={false}>
