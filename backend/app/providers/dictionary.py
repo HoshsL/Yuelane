@@ -8,6 +8,8 @@ copy. ECDICT is an adapter, not a second mastery store.
 
 from __future__ import annotations
 
+import csv
+import gzip
 import hashlib
 import re
 import sqlite3
@@ -171,30 +173,64 @@ class EcdictDictionary:
     def _records(rows: list[sqlite3.Row]) -> tuple[SenseRecord, ...]:
         records: dict[str, SenseRecord] = {}
         for row in rows:
-            lemma = str(row["word"]).strip().lower()
-            if not lemma:
-                continue
-            translation_lines = _definition_lines(row["translation"])
-            english_lines = _definition_lines(row["definition"])
-            raw_pos = str(row["pos"] or "").strip()
-            for index, chinese in enumerate(translation_lines):
-                pos, chinese = _split_pos(chinese, raw_pos)
-                english = english_lines[index] if index < len(english_lines) else None
-                digest = hashlib.sha1(
-                    f"{pos or ''}|{chinese}|{english or ''}".encode("utf-8")
-                ).hexdigest()[:12]
-                record = SenseRecord(
-                    sense_key=f"{lemma}#{pos or 'x'}#ecdict-{digest}",
-                    lemma=lemma,
-                    pos=pos,
-                    definition_zh=chinese,
-                    definition_en=english,
-                    cues=_definition_cues(english),
-                    phonetic=str(row["phonetic"] or "").strip() or None,
-                    source="ecdict",
-                )
+            for record in records_from_fields(
+                word=str(row["word"]),
+                phonetic=row["phonetic"],
+                definition=row["definition"],
+                translation=row["translation"],
+                pos=row["pos"],
+                source="ecdict",
+            ):
                 records.setdefault(record.sense_key, record)
         return tuple(records.values())
+
+
+def records_from_fields(
+    *,
+    word: object,
+    phonetic: object,
+    definition: object,
+    translation: object,
+    pos: object,
+    source: str,
+) -> tuple[SenseRecord, ...]:
+    """Split one raw dictionary row into sense records.
+
+    Shared by the SQLite reader and the bundle builder so a sense keeps the same
+    key whichever provider supplied it: a word kept with the bundled dictionary
+    still resolves after the full ECDICT file is installed.
+    """
+    lemma = str(word).strip().lower()
+    if not lemma:
+        return ()
+    records: list[SenseRecord] = []
+    seen: set[str] = set()
+    translation_lines = _definition_lines(translation)
+    english_lines = _definition_lines(definition)
+    raw_pos = str(pos or "").strip()
+    for index, chinese in enumerate(translation_lines):
+        sense_pos, chinese = _split_pos(chinese, raw_pos)
+        english = english_lines[index] if index < len(english_lines) else None
+        digest = hashlib.sha1(
+            f"{sense_pos or ''}|{chinese}|{english or ''}".encode("utf-8")
+        ).hexdigest()[:12]
+        sense_key = f"{lemma}#{sense_pos or 'x'}#ecdict-{digest}"
+        if sense_key in seen:
+            continue
+        seen.add(sense_key)
+        records.append(
+            SenseRecord(
+                sense_key=sense_key,
+                lemma=lemma,
+                pos=sense_pos,
+                definition_zh=chinese,
+                definition_en=english,
+                cues=_definition_cues(english),
+                phonetic=str(phonetic or "").strip() or None,
+                source=source,
+            )
+        )
+    return tuple(records)
 
 
 def _definition_lines(value: object) -> list[str]:
@@ -374,15 +410,99 @@ SEED_SENSES: tuple[SenseRecord, ...] = (
 
 SEED_DICTIONARY = SeedDictionary(SEED_SENSES)
 
+BUNDLED_PATH = Path(__file__).resolve().parents[1] / "resources" / "dictionary.csv.gz"
+
+
+class BundledDictionary:
+    """The compact dictionary that ships with the repository.
+
+    It is a frequency-ranked subset of ECDICT, so the application has working
+    vocabulary without any download. Records carry their final sense keys, which
+    keeps identity stable if the full ECDICT file is installed later.
+    """
+
+    def __init__(self, path: Path | str) -> None:
+        self.path = Path(path)
+        index: dict[str, list[SenseRecord]] = {}
+        self._by_key: dict[str, SenseRecord] = {}
+        with gzip.open(self.path, "rt", encoding="utf-8", newline="") as stream:
+            for row in csv.DictReader(stream):
+                english = row.get("definition_en") or None
+                record = SenseRecord(
+                    sense_key=row["sense_key"],
+                    lemma=row["lemma"],
+                    pos=row.get("pos") or None,
+                    definition_zh=row["definition_zh"],
+                    definition_en=english,
+                    cues=_definition_cues(english),
+                    phonetic=row.get("phonetic") or None,
+                    source="bundled",
+                )
+                index.setdefault(record.lemma, []).append(record)
+                self._by_key[record.sense_key] = record
+        self._index = {lemma: tuple(records) for lemma, records in index.items()}
+
+    def lookup(self, lemma: str) -> tuple[SenseRecord, ...]:
+        return self._index.get(lemma.lower(), ())
+
+    def find(self, sense_key: str) -> SenseRecord | None:
+        return self._by_key.get(sense_key)
+
+    def entries(self, *, limit: int = 200) -> tuple[SenseRecord, ...]:
+        return tuple(list(self._by_key.values())[:limit])
+
+
+class CompositeDictionary:
+    """Ask each provider in turn; the first one that knows the lemma answers."""
+
+    def __init__(self, *providers: DictionaryProvider) -> None:
+        self.providers = providers
+
+    def lookup(self, lemma: str) -> tuple[SenseRecord, ...]:
+        for provider in self.providers:
+            found = provider.lookup(lemma)
+            if found:
+                return found
+        return ()
+
+    def find(self, sense_key: str) -> SenseRecord | None:
+        for provider in self.providers:
+            found = provider.find(sense_key)
+            if found is not None:
+                return found
+        return None
+
+    def entries(self, *, limit: int = 200) -> tuple[SenseRecord, ...]:
+        collected: list[SenseRecord] = []
+        for provider in self.providers:
+            if len(collected) >= limit:
+                break
+            collected.extend(provider.entries(limit=limit - len(collected)))
+        return tuple(collected[:limit])
+
+
+@lru_cache(maxsize=1)
+def _bundled_dictionary(path: Path) -> BundledDictionary:
+    """Parse the shipped bundle once; rebuilding the index is pure overhead."""
+    return BundledDictionary(path)
+
 
 @lru_cache(maxsize=1)
 def get_dictionary_provider() -> DictionaryProvider:
-    """Use ECDICT when configured, otherwise retain the seed fallback."""
+    """Prefer curated senses, then the widest dictionary available.
+
+    The hand-written seed senses resolve ambiguous words far better than derived
+    cues, so they answer first. Below them the full ECDICT file is used when it
+    is configured, otherwise the subset bundled with the repository — a fresh
+    checkout is never without a dictionary.
+    """
     configured = get_settings().ecdict_path.strip()
     if configured:
         path = Path(configured)
         if not path.is_absolute():
             path = REPOSITORY_ROOT / path
         if path.is_file():
-            return EcdictDictionary(path)
-    return SEED_DICTIONARY
+            return CompositeDictionary(SEED_DICTIONARY, EcdictDictionary(path))
+    if BUNDLED_PATH.is_file():
+        return CompositeDictionary(SEED_DICTIONARY, _bundled_dictionary(BUNDLED_PATH))
+    return CompositeDictionary(SEED_DICTIONARY)

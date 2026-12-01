@@ -42,8 +42,10 @@ def test_reading_module_can_trigger_index_and_annotation_server_side() -> None:
                 article_id=article_id,
                 sentences=[sentence],
             )
-            assert annotations[0].sense_key == "address#v#deal_with"
-            assert persisted == 1
-            assert len(sense_marks(session, article_id=article_id, user_id=1)) == 1
+            address = next(item for item in annotations if item.surface == "address")
+            assert address.sense_key == "address#v#deal_with"
+            assert persisted >= 1
+            marks = sense_marks(session, article_id=article_id, user_id=1)
+            assert any(sense.sense_key == "address#v#deal_with" for _o, _m, sense in marks)
     finally:
         engine.dispose()

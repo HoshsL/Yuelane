@@ -17,6 +17,17 @@ from tests.ids import ARTICLE_1, SENTENCE_10
 SENSE_KEY = "address#v#deal_with"
 
 
+@pytest.fixture(autouse=True)
+def isolate_dictionary(monkeypatch):
+    """Keep tests hermetic: never read a dictionary installed on this machine."""
+    monkeypatch.setenv("YUELANE_ECDICT_PATH", "")
+    get_settings.cache_clear()
+    get_dictionary_provider.cache_clear()
+    yield
+    get_dictionary_provider.cache_clear()
+    get_settings.cache_clear()
+
+
 @pytest.fixture()
 def client(monkeypatch):
     """A client bound to a fresh in-memory database for each test."""
