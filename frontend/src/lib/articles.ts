@@ -17,6 +17,8 @@ export type ReadingPosition = {
 
 export type ReadingState = ReadingPosition & { bookmarked: boolean };
 
+export type ArticleCover = { src: string; srcSet?: string; alt: string };
+
 export type ArticleSummary = {
   id: number;
   title: string;
@@ -25,6 +27,7 @@ export type ArticleSummary = {
   topic: Topic;
   intro: string | null;
   cover_key: string | null;
+  cover?: ArticleCover;
   reading_minutes: number;
   reading: ReadingState;
 };
@@ -41,7 +44,9 @@ export class ApiError extends Error {
 }
 
 async function request<T>(path: string, options?: RequestInit): Promise<T> {
-  const response = await fetch("/api/v1/articles" + path, options);
+  const response = import.meta.env.DEV && ["development", "test"].includes(import.meta.env.MODE)
+    ? (await import("../../mocks/articles")).mockArticles(path, options)
+    : await fetch("/api/v1/articles" + path, options);
   if (!response.ok) throw new ApiError(response.status);
   return response.json() as Promise<T>;
 }

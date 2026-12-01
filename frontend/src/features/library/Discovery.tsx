@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import type { KeyboardEvent } from "react";
-import { ArrowRight, Bookmark, ImageOff, Plus } from "lucide-react";
+import { ArrowRight, BookOpen, Bookmark, ImageOff, Plus } from "lucide-react";
 import { ActionLink, Button, Icon } from "../../components/Controls";
 import { articleHref, listArticles, loadEdition, TOPICS } from "../../lib/articles";
 import type { ArticlePage, ArticleSummary, Edition, Topic } from "../../lib/articles";
@@ -14,11 +14,6 @@ const themes: { value: Topic | ""; label: string }[] = [
   { value: "society", label: "社会" },
   { value: "technology", label: "技术" },
 ];
-
-const covers: Record<string, { base: string; alt: string }> = {
-  "low-tide": { base: "/covers/low-tide", alt: "退潮后的岩岸，一条深绿色水道穿过裸露的石面" },
-  "reading-room": { base: "/covers/reading-room", alt: "图书馆阅览室的木桌、书架和透进自然光的窗户" },
-};
 
 export function useLibrary(revision: number) {
   const [edition, setEdition] = useState<Edition>();
@@ -56,13 +51,13 @@ export function useLibrary(revision: number) {
 }
 
 function Cover({ article, eager = false }: { article: ArticleSummary; eager?: boolean }) {
-  const cover = article.cover_key ? covers[article.cover_key] : undefined;
+  const cover = article.cover;
   if (!cover) return <span className="article-cover cover-empty" aria-hidden="true"><Icon icon={ImageOff} size={24} /></span>;
   return (
     <img
       className="article-cover"
-      src={cover.base + ".webp"}
-      srcSet={cover.base + "-small.webp 636w, " + cover.base + ".webp 1104w"}
+      src={cover.src}
+      srcSet={cover.srcSet}
       sizes={eager ? "(max-width: 767px) calc(100vw - 40px), (max-width: 1023px) calc(100vw - 64px), 548px" : "(max-width: 767px) 96px, 620px"}
       width={1104}
       height={736}
@@ -93,6 +88,8 @@ export function Discovery({ library, onImport, onBookmark, isBookmarking, bookma
   const feature = library.edition?.featured;
   const picks = library.edition?.picks ?? [];
   const page = library.current?.data;
+  const emptyLibrary = library.edition && !feature && !picks.length && !library.topic
+    && !library.bookmarked && page?.items.length === 0;
 
   function onTabKey(event: KeyboardEvent<HTMLButtonElement>, index: number) {
     const last = themes.length - 1;
@@ -138,8 +135,8 @@ export function Discovery({ library, onImport, onBookmark, isBookmarking, bookma
         <div className="page-heading">
           <h1 className="page-title" tabIndex={-1}>发现</h1>
           {library.editionFailed
-            ? <><p className="error-text" role="alert">无法载入读本。请确认本地服务已运行。</p><Button onClick={library.retry}>重试</Button></>
-            : !library.edition && <p role="status" className="muted">正在载入读本…</p>}
+            ? <><p className="error-text" role="alert">无法载入精选。请确认本地服务已运行。</p><Button onClick={library.retry}>重试</Button></>
+            : !library.edition && <p role="status" className="muted">正在载入精选…</p>}
         </div>
       )}
 
@@ -174,7 +171,13 @@ export function Discovery({ library, onImport, onBookmark, isBookmarking, bookma
         </section>
       )}
 
-      <section className="catalog" aria-labelledby="catalog-title">
+      {emptyLibrary ? (
+        <div className="section-empty">
+          <Icon icon={BookOpen} size={24} />
+          <p>导入一篇英文文章，开始阅读。</p>
+          <Button variant="primary" onClick={onImport}>导入文章</Button>
+        </div>
+      ) : <section className="catalog" aria-labelledby="catalog-title">
         <div className="section-heading">
           <h2 className="section-title" id="catalog-title">文章库</h2>
           <Button onClick={onImport}><Icon icon={Plus} />导入文章</Button>
@@ -227,7 +230,7 @@ export function Discovery({ library, onImport, onBookmark, isBookmarking, bookma
             </div>
           )}
         </div>
-      </section>
+      </section>}
     </main>
   );
 }
