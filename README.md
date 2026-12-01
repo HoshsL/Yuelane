@@ -6,6 +6,8 @@
 
 阅读器支持按段落跳转、保存阅读位置、纸色和白色主题，以及字体、字号、行距和版心设置。朗读使用设备上可用的本地英语语音。阅读时点一下正文里的词即可查看义项；本地词典没有收录的词，可以自己写一句释义后收进生词本。收下的词按 FSRS 排期复习，学习报告汇总阅读时长、收词与复习保持情况。
 
+正文会随掌握程度退潮：新词带明显标记，越熟标记越淡，掌握后与普通正文无异。阅读过程中记录的停留与查词会汇总成段落潮汐图，复习时优先给出该词在另一篇文章里的语境。
+
 文章库之外还提供四个按需使用的学习实验室：
 
 - **SyntaxLab**：主干提取、显式从句折叠、结构关系与语法成分解释。
@@ -109,6 +111,9 @@ npm run dev:api
 | `GET` | `/articles/{article_id}/sense-marks` | 取回文章的义项标记 |
 | `POST` | `/articles/{article_id}/paragraph-events` | 上报段落级阅读事件 |
 | `GET` | `/articles/{article_id}/tide-map` | 读取阅读潮汐图 |
+| `GET` | `/articles/{id}/marks` | 段落级词义标记与辅助等级 |
+| `POST` | `/articles/{uid}/paragraph-events` | 上报段落行为 |
+| `GET` | `/articles/{uid}/tide-map` | 阅读潮汐图 |
 | `POST` | `/echo/sentences` | 建立语境索引 |
 | `GET` | `/echo/candidates` | 查找未读语境中的重逢句子 |
 | `POST` | `/echo/attempts` | 记录语境重逢作答 |

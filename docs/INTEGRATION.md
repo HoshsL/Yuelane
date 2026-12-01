@@ -14,13 +14,13 @@
 | 段落级阅读行为 | 差异化模块 | `paragraph_events`，只用于 TideMap |
 | 语境索引 | 差异化模块 | `echo_sentences`、`echo_lemmas`、`echo_seen` |
 
-差异化模块**不创建、不删除、不修改文章**。`word_occurrences` 与 `paragraph_events` 中的 `article_id`、`sentence_id`、`paragraph_id` 是 UUID 引用，没有外键约束。
+差异化模块**不创建、不删除、不修改文章**。`word_occurrences` 中的 `article_id`、`sentence_id` 是 UUID 引用，没有外键约束；`paragraph_events` 以段号引用段落，段落本身没有独立表。
 
 因此：阅读模块删除文章后，词义掌握记录与语境索引不会被级联删除。掌握度属于用户，不属于文章；这是刻意设计，不是遗漏。
 
 ## 2. 已确认的三项对接决策
 
-1. **主键类型**：`article_id`、`sentence_id`、`paragraph_id` 全部使用 UUID。API、ORM 和迁移保持一致。
+1. **主键类型**：`article_id`、`sentence_id` 使用 UUID；`paragraph_events` 以段号（`paragraph_index`）标识段落，因为阅读器按位置寻址，段落也没有独立表。API、ORM 和迁移保持一致。
 2. **索引与标注的触发方**：由阅读模块在服务端调用 `app.services.reading_integration.index_article_sentences` 和 `annotate_article_sentences`。前端只读取 `sense-marks` 与语境候选，不负责建立索引或批量标注。
 3. **词典来源**：接入 ECDICT SQLite。`YUELANE_ECDICT_PATH` 指向本地 ECDICT 数据库；测试和未下载词典的本地开发仍可回退到 17 条种子义项，保证空环境可启动。
 
@@ -87,7 +87,7 @@
 | --- | --- | --- |
 | `article_id`（UUID） | `Article.uid` | 每篇文章一个，建行时生成，删除后不复用 |
 | `sentence_id`（UUID） | `services/articles.py` 的 `reading_sentences()` | `uuid5(命名空间, "<article uid>:<段落序号>:<句序号>")` |
-| `paragraph_id` | 暂未使用 | 本模块只需要句子粒度 |
+| `paragraph_index` | 段落序号，从 0 开始 | 与句子 id 中的段号一致 |
 
 句子 id 由文本位置派生，同一段落同一位置的句子永远得到同一个 id，因此重复索引或重复标注都是幂等的。文章正文被改写时应视为新内容：改写会改变句序与文本，旧句子留在索引里不会再被引用，但掌握度记录不受影响。
 
@@ -99,11 +99,11 @@
 
 | 事件 | 必填 | 建议 |
 | --- | --- | --- |
-| `paragraph_enter` | `paragraph_id` | — |
-| `paragraph_exit` | `paragraph_id`、`dwell_seconds` | 缺少 `dwell_seconds` 返回 422 |
-| `lookup` | `paragraph_id` | 带 `word_sense_id`，否则 TideMap 无法给出建议复习义项 |
-| `explain_request` | `paragraph_id` | — |
-| `repeat_read` | `paragraph_id` | — |
+| `paragraph_enter` | `paragraph_index` | — |
+| `paragraph_exit` | `paragraph_index`、`dwell_seconds` | 缺少 `dwell_seconds` 返回 422 |
+| `lookup` | `paragraph_index` | 带 `word_sense_id`，否则 TideMap 无法给出建议复习义项 |
+| `explain_request` | `paragraph_index` | — |
+| `repeat_read` | `paragraph_index` | — |
 
 `dwell_seconds` 小于 2 秒或大于 300 秒时不会被计入停留，但仍会记录事件并在响应中以 `excluded_dwells` 报告。
 

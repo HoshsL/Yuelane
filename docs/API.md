@@ -320,6 +320,38 @@
 
 返回该义项当前状态；从未产生事件的义项返回掌握度 `0`、等级 `0`、状态 `new`。
 
+## 段落级词义标记
+
+### `GET /articles/{article_id}/marks`
+
+返回文章内每个已知词义在段落中的位置与当前辅助等级，供阅读器就地渲染退潮效果。这里的 `article_id` 是阅读模块的整数主键。
+
+```json
+{
+  "article_id": "754a5cd5-7e82-4e6c-b499-d4f21e363b4d",
+  "marks": [
+    {
+      "word_sense_id": 12,
+      "sense_key": "address#v#deal_with",
+      "lemma": "address",
+      "surface": "address",
+      "paragraph_index": 0,
+      "start": 12,
+      "end": 19,
+      "level": 1,
+      "level_label": "简短提示",
+      "hint": "处理；应对",
+      "kept": true
+    }
+  ],
+  "level_counts": { "0": 3, "1": 1, "2": 0, "3": 0 }
+}
+```
+
+`start` 与 `end` 相对段落文本，可直接用于切片。义项出现位置原本以句子偏移保存，本接口按句子 id 中的段号与句序还原段内位置；同一段落的切分是确定的，因此结果稳定。
+
+`hint` 只在等级不高于 `1` 时返回；`kept` 表示该义项是否已有复习卡片。标记按段落与起点排序，阅读器应一次取全，不要逐段请求。
+
 ## 阅读潮汐图
 
 ### `POST /articles/{article_id}/paragraph-events`
@@ -328,13 +360,15 @@
 
 ```json
 {
-  "paragraph_id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbb12",
+  "paragraph_index": 2,
   "event_type": "paragraph_exit",
   "dwell_seconds": 96.0
 }
 ```
 
 `event_type` 取值：`paragraph_enter`、`paragraph_exit`、`lookup`、`explain_request`、`repeat_read`。`paragraph_exit` 必须携带 `dwell_seconds`；`lookup` 可携带 `word_sense_id`，用于统计该段落被查的义项。
+
+段落以序号标识：本模块不读取文章表，因此不校验序号是否超出文章长度，读取方应只上报真实存在的段落。
 
 响应 `201`，返回已存储事件。
 
@@ -345,7 +379,7 @@
   "article_id": "11111111-1111-4111-8111-111111111111",
   "paragraphs": [
     {
-      "paragraph_id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbb12",
+      "paragraph_index": 2,
       "lookups": 3,
       "explain_requests": 1,
       "repeat_reads": 2,
