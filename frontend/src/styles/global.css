@@ -44,7 +44,7 @@
 }
 
 body { margin: 0; }
-button, a { -webkit-tap-highlight-color: var(--yl-surface-selected); }
+button, a { -webkit-tap-highlight-color: var(--yl-surface-selected); touch-action: manipulation; }
 button { cursor: pointer; }
 button:disabled, button[aria-disabled="true"] { cursor: not-allowed; }
 img, svg { display: block; }
@@ -65,6 +65,7 @@ svg { flex: none; }
 .page-content { flex: 1; min-width: 0; }
 .muted { color: var(--yl-text-secondary); }
 .error-text { color: var(--yl-text-danger); }
+.content-change, .error-text[role="alert"] { animation: fade-in var(--yl-motion-enter) both; }
 .page-heading { padding-block: var(--yl-space-12); }
 .page-heading > :not(:first-child) { margin-top: var(--yl-space-4); }
 
@@ -75,6 +76,7 @@ svg { flex: none; }
 }
 
 .page-title {
+  width: fit-content;
   font-size: var(--yl-text-h1-size);
   line-height: var(--yl-text-h1-lh);
   letter-spacing: var(--yl-text-h1-ls);
@@ -158,6 +160,11 @@ svg { flex: none; }
   color: var(--yl-action-disabled-fg);
   border-color: var(--yl-border-default);
 }
+.button[aria-pressed] > .button-label .lucide-bookmark {
+  fill: transparent;
+  transition: fill var(--yl-motion-hover);
+}
+.button[aria-pressed="true"] > .button-label .lucide-bookmark { fill: var(--yl-action-primary); }
 .button[data-variant="quiet"] { color: var(--yl-text-secondary); }
 .button:is([data-variant="ghost"], [data-variant="quiet"]):hover:not([aria-disabled="true"], :disabled),
 .icon-button:hover:not([aria-disabled="true"], :disabled) {
@@ -201,7 +208,7 @@ svg { flex: none; }
   font-size: var(--yl-text-body-size);
   line-height: var(--yl-text-body-lh);
   font-weight: var(--yl-weight-regular);
-  transition: border-color var(--yl-motion-hover), box-shadow var(--yl-motion-hover);
+  transition: background-color var(--yl-motion-hover), border-color var(--yl-motion-hover), color var(--yl-motion-hover);
 }
 
 .input:hover:not(:disabled, :read-only), select.input:hover:not(:disabled) { border-color: var(--yl-action-secondary-border-hover); }
@@ -218,14 +225,23 @@ body:has(dialog[open]) { overflow: hidden; }
   margin: auto;
   padding: 0;
   overflow: auto;
+  overscroll-behavior: contain;
   color: var(--yl-text-primary);
   border: 1px solid var(--yl-border-default);
   border-radius: var(--yl-radius-xl);
   background: var(--yl-surface-raised);
   box-shadow: var(--yl-shadow-4);
 }
-.modal[open] { animation: fade-in var(--yl-motion-overlay); }
-.modal::backdrop { background: var(--yl-surface-scrim); }
+.modal[open] { animation: dialog-in var(--yl-motion-dialog) both; }
+.modal.mobile-sheet[open] { animation: settle-up var(--yl-motion-overlay) both; }
+.modal[open]::backdrop { background: var(--yl-surface-scrim); animation: fade-in var(--yl-motion-dialog) both; }
+.modal.mobile-sheet[open]::backdrop { animation: fade-in var(--yl-motion-overlay) both; }
+.modal[open][data-exiting] { transform: var(--exit-transform, none); }
+.modal[open][data-exiting], .modal[open][data-exiting]::backdrop {
+  animation: fade-out var(--yl-motion-exit) both;
+  pointer-events: none;
+}
+.modal.mobile-sheet[open][data-exiting]::backdrop { animation: fade-out var(--yl-motion-exit) both; }
 .modal-body { padding: var(--yl-space-8); }
 .modal-heading, .section-heading {
   display: flex;
@@ -259,6 +275,7 @@ body:has(dialog[open]) { overflow: hidden; }
   border-bottom: 1px solid var(--yl-border-subtle);
   font-size: var(--yl-text-body-size);
   overflow-wrap: anywhere;
+  transition: background-color var(--yl-motion-hover), color var(--yl-motion-hover);
 }
 .search-result small { display: block; }
 .search-result:hover { color: var(--yl-text-link); background: var(--yl-surface-hover); }
@@ -278,4 +295,5 @@ body:has(dialog[open]) { overflow: hidden; }
 
 @media (prefers-reduced-motion: reduce) {
   .button-spinner svg { animation: none; }
+  .modal[open]:not([data-exiting]), .modal.mobile-sheet[open]:not([data-exiting]) { animation-name: fade-in; }
 }

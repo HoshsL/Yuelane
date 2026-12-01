@@ -76,6 +76,12 @@ export function Modal({ title, children, onClose, sheet = false, busy = false }:
       ref={dialog}
       className={sheet ? "modal mobile-sheet" : "modal"}
       aria-labelledby="modal-title"
+      onKeyDown={(event) => {
+        if (event.key !== "Escape") return;
+        event.preventDefault();
+        event.stopPropagation();
+        if (!busy) onClose();
+      }}
       onCancel={(event) => {
         event.preventDefault();
         if (!busy) onClose();

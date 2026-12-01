@@ -8,6 +8,7 @@ import { readPreferences, savePreferences } from "../features/reader/ReaderSetti
 import type { Preferences } from "../features/reader/ReaderSettings";
 import { ApiError, articleHref, loadArticle, setBookmark } from "../lib/articles";
 import type { Article, ArticleSummary } from "../lib/articles";
+import { waitForExit } from "../lib/motion";
 import { LibraryShell, MobileMenu, SectionPage } from "./Shell";
 import { readerId, sections, useNavigation } from "./navigation";
 
@@ -28,6 +29,7 @@ export function App() {
   const bookmarking = useRef(false);
   const opened = useRef(new Map<number, Article>());
   const pending = useRef<AbortController | null>(null);
+  const closingDialog = useRef<Promise<void> | undefined>(undefined);
   const currentDialog = useRef(dialog);
   currentDialog.current = dialog;
   const library = useLibrary(revision);
@@ -37,26 +39,40 @@ export function App() {
     pending.current = null;
   }
 
+  function dismissDialog() {
+    if (closingDialog.current || !currentDialog.current) return closingDialog.current;
+    const exit = waitForExit(document.querySelector<HTMLDialogElement>("#route-view .modal[open]"));
+    const finish = () => {
+      closingDialog.current = undefined;
+      flushSync(() => setDialog(null));
+    };
+    if (!exit) {
+      finish();
+      return;
+    }
+    closingDialog.current = exit.then(finish);
+    return closingDialog.current;
+  }
+
   function closeDialog() {
     cancelPending();
-    setDialog(null);
+    void dismissDialog();
   }
 
   const navigation = useNavigation({
     onLeave: () => {
       cancelPending();
-      if (currentDialog.current) flushSync(() => setDialog(null));
       setBookmarkError("");
+      return dismissDialog();
     },
     canAnimate: (path) => {
       const id = readerId(path);
-      return id ? opened.current.has(id) : path !== "/" || !!library.edition;
+      return !id || opened.current.has(id);
     },
   });
   const id = readerId(navigation.path);
   const article = id ? opened.current.get(id) : undefined;
   const readingError = readError?.id === id ? readError?.kind : undefined;
-  const focusPage = !!id || navigation.path === "/review";
 
   useEffect(() => {
     if (!id || article || readingError) return;
@@ -74,7 +90,7 @@ export function App() {
   }, [id, article, readingError, retry]);
 
   useEffect(() => {
-    if (focusPage) return;
+    if (id) return;
     function shortcut(event: KeyboardEvent) {
       if (!currentDialog.current && (event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
         event.preventDefault();
@@ -83,7 +99,7 @@ export function App() {
     }
     window.addEventListener("keydown", shortcut);
     return () => window.removeEventListener("keydown", shortcut);
-  }, [focusPage]);
+  }, [id]);
 
   useEffect(() => {
     const title = article?.title ?? (id ? "阅读" : sections.find(({ href }) => href === navigation.path)?.label);
@@ -134,6 +150,7 @@ export function App() {
     event.preventDefault();
     if (anchor.pathname === navigation.path) {
       closeDialog();
+      navigation.navigate(anchor.pathname);
       return;
     }
     const to = readerId(anchor.pathname);
@@ -174,7 +191,7 @@ export function App() {
   const section = navigation.path === "/"
     ? <Discovery library={library} onImport={() => setDialog("import")} onBookmark={bookmark}
         isBookmarking={isBookmarking} bookmarkError={bookmarkError} />
-    : <SectionPage path={navigation.path} onBack={back} />;
+    : <SectionPage path={navigation.path} />;
 
   return (
     <div onClick={follow} id="route-view">
@@ -182,8 +199,7 @@ export function App() {
         ? <Reader key={id} article={article} settings={settings} setSettings={updateSettings} onBack={back}
             onBookmark={() => void bookmark(article)} isBookmarking={isBookmarking} bookmarkError={bookmarkError} />
         : <ReaderState onBack={back} error={readingError} onRetry={() => { setReadError(undefined); setRetry((count) => count + 1); }} />
-        : focusPage ? section
-          : <LibraryShell path={navigation.path} onSearch={() => setDialog("search")} onMenu={() => setDialog("menu")}>{section}</LibraryShell>}
+        : <LibraryShell path={navigation.path} onSearch={() => setDialog("search")} onMenu={() => setDialog("menu")}>{section}</LibraryShell>}
       {dialog === "search" && <SearchDialog onClose={closeDialog} />}
       {dialog === "menu" && <MobileMenu path={navigation.path} close={closeDialog} />}
       {dialog === "import" && <ImportDialog onClose={closeDialog} onImport={afterImport} />}

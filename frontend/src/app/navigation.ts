@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
+import { prefersReducedMotion } from "../lib/motion";
 
 export const sections = [
   { href: "/", label: "发现", description: "精读与本地文章" },
@@ -14,14 +15,9 @@ export function readerId(path: string) {
   return Number.isSafeInteger(id) ? id : undefined;
 }
 
-function isFocusedPage(path: string) {
-  return !!readerId(path) || path === "/review";
-}
-
 function pageMotion(from: string, to: string) {
-  if (isFocusedPage(from) && !isFocusedPage(to)) return "return";
-  if (!isFocusedPage(from) && readerId(to)) return "reader";
-  if (!isFocusedPage(from) && to === "/review") return "review";
+  if (readerId(from) && !readerId(to)) return "return";
+  if (!readerId(from) && readerId(to)) return "reader";
   if (sections.some(({ href }) => href === from) && sections.some(({ href }) => href === to)) return "peer";
   return undefined;
 }
@@ -36,7 +32,7 @@ function currentEntry(): Entry {
 }
 
 export function useNavigation({ onLeave, canAnimate }: {
-  onLeave: () => void;
+  onLeave: () => Promise<void> | undefined;
   canAnimate: (path: string) => boolean;
 }) {
   const [entry, setEntry] = useState(currentEntry);
@@ -48,20 +44,23 @@ export function useNavigation({ onLeave, canAnimate }: {
   const options = useRef({ onLeave, canAnimate });
   options.current = { onLeave, canAnimate };
 
-  function change(next: Entry, push: boolean) {
-    const from = current.current;
-    if (from.key === next.key) return;
-    const thisChange = ++generation.current;
-    options.current.onLeave();
-    scrolls.current.set(from.key, window.scrollY);
+  function cancelMotion() {
+    generation.current++;
     transition.current?.skipTransition();
     fallback.current?.cancel();
-    const root = document.documentElement;
-    delete root.dataset.routeMotion;
-    document.getElementById("route-view")?.removeAttribute("data-route-enter");
+    document.documentElement.removeAttribute("data-route-motion");
+    document.querySelector("[data-route-enter]")?.removeAttribute("data-route-enter");
+  }
+
+  function change(next: Entry, push: boolean) {
+    const from = current.current;
+    cancelMotion();
+    if (from.key === next.key) return;
+    const thisChange = generation.current;
+    scrolls.current.set(from.key, window.scrollY);
     const mode = pageMotion(from.path, next.path);
     const ready = options.current.canAnimate(next.path);
-    const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const root = document.documentElement;
     const commit = () => {
       if (thisChange !== generation.current) return;
       if (push) history.pushState({ yuelaneEntry: next.key, from: next.from }, "", next.path);
@@ -71,57 +70,66 @@ export function useNavigation({ onLeave, canAnimate }: {
       document.querySelector<HTMLElement>("#main-content h1")?.focus({ preventScroll: true });
     };
 
-    if (!mode || !ready || reduce) {
-      commit();
-      return;
-    }
-    if (document.startViewTransition) {
-      root.dataset.routeMotion = mode;
-      const animation = document.startViewTransition(commit);
-      transition.current = animation;
-      const done = () => {
-        if (transition.current === animation) {
-          delete root.dataset.routeMotion;
-          transition.current = undefined;
-        }
-      };
-      void animation.finished.then(done, done);
-    } else {
-      const body = document.querySelector<HTMLElement>("#route-view");
-      if (!body) return;
+    function runTransition() {
+      if (thisChange !== generation.current) return;
+      if (!mode || !ready || prefersReducedMotion()) {
+        commit();
+        return;
+      }
+      if (mode !== "peer" && document.startViewTransition) {
+        root.dataset.routeMotion = mode;
+        const animation = document.startViewTransition(commit);
+        transition.current = animation;
+        const done = () => {
+          if (transition.current === animation) {
+            delete root.dataset.routeMotion;
+            transition.current = undefined;
+          }
+        };
+        void animation.finished.then(done, done);
+        return;
+      }
+
+      const selector = mode === "peer" ? "#main-content" : "#route-view";
       const enter = () => {
         if (thisChange !== generation.current) return;
         commit();
-        body.dataset.routeEnter = mode;
-        const target = mode === "reader" ? body.querySelector(".reader-main") : body;
-        if (!target) {
-          delete body.dataset.routeEnter;
-          return;
-        }
+        const incoming = document.querySelector<HTMLElement>(selector);
+        const target = mode === "reader" ? incoming?.querySelector(".reader-main") : incoming;
+        if (!incoming || !target) return;
+        incoming.dataset.routeEnter = mode;
         const finish = (event: Event) => {
           if (event.target !== target) return;
           target.removeEventListener("animationend", finish);
-          if (thisChange === generation.current) delete body.dataset.routeEnter;
+          target.removeEventListener("animationcancel", finish);
+          if (thisChange === generation.current) delete incoming.dataset.routeEnter;
         };
         target.addEventListener("animationend", finish);
+        target.addEventListener("animationcancel", finish);
       };
-      if (mode === "return" || !body.animate) {
+      const outgoing = document.querySelector<HTMLElement>(selector);
+      if (mode === "return" || !outgoing?.animate) {
         enter();
       } else {
         const tokens = getComputedStyle(root);
-        const leaving = body.animate([{ opacity: 1 }, { opacity: 0 }], {
+        const leaving = outgoing.animate([{ opacity: 1 }, { opacity: 0 }], {
           duration: Number.parseFloat(tokens.getPropertyValue("--yl-duration-fast")),
           easing: tokens.getPropertyValue("--yl-ease-in-out").trim(),
           fill: "both",
         });
         fallback.current = leaving;
-        body.dataset.routeEnter = "leaving";
+        outgoing.dataset.routeEnter = "leaving";
         void leaving.finished.then(() => {
           leaving.cancel();
+          if (thisChange === generation.current) delete outgoing.dataset.routeEnter;
           enter();
         }, () => {});
       }
     }
+
+    const closing = options.current.onLeave();
+    if (closing) void closing.then(runTransition);
+    else runTransition();
   }
 
   useEffect(() => {
@@ -133,11 +141,15 @@ export function useNavigation({ onLeave, canAnimate }: {
     return () => {
       history.scrollRestoration = previous;
       window.removeEventListener("popstate", pop);
+      cancelMotion();
     };
   }, []);
 
   function navigate(path: string) {
-    if (current.current.path === path) return;
+    if (current.current.path === path) {
+      cancelMotion();
+      return;
+    }
     change({ path, key: newKey(), from: current.current.path }, true);
   }
 
