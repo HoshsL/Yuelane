@@ -72,10 +72,10 @@ python -m uvicorn app.main:app --app-dir backend --reload
 ```powershell
 Set-Location frontend
 npm ci
-npm run dev:api
+npm run dev
 ```
 
-前端默认地址为 `http://localhost:5173`。`dev:api` 将 `/api` 请求代理到本地后端。健康检查为 `http://127.0.0.1:8000/api/v1/health`，返回 `{"status":"ok"}`。
+前端默认地址为 `http://localhost:5173`，`/api` 请求一律代理到本地后端。`dev` 与 `dev:api` 现在完全等价，后者保留为兼容别名。健康检查为 `http://127.0.0.1:8000/api/v1/health`，返回 `{"status":"ok"}`。
 
 默认数据库是仓库根目录下的 `data/yuelane-local.db`。首次启动和更新数据版本后需运行迁移。新数据库的文章库为空。导入的文章、收藏与阅读位置写入 SQLite，阅读偏好保存在当前浏览器。
 
