@@ -265,6 +265,8 @@
   --yl-motion-enter:   var(--yl-duration-base) var(--yl-ease-out);
   --yl-motion-exit:    var(--yl-duration-fast) var(--yl-ease-in-out);
   --yl-motion-overlay: var(--yl-duration-slow) var(--yl-ease-tide);
+  --yl-motion-page:      var(--yl-duration-slow) var(--yl-ease-out);      /* 进入页面：落座 */
+  --yl-motion-page-exit: var(--yl-duration-fast) var(--yl-ease-in-out);   /* 离开页面：抽身 */
 }
 
 /* ---------------------------------------------------------------------------

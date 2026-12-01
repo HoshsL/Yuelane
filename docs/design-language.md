@@ -1317,7 +1317,7 @@ Page Header：学习报告 / 近 30 天的阅读与词汇积累
 | --- | --- | --- | --- | --- |
 | 按钮 Hover | background-color, border-color | 120ms | standard | 不变尺寸 |
 | 卡片 Hover | box-shadow, border-color, translateY(-1px) | 160ms | standard | 仅可点击卡片 |
-| 页面进入 | opacity 0→1, translateY(8px→0) | 240ms | out | 一次性，不随滚动重复 |
+| 页面进入 | 见 [7.6 页面切换](#76-页面切换) | 240ms | out | 冷启动不转场，细则见 7.6 |
 | 区块滚动进入 | opacity + translateY(8px) | 240ms | out | 只对首屏以下区块，阈值 15% |
 | Drawer 展开 | translateX(100%→0) + scrim opacity | 240ms | tide | 关闭 160ms |
 | 底部抽屉 | translateY(100%→0) | 280ms | tide | 带 12px 顶部圆角 |
@@ -1326,6 +1326,12 @@ Page Header：学习报告 / 近 30 天的阅读与词汇积累
 | 单词选中 | background-color | 120ms | standard | 不使用放大/描边动画 |
 | 进度条 | width | 240ms | standard | 连续滚动时关闭过渡（防抖） |
 | Tab 指示器 | translateX + width | 160ms | standard | 不做弹跳 |
+| Tab 内容切换 | opacity 交叉 | 120ms | standard | 列表不逐项 stagger，交换不做级联 |
+| 列表行选中 | background-color + 左侧 2px 竖条 height 0→100% | 120ms | standard | 竖条自顶部展开，行本身不位移 |
+| 主从详情切换 | 面板内容 opacity 交叉 | 120ms | standard | 面板本身不位移、不改宽度 |
+| 顶栏收窄 | height 72→56 | 160ms | standard | 只变高度；字标不缩放、不发生重排 |
+| L1→L2 扩展 | 同一浮层高度增长 | 160ms | out | 锚点不变；内容 120ms 交叉，不新开一层 |
+| L3 批注栏 | opacity + translateY(8px→0) | 160ms | out | 正文列不动（轨道已预留，见布局原型） |
 | 复习翻卡 | rotateX 0→180 | 220ms | tide | 降级为 120ms 淡入 |
 | 评价后切卡 | opacity + translateX(8px) | 160ms | in-out | 不使用大幅滑动 |
 | AI 流式 | 骨架 shimmer 1.6s × 3，之后脉冲点 | — | linear | 结束后 160ms 淡出骨架 |
@@ -1355,6 +1361,53 @@ Page Header：学习报告 / 近 30 天的阅读与词汇积累
 - 骨架 shimmer 改为静态色块 + 脉冲点。
 - 滚动进入动画取消，内容直接显示。
 - 卡片翻转改为交叉淡入（120ms）。
+
+---
+
+### 7.6 页面切换
+
+五个页面之间只有三种关系，对应三套转场；其余组合一律不做。
+
+| 关系 | 从 → 到 | 进入 | 退出 | 位移 |
+| --- | --- | --- | --- | --- |
+| 平级 | 发现 ↔ 生词本 ↔ 报告 | 160ms opacity，`translateY(4px→0)` | 120ms opacity | 4px |
+| 落座 | 发现 / 生词本 / 报告 → 阅读 | 240ms：chrome 先入 120ms，正文 240ms 纯淡入 | 120ms opacity | 正文 0，标题 8px |
+| 落座 | 生词本 / 报告 → 复习 | 240ms：卡片 `translateY(8px→0)` | 120ms opacity | 卡片 8px |
+| 抽身 | 阅读 / 复习 → 来源页 | 120ms opacity，同时恢复来源页滚动位置 | — | 0 |
+| 状态内 | 复习 → 完成态 | 320ms opacity | — | 0 |
+| 冷启动 | 任意页面首次渲染 | 无转场 | — | 0 |
+
+「落座」与「抽身」是这套转场的两个隐喻：进入专注面像坐下，离开像起身；起身永远比坐下快。
+
+**八条规则**
+
+1. **正文永不移位。** 阅读页正文只做 opacity；标题、导语、作者行可以有 8px 上浮。长文整体位移会被读成「页面在漂」，而且为大面积文字做 transform 会额外触发合成层。
+2. **进慢退快。** 进入 240ms，退出 120ms。返回若与进入同速，主观上就是在等动画。
+3. **页面不做水平位移。** 水平位移在本产品中只表示「浮层从边缘进入」（抽屉）。页面级左右滑动会把结构读成应用栈，与书架的隐喻冲突。
+4. **不做共享元素形变。** 封面缩略图 → 阅读页头图的 morph 在 v1 不做：它需要额外的尺寸测量与降级路径，而读者对「图片在飞」的注意力成本高于它换来的连贯感。留作 Phase 2 候选。
+5. **转场不改变滚动位置。** 转场期间锁定 `overflow`；返回时用来源页记录的 `scrollTop` 恢复，并配合 `overflow-anchor` 防止二次跳动。
+6. **转场期间不叠加滚动进入动画。** 同一时刻只允许一个层次在动；转场窗口内的区块进入动画直接置为终态。
+7. **首次渲染不转场。** 冷启动与刷新直接出内容，不淡入。路由懒加载的骨架不得插入转场序列，否则首屏会多等一帧。
+8. **焦点随页面迁移。** 切换完成后焦点移到新页 `h1`（`tabindex="-1"`）并更新 `document.title`；焦点迁移不等待动画结束。
+
+**实施约定**
+
+- 页面级只对 `opacity` 与 `transform` 做动画；不给 `height`、`width`、`filter` 做路由过渡。
+- 优先使用 View Transitions API，不支持时降级为根容器的状态类：
+
+```tsx
+const go = (to: string) =>
+  document.startViewTransition
+    ? document.startViewTransition(() => navigate(to))
+    : navigateWithClass(to); // 加 data-route-enter，transitionend 后移除
+```
+
+- 动画期间转场容器 `pointer-events: none`，避免用户在 240ms 内点中正在淡出的页面。
+- 时长取 `--yl-motion-page` / `--yl-motion-page-exit`，不在路由层另写字面值。
+
+**减弱动效**
+
+`prefers-reduced-motion: reduce` 下页面切换不做位移，仅保留 80ms opacity；若仍觉多余，可直接取消转场改为瞬时替换。
 
 ---
 

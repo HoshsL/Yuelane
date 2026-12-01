@@ -500,6 +500,115 @@
   .motion-demo .dot { width: 20px; height: 20px; border-radius: 4px; background: var(--yl-sea-600); transition: transform 240ms var(--yl-ease-tide); }
   .motion-card:hover .motion-demo .dot { transform: translateX(32px); }
 
+  /* ---------- 页面切换 ---------- */
+  .pt { margin-top: 40px; }
+  .pt-ctl { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 14px; }
+  .pt-btn {
+    height: 32px; padding: 0 14px; border-radius: var(--yl-radius-md);
+    border: 1px solid var(--yl-border-control); background: var(--yl-white);
+    color: var(--yl-text-primary); font: inherit; font-size: 13px; cursor: pointer;
+    transition: background-color 120ms var(--yl-ease-standard), border-color 120ms var(--yl-ease-standard), color 120ms var(--yl-ease-standard);
+  }
+  .pt-btn:hover { background: var(--yl-sea-50); }
+  .pt-btn[aria-pressed="true"] { background: var(--yl-action-primary); border-color: var(--yl-action-primary); color: var(--yl-action-primary-fg); }
+  .pt-meta { margin-left: auto; font-family: var(--yl-font-mono); font-size: 11px; line-height: 16px; color: var(--yl-text-secondary); }
+
+  .pt-stage {
+    position: relative; height: 348px; overflow: hidden;
+    border: 1px solid var(--yl-border-default); border-radius: var(--yl-radius-lg);
+    background: var(--yl-paper);
+  }
+  .vp {
+    position: absolute; inset: 0; opacity: 0; transform: translateY(4px); pointer-events: none;
+    transition: opacity 120ms var(--yl-ease-in-out), transform 120ms var(--yl-ease-in-out);
+  }
+  .vp.on { opacity: 1; transform: none; pointer-events: auto; transition: opacity 160ms var(--yl-ease-out), transform 160ms var(--yl-ease-out); }
+  .vp[data-kind="focus"] { transform: none; }
+  .vp[data-kind="focus"].on { transition: opacity 0s; }
+  .vp-chrome, .vp-body { transition: opacity 100ms linear; }
+  .vp[data-kind="focus"]:not(.on) .vp-chrome { opacity: 0; }
+  .vp[data-kind="focus"]:not(.on) .vp-body { opacity: 0; }
+  .vp[data-kind="focus"].on .vp-chrome { opacity: 1; transition: opacity 120ms var(--yl-ease-out); }
+  .vp[data-kind="focus"].on .vp-body { opacity: 1; transition: opacity 200ms var(--yl-ease-out) 40ms; }
+
+  .mini-nav { display: flex; align-items: center; gap: 16px; height: 44px; padding: 0 22px; border-bottom: 1px solid var(--yl-border-subtle); font-size: 12px; color: var(--yl-text-secondary); }
+  .mini-nav .wm { font-family: var(--yl-font-serif); font-size: 15px; letter-spacing: .12em; color: var(--yl-text-primary); }
+  .mini-nav .on { align-self: stretch; display: flex; align-items: center; color: var(--yl-text-primary); box-shadow: inset 0 -2px 0 var(--yl-sea-800); }
+  .mini-body { padding: 24px 28px; }
+  .mini-hero { display: grid; grid-template-columns: 1.55fr 1fr; gap: 30px; align-items: start; }
+  .mini-rule { height: 1px; background: var(--yl-border-subtle); margin: 20px 0 13px; }
+  .mini-picks { display: flex; align-items: baseline; gap: 22px; font-size: 12px; color: var(--yl-text-secondary); }
+  .mini-picks .p { font-family: var(--yl-font-serif); font-size: 13px; color: var(--yl-text-primary); }
+  .mini-picks .m { margin-left: auto; font-size: 11px; }
+  .mini-eye { font-size: 10px; line-height: 14px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--yl-sand-700); }
+  .mini-h { margin-top: 8px; font-family: var(--yl-font-serif); font-size: 27px; line-height: 33px; letter-spacing: -.02em; font-weight: 400; }
+  .mini-lede { margin-top: 10px; font-family: var(--yl-font-serif); font-size: 13px; line-height: 21px; color: var(--yl-text-secondary); max-width: 300px; }
+  .mini-btn { display: inline-flex; align-items: center; height: 32px; padding: 0 14px; margin-top: 16px; border-radius: 6px; background: var(--yl-action-primary); color: var(--yl-action-primary-fg); font-size: 12px; }
+  .mini-cover { height: 180px; border-radius: 4px; border: 1px solid var(--yl-border-default); background: repeating-linear-gradient(45deg, var(--yl-fog) 0 6px, var(--yl-sea-50) 6px 12px); }
+
+  .mini-prog { height: 2px; background: var(--yl-sea-100); }
+  .mini-prog i { display: block; width: 38%; height: 100%; background: var(--yl-sea-600); }
+  .mini-bar { display: flex; align-items: center; gap: 14px; height: 44px; padding: 0 22px; border-bottom: 1px solid var(--yl-border-subtle); font-size: 12px; color: var(--yl-text-secondary); }
+  .mini-bar .r { margin-left: auto; display: flex; gap: 14px; }
+  .mini-bar .c { margin: 0 auto; font-variant-numeric: tabular-nums; }
+  .mini-read { max-width: 480px; margin: 0 auto; padding: 30px 0 0; }
+  .mini-read .mini-h { font-size: 25px; line-height: 31px; }
+  .mini-read p { margin-top: 12px; font-family: var(--yl-font-serif); font-size: 14px; line-height: 25px; }
+  .mini-read .mini-eye { color: var(--yl-sand-700); }
+
+  .mini-card {
+    width: 296px; height: 132px; margin: 0 auto; background: var(--yl-white);
+    border: 1px solid var(--yl-border-default); border-radius: 10px; box-shadow: var(--yl-shadow-2);
+    display: flex; align-items: center; justify-content: center;
+    font-family: var(--yl-font-serif); font-size: 22px; font-weight: 600;
+  }
+  .mini-rate { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; width: 296px; margin: 13px auto 0; }
+  .mini-rate span { height: 30px; display: flex; align-items: center; justify-content: center; border: 1px solid var(--yl-border-control); border-radius: 4px; background: var(--yl-white); font-size: 11px; color: var(--yl-text-secondary); }
+  .mini-rate .last { background: var(--yl-sea-800); border-color: var(--yl-sea-800); color: var(--yl-action-primary-fg); }
+
+  .rt { width: 100%; border-collapse: collapse; margin-top: 22px; font-size: 12px; table-layout: fixed; }
+  .rt th, .rt td { text-align: left; padding: 9px 16px 9px 0; border-bottom: 1px solid var(--yl-border-subtle); vertical-align: top; line-height: 18px; }
+  .rt th { font-size: 11px; font-weight: 500; color: var(--yl-text-secondary); letter-spacing: .02em; }
+  .rt td:first-child { color: var(--yl-text-primary); white-space: nowrap; }
+  .rt td:nth-child(2) { color: var(--yl-text-secondary); }
+  .rt code { font-family: var(--yl-font-mono); font-size: 11px; }
+
+  /* ---------- 组件切换 ---------- */
+  .ct-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 20px; }
+  .ct-card { border: 1px solid var(--yl-border-default); border-radius: var(--yl-radius-lg); background: var(--yl-white); overflow: hidden; }
+  .ct-head { display: flex; justify-content: space-between; gap: 12px; padding: 12px 16px; border-bottom: 1px solid var(--yl-border-subtle); font-size: 12px; line-height: 18px; color: var(--yl-text-secondary); }
+  .ct-head b { color: var(--yl-text-primary); font-weight: 500; }
+  .ct-body { padding: 14px 16px 18px; }
+
+  .ct-tabs { position: relative; display: flex; gap: 18px; border-bottom: 1px solid var(--yl-border-default); }
+  .ct-tabs button {
+    appearance: none; background: none; border: 0; padding: 0 0 9px; cursor: pointer;
+    font: inherit; font-size: 13px; color: var(--yl-text-secondary);
+    transition: color 120ms var(--yl-ease-standard);
+  }
+  .ct-tabs button[aria-selected="true"] { color: var(--yl-text-primary); }
+  .ct-ink { position: absolute; bottom: -1px; height: 2px; background: var(--yl-sea-800); transition: left 160ms var(--yl-ease-standard), width 160ms var(--yl-ease-standard); }
+
+  .ct-panes { position: relative; height: 96px; margin-top: 14px; }
+  .ct-pane { position: absolute; inset: 0; opacity: 0; transition: opacity 120ms var(--yl-ease-standard); }
+  .ct-pane.on { opacity: 1; }
+  .ct-word { font-family: var(--yl-font-serif); font-size: 15px; font-weight: 600; }
+  .ct-line { margin-top: 5px; font-size: 12px; line-height: 18px; color: var(--yl-text-secondary); }
+
+  .ct-split { display: grid; grid-template-columns: 1fr 1.15fr; }
+  .ct-list { border-right: 1px solid var(--yl-border-subtle); }
+  .ct-row {
+    position: relative; display: block; width: 100%; text-align: left; appearance: none;
+    background: none; border: 0; border-bottom: 1px solid var(--yl-border-subtle);
+    padding: 11px 14px; cursor: pointer; font: inherit;
+    font-family: var(--yl-font-serif); font-size: 13px; color: var(--yl-text-primary);
+    transition: background-color 120ms var(--yl-ease-standard);
+  }
+  .ct-row:hover { background: var(--yl-surface-hover); }
+  .ct-row::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 2px; background: var(--yl-sea-800); transform: scaleY(0); transform-origin: top; transition: transform 120ms var(--yl-ease-standard); }
+  .ct-row.on::before { transform: scaleY(1); }
+  .ct-panes.side { height: auto; min-height: 132px; margin: 0; padding: 14px; }
+
   /* ---------- anti-patterns ---------- */
   .dont-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 16px; }
   .dont {
@@ -536,10 +645,26 @@
     .dialog-demo, .drawer-demo { max-width: 100%; }
     .article { font-size: 17px; line-height: 30px; }
   }
+  @media (max-width: 900px) {
+    .mini-hero { grid-template-columns: 1fr; gap: 0; }
+    .mini-cover { display: none; }
+    .mini-h { font-size: 22px; line-height: 27px; }
+    .mini-lede { max-width: 100%; }
+    .mini-picks { flex-wrap: wrap; gap: 6px 16px; }
+    .mini-picks .m { margin-left: 0; width: 100%; }
+    .rt th:nth-child(3) { width: auto !important; }
+    .rt th:nth-child(4), .rt td:nth-child(4) { display: none; }
+    .ct-grid { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 767px) {
+    .pt-meta { margin-left: 0; width: 100%; }
+  }
   @media (prefers-reduced-motion: reduce) {
     .flash { transition: none; }
     .motion-card:hover .motion-demo .dot { transform: none; }
     .skeleton { animation: none; }
+    .vp, .vp.on, .vp-chrome, .vp-body, .ct-pane, .ct-ink { transition-duration: 1ms !important; transition-delay: 0ms !important; }
+    .ct-row::before { transition-duration: 1ms; }
   }
   @media print {
     .rail, .topbar { display: none; }
@@ -607,7 +732,7 @@
       <p class="lede">一套以排版驱动、以留白分组的阅读型设计系统。颜色克制、层级靠字体、帮助按需出现。</p>
       <div class="meta">
         <span>版本 <b>1.0</b></span>
-        <span>Token <b>319</b></span>
+        <span>Token <b>321</b></span>
         <span>组件 <b>23</b></span>
         <span>基准 <b>4px / 8px</b></span>
         <span>正文 <b>19 / 32</b></span>
@@ -1369,6 +1494,146 @@
         <div class="motion-card"><div class="k">Flip</div><div class="v">220ms · rotateX</div><div class="motion-demo"><div class="dot" style="background:var(--yl-sea-800);border-radius:2px"></div></div></div>
       </div>
       <div class="note"><b>悬停卡片查看位移。</b>所有动画在 <span class="mono">prefers-reduced-motion: reduce</span> 下降为 1ms，仅保留淡入。禁止弹跳、循环、视差与打字机效果。</div>
+
+      <div class="h3">页面切换</div>
+      <p style="font-size:13px;line-height:22px;color:var(--yl-text-secondary);max-width:680px;margin-bottom:18px">
+        五个页面之间只有三种关系：平级移动、进入专注面（落座）、离开专注面（抽身）。点击下方按钮查看真实时长与位移——注意进入阅读时，正文只淡入、不位移。
+      </p>
+
+      <div class="pt-ctl">
+        <button class="pt-btn" data-go="discovery" aria-pressed="true">发现</button>
+        <button class="pt-btn" data-go="reader" aria-pressed="false">阅读</button>
+        <button class="pt-btn" data-go="review" aria-pressed="false">复习</button>
+        <span class="pt-meta" id="ptMeta">平级 160ms · 退出 120ms · 位移 4px</span>
+      </div>
+
+      <div class="pt-stage" id="ptStage">
+        <div class="vp on" data-page="discovery" data-kind="peer">
+          <div class="mini-nav">
+            <span class="wm">阅澜</span>
+            <span class="on">发现</span><span>生词本</span><span>复习</span><span>报告</span>
+          </div>
+          <div class="mini-body">
+            <div class="mini-hero">
+              <div>
+                <div class="mini-eye">TODAY'S READING</div>
+                <div class="mini-h">The Quiet Architecture of Attention</div>
+                <div class="mini-lede">We do not simply notice the world; we are taught where to look.</div>
+                <span class="mini-btn">开始阅读</span>
+              </div>
+              <div class="mini-cover"></div>
+            </div>
+            <div class="mini-rule"></div>
+            <div class="mini-picks">
+              <span class="mini-eye" style="color:var(--yl-text-secondary)">EDITOR'S PICKS</span>
+              <span class="p">What the sea remembers</span>
+              <span class="p">The grammar of silence</span>
+              <span class="m">The Atlantic · 9 min</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="vp" data-page="reader" data-kind="focus">
+          <div class="vp-chrome">
+            <div class="mini-prog"><i></i></div>
+            <div class="mini-bar"><span>←</span><span>The Atlantic</span><span class="r"><span>目录</span><span>朗读</span><span>设置</span></span></div>
+          </div>
+          <div class="vp-body">
+            <div class="mini-read">
+              <div class="mini-eye">ESSAY</div>
+              <div class="mini-h">The Quiet Architecture of Attention</div>
+              <p>We do not simply notice the world; we are taught where to look. Reading is the most deliberate version of this arrangement: a discipline of narrowing.</p>
+              <p>Turn the page and the arrangement changes. A headline lowers its voice. A margin opens.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="vp" data-page="review" data-kind="focus">
+          <div class="vp-chrome">
+            <div class="mini-bar"><span>✕</span><span class="c">12 / 40</span><span style="width:14px"></span></div>
+          </div>
+          <div class="vp-body">
+            <div style="padding-top:36px">
+              <div class="mini-card">architecture</div>
+              <div class="mini-rate"><span>忘记</span><span>困难</span><span>记得</span><span class="last">简单</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <table class="rt">
+        <thead>
+          <tr><th style="width:60px">关系</th><th style="width:170px">从 → 到</th><th style="width:272px">进入</th><th>为什么</th><th style="width:70px">退出</th><th style="width:78px">位移</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>平级</td><td>发现 / 生词本 / 报告</td><td><code>160ms</code> opacity，<code>translateY(4px→0)</code></td><td>三个页面同层，无方向可言</td><td><code>120ms</code></td><td>4px</td></tr>
+          <tr><td>落座</td><td>资料库 → 阅读</td><td><code>240ms</code>；chrome 先入 120ms，正文纯淡入</td><td>正文位移会被读成页面在漂</td><td><code>120ms</code></td><td>正文 0</td></tr>
+          <tr><td>落座</td><td>生词本 / 报告 → 复习</td><td><code>240ms</code>，卡片 <code>translateY(8px→0)</code></td><td>卡片是离散物体，可以落位</td><td><code>120ms</code></td><td>卡片 8px</td></tr>
+          <tr><td>抽身</td><td>阅读 / 复习 → 来源页</td><td><code>120ms</code>，同时恢复来源滚动位置</td><td>起身比坐下快，返回要即时</td><td>—</td><td>0</td></tr>
+          <tr><td>状态内</td><td>复习 → 完成态</td><td><code>320ms</code> opacity</td><td>全站唯一 deliberate</td><td>—</td><td>0</td></tr>
+          <tr><td>冷启动</td><td>首次渲染 / 刷新</td><td>无转场，直接出内容</td><td>首屏不该等动画</td><td>—</td><td>0</td></tr>
+        </tbody>
+      </table>
+
+      <div class="note" style="margin-top:18px">
+        <b>三条硬约束：</b>正文永不移位（长文位移会被读成「页面在漂」）· 进慢退快（返回若与进入同速，主观上就是在等动画）· 页面不做水平位移（左右滑动会把结构读成应用栈，与书架的隐喻冲突）。完整八条规则见 <a href="../docs/design-language.md#76-页面切换">设计语言 §7.6</a>。
+      </div>
+
+      <div class="h3">组件切换</div>
+      <p style="font-size:13px;line-height:22px;color:var(--yl-text-secondary);max-width:680px;margin-bottom:6px">
+        页面内部的切换只解释「哪一块换了」，不做位移表演。指示器滑动、内容交叉淡入，两者时长不同步——指示器 160ms，内容 120ms，先到位再换内容。
+      </p>
+
+      <div class="ct-grid">
+        <div class="ct-card">
+          <div class="ct-head"><b>Tab 切换</b><span>指示器 160ms · 内容 120ms</span></div>
+          <div class="ct-body">
+            <div class="ct-tabs" id="ctTabs" role="tablist">
+              <button role="tab" aria-selected="true" data-tab="0">全部</button>
+              <button role="tab" aria-selected="false" data-tab="1">学习中</button>
+              <button role="tab" aria-selected="false" data-tab="2">已掌握</button>
+              <span class="ct-ink"></span>
+            </div>
+            <div class="ct-panes">
+              <div class="ct-pane on"><div class="ct-word">共 248 个词</div><div class="ct-line">最近添加：architecture、recede、marginalia</div></div>
+              <div class="ct-pane"><div class="ct-word">学习中 62 个</div><div class="ct-line">今日待复习 12 个，最长停留 6 天</div></div>
+              <div class="ct-pane"><div class="ct-word">已掌握 151 个</div><div class="ct-line">本月新增掌握 23 个</div></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="ct-card">
+          <div class="ct-head"><b>主从详情</b><span>竖条 120ms · 详情交叉 120ms</span></div>
+          <div class="ct-split">
+            <div class="ct-list">
+              <button class="ct-row on">architecture</button>
+              <button class="ct-row">recede</button>
+              <button class="ct-row">marginalia</button>
+            </div>
+            <div class="ct-panes side">
+              <div class="ct-pane on">
+                <div class="ct-word">architecture</div>
+                <div class="ct-line">/ˈɑːkɪtektʃə(r)/ · n.</div>
+                <div class="ct-line" style="margin-top:9px">建筑学；<br>（事物的）结构，架构</div>
+              </div>
+              <div class="ct-pane">
+                <div class="ct-word">recede</div>
+                <div class="ct-line">/rɪˈsiːd/ · v.</div>
+                <div class="ct-line" style="margin-top:9px">后退；逐渐减弱<br>（记忆）淡去</div>
+              </div>
+              <div class="ct-pane">
+                <div class="ct-word">marginalia</div>
+                <div class="ct-line">/ˌmɑːdʒɪˈneɪliə/ · n.</div>
+                <div class="ct-line" style="margin-top:9px">页边批注；旁注</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="note" style="margin-top:16px">
+        <b>其余组件切换均遵循同一节奏：</b>浮层 120ms（关闭 80ms）· 抽屉 240ms（关闭 160ms）· 批注栏内容 160ms 且正文列不动 · 卡片翻转 220ms · 顶栏收窄 160ms。逐条见 <a href="../docs/design-language.md#73-具体场景">设计语言 §7.3</a>。
+      </div>
     </section>
 
     <!-- 13 anti -->
@@ -1484,6 +1749,78 @@
         e.stopPropagation();
         card.classList.remove("flipped");
       });
+    });
+  })();
+
+  /* ---------- 页面切换演示 ---------- */
+  (function () {
+    var stage = document.getElementById("ptStage");
+    if (!stage) return;
+    var views = stage.querySelectorAll(".vp");
+    var btns = document.querySelectorAll(".pt-btn");
+    var meta = document.getElementById("ptMeta");
+    var info = {
+      discovery: "平级 160ms · 退出 120ms · 位移 4px",
+      reader: "落座 240ms · chrome 120ms 先入 · 正文 0 位移",
+      review: "落座 240ms · 卡片 8px"
+    };
+    function go(key) {
+      for (var i = 0; i < views.length; i++) {
+        views[i].classList.toggle("on", views[i].getAttribute("data-page") === key);
+      }
+      for (var j = 0; j < btns.length; j++) {
+        btns[j].setAttribute("aria-pressed", String(btns[j].getAttribute("data-go") === key));
+      }
+      if (meta) meta.textContent = info[key] || "";
+    }
+    for (var k = 0; k < btns.length; k++) {
+      btns[k].addEventListener("click", function () { go(this.getAttribute("data-go")); });
+    }
+    go("discovery");
+  })();
+
+  /* ---------- Tab 切换演示 ---------- */
+  (function () {
+    var tabs = document.getElementById("ctTabs");
+    if (!tabs) return;
+    var btns = tabs.querySelectorAll("button");
+    var ink = tabs.querySelector(".ct-ink");
+    var panes = tabs.parentNode.querySelectorAll(".ct-pane");
+
+    function move(el) {
+      ink.style.left = el.offsetLeft + "px";
+      ink.style.width = el.offsetWidth + "px";
+    }
+    function pick(el) {
+      for (var i = 0; i < btns.length; i++) {
+        btns[i].setAttribute("aria-selected", String(btns[i] === el));
+      }
+      var idx = parseInt(el.getAttribute("data-tab"), 10);
+      for (var k = 0; k < panes.length; k++) panes[k].classList.toggle("on", k === idx);
+      move(el);
+    }
+    for (var i = 0; i < btns.length; i++) {
+      btns[i].addEventListener("click", function () { pick(this); });
+    }
+    pick(btns[0]);
+    window.addEventListener("resize", function () {
+      var cur = tabs.querySelector('button[aria-selected="true"]');
+      if (cur) move(cur);
+    });
+  })();
+
+  /* ---------- 主从详情演示 ---------- */
+  (function () {
+    var list = document.querySelector(".ct-list");
+    if (!list) return;
+    var rows = list.querySelectorAll(".ct-row");
+    var panes = document.querySelectorAll(".ct-panes.side .ct-pane");
+    function show(idx) {
+      for (var i = 0; i < rows.length; i++) rows[i].classList.toggle("on", i === idx);
+      for (var k = 0; k < panes.length; k++) panes[k].classList.toggle("on", k === idx);
+    }
+    Array.prototype.forEach.call(rows, function (row, idx) {
+      row.addEventListener("click", function () { show(idx); });
     });
   })();
 </script>
