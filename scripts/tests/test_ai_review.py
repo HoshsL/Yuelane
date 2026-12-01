@@ -229,10 +229,34 @@ class ReviewTests(unittest.TestCase):
             with self.assertRaisesRegex(ai_review.ReviewError, "无法唯一确定"):
                 ai_review.resolve_automatic_pr({**self.env, "GITHUB_EVENT_PATH": str(event_path)})
 
-    def test_model_markdown_is_rendered_as_literal_text(self):
-        result = ai_review.literal_markdown('```\n![image](https://example.com/x)\n```')
-        self.assertTrue(result.startswith('````text\n'))
-        self.assertTrue(result.endswith('\n````'))
+    def test_model_markdown_is_rendered_without_unsafe_embeds(self):
+        result, truncated = ai_review.safe_review_markdown(
+            '## 发现\n- **问题**：`file.py`\n![image](https://example.com/x)\n@user\n<!-- marker -->')
+        self.assertFalse(truncated)
+        self.assertTrue(result.startswith('## 发现\n- **问题**'))
+        self.assertIn(r'\![image]', result)
+        self.assertIn('@\u200buser', result)
+        self.assertIn('&lt;!-- marker --&gt;', result)
+
+    def test_oversized_review_is_marked_incomplete(self):
+        posted = []
+        def fake_request(url, token, label, body=None):
+            if '/reviews?' in url:
+                return []
+            if url.endswith('/reviews'):
+                posted.append(body)
+                return {}
+            if '/files?' in url:
+                return [{'filename': 'a.py', 'patch': '+x'}]
+            if label == 'AI API':
+                return {'choices': [{'message': {'content': '问题' * 4000}, 'finish_reason': 'stop'}]}
+            return metadata(total=1)
+        with patch.object(ai_review, 'request_json', side_effect=fake_request):
+            ai_review.run(ai_review.Config.from_env(self.env))
+        self.assertIn('审查正文超过展示上限', posted[0]['body'])
+        self.assertIn('本次审查不完整', posted[0]['body'])
+        self.assertNotIn('<!-- yuelane-ai-reviewed:', posted[0]['body'])
+        self.assertLess(len(posted[0]['body'].encode('utf-8')), 7000)
 
     def test_changed_pr_stops_before_calling_ai(self):
         calls = []
