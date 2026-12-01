@@ -32,6 +32,7 @@ export function mockLearning(): LearningData {
   });
   return {
     words, days, reviewIntervals: ["不到 1 天", "3 天", "8 天", "21 天"],
+    reviewForecast: [0, 6, 9, 3, 0, 5, 2, 4, 3, 7, 2, 1, 4, 2, 3, 5, 1, 4, 2, 3, 1, 4, 2, 3, 1, 5, 2, 1, 3, 2],
     articles: titles.map((title, index) => ({
       id: index + 1, title, source: "阅澜测试读本", progress: [100, 42, 100, 68][index], date: daysAgo(index),
       cover: index === 0 ? new URL("./covers/low-tide-small.webp", import.meta.url).href

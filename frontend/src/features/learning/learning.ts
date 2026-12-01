@@ -22,6 +22,7 @@ export type LearningData = {
   articles: StudyArticle[];
   skills: { label: string; score: number }[];
   reviewIntervals: readonly [string, string, string, string];
+  reviewForecast?: number[];
 };
 
 export function localDate(date = new Date()) {

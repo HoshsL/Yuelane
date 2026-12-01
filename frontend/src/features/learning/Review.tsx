@@ -5,18 +5,25 @@ import { prefersReducedMotion } from "../../lib/motion";
 import type { LearningPreview, Word } from "./learning";
 import { StudyEmpty, StudyLoading, StudyPage } from "./StudyPage";
 import { Pronounce, WordContext } from "./WordText";
+import { ReviewForecast } from "./ReviewForecast";
 
 const ratings = ["忘记", "困难", "记得", "简单"] as const;
 
 export function Review({ preview }: { preview: LearningPreview }) {
   const due = preview.data?.words.filter((word) => word.due).length ?? 0;
   return <StudyPage title="复习">
-    {preview.loading ? <StudyLoading /> : due > 0 ? <section className="review-entry" aria-labelledby="review-plan">
-      <p className="editorial-kicker">今日复习</p>
-      <h2 className="section-title" id="review-plan">{due} 个词等你回顾</h2>
-      <p className="muted">先想一想单词的意思，再翻面查看释义。</p>
-      <ActionLink href="/review/session">开始复习<Icon icon={ArrowRight} /></ActionLink>
-    </section> : <StudyEmpty href="/vocabulary" action="去生词本">今天没有待复习的词。</StudyEmpty>}
+    {preview.loading ? <StudyLoading /> : <>
+      <section className="review-entry" aria-labelledby="review-plan">
+        <h2 className="review-entry-label" id="review-plan">今日待复习</h2>
+        {preview.data ? <>
+          <p className="review-entry-count"><strong>{due}</strong><span>个词<br />{due ? "等你回顾" : "今天已完成"}</span></p>
+          {due > 0 ? <ActionLink href="/review/session">开始复习<Icon icon={ArrowRight} /></ActionLink>
+            : <ActionLink href="/vocabulary" variant="secondary">查看生词本</ActionLink>}
+        </> : <><p className="review-entry-unavailable">暂无可用的复习数据。</p>
+          <ActionLink href="/vocabulary" variant="secondary">查看生词本</ActionLink></>}
+      </section>
+      <ReviewForecast forecast={preview.data?.reviewForecast} due={due} />
+    </>}
   </StudyPage>;
 }
 
