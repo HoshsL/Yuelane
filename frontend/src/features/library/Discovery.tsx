@@ -7,6 +7,7 @@ import { ApiError, articleHref, createGroup, DIFFICULTIES, moveToGroup, refreshO
 import type { ArticlePage, ArticleSummary, Difficulty, Duration } from "../../lib/articles";
 import { titleLanguage } from "../../lib/articleTitle";
 import type { DiscoveryLibrary } from "./useDiscovery";
+import { ResultsMotion } from "./ResultsMotion";
 
 const themes = [["", "全部"], ...Object.entries(TOPICS)] as const;
 const durations = { short: "不到 5 分钟", medium: "5–10 分钟", long: "超过 10 分钟" } as const;
@@ -42,10 +43,12 @@ function ArticleMeta({ article, history = false, origin = false }: {
   </p>;
 }
 
-function ArticleList({ page, failed, offset, setOffset, retry, empty, actions, origin }: {
+function ArticleList({ page, failed, pending, displayedOffset, resultKey, setOffset, retry, empty, actions, origin }: {
   page?: ArticlePage;
   failed: boolean;
-  offset: number;
+  pending: boolean;
+  displayedOffset: number;
+  resultKey?: string;
   setOffset: (offset: number) => void;
   retry: () => void;
   empty: string;
@@ -53,10 +56,10 @@ function ArticleList({ page, failed, offset, setOffset, retry, empty, actions, o
   origin?: boolean;
 }) {
   return (
-    <div>
+    <ResultsMotion pending={pending}>
       {failed && <div className="list-message"><p role="alert">无法载入文章列表。</p><Button onClick={retry}>重试</Button></div>}
       {!page && !failed && <p role="status" className="list-message">正在载入文章…</p>}
-      {page && <div className="content-change" key={page.items.map(({ id }) => id).join(",")}>
+      {page && <div className="catalog-page-enter" key={resultKey + ":" + page.items.map(({ id }) => id).join(",")}>
         {page.items.length === 0
           ? <p className="list-message" role="status">{empty}</p>
           : <ul className="catalog-list">
@@ -73,12 +76,12 @@ function ArticleList({ page, failed, offset, setOffset, retry, empty, actions, o
               </li>
             ))}
           </ul>}
-        {(page.has_more || offset > 0) && <div className="pagination">
-          <Button disabled={offset === 0} onClick={() => setOffset(offset - pageSize)}>上一页</Button>
-          <Button disabled={!page.has_more} onClick={() => setOffset(offset + pageSize)}>下一页</Button>
-        </div>}
       </div>}
-    </div>
+      {page && (page.has_more || displayedOffset > 0) && <div className="pagination">
+        <Button disabled={displayedOffset === 0} onClick={() => { if (!pending) setOffset(displayedOffset - pageSize); }}>上一页</Button>
+        <Button disabled={!page.has_more} onClick={() => { if (!pending) setOffset(displayedOffset + pageSize); }}>下一页</Button>
+      </div>}
+    </ResultsMotion>
   );
 }
 
@@ -142,9 +145,9 @@ function PersonalArticles({ library, onImport }: { library: DiscoveryLibrary; on
         </button>
         <ActiveIndicator selection={library.shelf} activeSelector='[aria-pressed="true"]' />
       </div>
-      {grouped && groups && <div className="catalog-controls">
+      {groups && <div className="catalog-controls shelf-controls" data-hidden={!grouped || undefined} inert={!grouped}>
         <label>分组
-          <DiscoverySelect value={library.group ?? ""} onChange={(event) => library.changeGroup(
+          <DiscoverySelect className="group-filter" value={library.group ?? ""} onChange={(event) => library.changeGroup(
             event.target.value === "" ? undefined : Number(event.target.value)
           )}>
             <option value="">全部分组</option>
@@ -167,11 +170,11 @@ function PersonalArticles({ library, onImport }: { library: DiscoveryLibrary; on
     </form>}
     {grouped && message && <p role="alert" className="error-text">{message}</p>}
     {grouped && notice && <p role="status" className="discovery-note">{notice}</p>}
-    <ArticleList {...library.personal} offset={library.shelfOffset} setOffset={library.setShelfOffset}
+    <ArticleList {...library.personal} setOffset={library.setShelfOffset}
       empty={grouped ? (library.group === undefined ? "还没有导入文章。" : "这个分组还没有文章。") : "还没有收藏文章。"}
-      retry={library.reload} origin={!grouped}
-      actions={grouped && groups?.length ? (item) =>
-        <DiscoverySelect className="article-group" value={item.group_id ?? ""} disabled={pending}
+      retry={library.reload} origin={library.personal.saved}
+      actions={!library.personal.saved && groups?.length ? (item) =>
+        <DiscoverySelect className="article-group" value={item.group_id ?? ""} disabled={pending || library.personal.pending}
           aria-label={"为 " + item.title + " 选择分组"} onChange={(event) => void move(item, event.target.value)}>
           <option value="">未分组</option>
           {groups.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
@@ -269,12 +272,12 @@ export function Discovery({ library, onImport, onBookmark, isBookmarking, bookma
           <ActiveIndicator selection={library.topic} activeSelector='[aria-selected="true"]' />
         </div>
         <div className="catalog-controls">
-          <label>难度<DiscoverySelect value={library.difficulty}
+          <label>难度<DiscoverySelect className="difficulty-filter" value={library.difficulty}
             onChange={(event) => library.changeDifficulty(event.target.value as Difficulty | "")}>
             <option value="">不限</option>
             {Object.entries(DIFFICULTIES).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
           </DiscoverySelect></label>
-          <label>阅读时长<DiscoverySelect value={library.duration}
+          <label>阅读时长<DiscoverySelect className="duration-filter" value={library.duration}
             onChange={(event) => library.changeDuration(event.target.value as Duration | "")}>
             <option value="">不限</option>
             {Object.entries(durations).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
@@ -282,7 +285,7 @@ export function Discovery({ library, onImport, onBookmark, isBookmarking, bookma
         </div>
       </div>
       <div id="browse-results" role="tabpanel" aria-labelledby={"topic-" + themes.findIndex(([value]) => value === library.topic)}>
-        <ArticleList {...library.browsing} offset={library.offset} setOffset={library.setOffset} retry={library.reload}
+        <ArticleList {...library.browsing} setOffset={library.setOffset} retry={library.reload}
           empty={library.reading.data?.feeds_configured === false && !library.topic && !library.difficulty && !library.duration
             ? "暂未接入外刊来源。" : "没有符合条件的文章。"} />
       </div>

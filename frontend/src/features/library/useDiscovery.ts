@@ -5,7 +5,7 @@ import { waitForReadingSaves } from "../reader/readingPosition";
 
 type Remote<T> = { data?: T; failed: boolean };
 
-function useRemote<T>(load: (signal: AbortSignal) => Promise<T>, enabled: boolean, revision: string) {
+function useRemote<T>(load: (signal: AbortSignal) => Promise<T>, enabled: boolean, revision: string, retain = false) {
   const [result, setResult] = useState<Remote<T> & { request?: typeof load }>({ failed: false });
   useEffect(() => {
     if (!enabled) return;
@@ -17,21 +17,26 @@ function useRemote<T>(load: (signal: AbortSignal) => Promise<T>, enabled: boolea
         if (!request.signal.aborted) setResult({ data, failed: false, request: load });
       } catch {
         if (!request.signal.aborted) setResult((previous) => ({
-          data: previous.request === load ? previous.data : undefined,
+          data: previous.request === load || retain ? previous.data : undefined,
           failed: true,
           request: load,
         }));
       }
     });
     return () => request.abort();
-  }, [load, enabled, revision]);
-  return result.request === load ? result : { failed: false };
+  }, [load, enabled, revision, retain]);
+  return result.request === load ? { ...result, pending: false } : { data: retain ? result.data : undefined, failed: false, pending: true };
 }
 
 function usePage(filters: ArticleFilters, enabled: boolean, revision: string) {
-  const load = useMemo(() => (signal: AbortSignal) => listArticles({ ...filters, signal }), [filters]);
-  const result = useRemote<ArticlePage>(load, enabled, revision);
-  return { page: result.data, failed: result.failed };
+  const load = useMemo(() => async (signal: AbortSignal) => ({
+    page: await listArticles({ ...filters, signal }),
+    offset: filters.offset ?? 0,
+    key: JSON.stringify(filters),
+    saved: Boolean(filters.bookmarked),
+  }), [filters]);
+  const { data, failed, pending } = useRemote(load, enabled, revision, true);
+  return { page: data?.page, displayedOffset: data?.offset ?? 0, resultKey: data?.key, saved: data?.saved, failed, pending };
 }
 
 export function useLibrary(active: boolean, dataRevision: number) {
@@ -56,11 +61,11 @@ export function useLibrary(active: boolean, dataRevision: number) {
     personal: usePage(shelfFilters, active, revision),
     groups: useRemote(loadGroups, active, revision),
     reload,
-    topic, difficulty, duration, offset, setOffset,
+    topic, difficulty, duration, setOffset,
     changeTopic: (value: Topic | "") => { setTopic(value); setOffset(0); },
     changeDifficulty: (value: Difficulty | "") => { setDifficulty(value); setOffset(0); },
     changeDuration: (value: Duration | "") => { setDuration(value); setOffset(0); },
-    shelf, group, shelfOffset, setShelfOffset,
+    shelf, group, setShelfOffset,
     changeShelf: (value: "imported" | "saved") => { setShelf(value); setShelfOffset(0); },
     changeGroup: (value: number | undefined) => { setGroup(value); setShelfOffset(0); },
   };
