@@ -33,6 +33,14 @@ data/*
 .screenshots/
 .trae-html-share-packages/
 
+# Local agent memory and persistent state
+**/.workbuddy/memory/
+**/.claude/memory/
+**/.codex/memory/
+**/.codex/memories/
+**/.agents/memory/
+**/.cursor/memory/
+
 # Editor / operating system
 .vscode/
 .idea/

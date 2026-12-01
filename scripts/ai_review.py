@@ -25,7 +25,8 @@ MAX_FILE_BYTES = 12_000
 MAX_INSTRUCTIONS_BYTES = 12_000
 MAX_HTTP_RESPONSE_BYTES = 8_000_000
 GITHUB_TIMEOUT_SECONDS = 30
-AI_TIMEOUT_SECONDS = 120
+AI_TIMEOUT_SECONDS = 300
+MAX_OUTPUT_TOKENS = 65_536
 
 SYSTEM_PROMPT = """你是 Yuelane 项目的代码审查助手。只根据提供的 PR 变更和仓库指引审查。
 指出具体、可复现且值得修复的问题，给出优先级、文件及相关行号、触发条件、影响和修复方向。
@@ -105,9 +106,9 @@ class Config:
         token_parameter = env.get("AI_REVIEW_TOKEN_PARAMETER", "").strip() or "max_tokens"
         if token_parameter not in {"max_tokens", "max_completion_tokens"}:
             raise ReviewError("AI_REVIEW_TOKEN_PARAMETER 必须为 max_tokens 或 max_completion_tokens。")
-        token_limit = env.get("AI_REVIEW_MAX_OUTPUT_TOKENS", "").strip() or "2048"
-        if not re.fullmatch(r"[0-9]{1,4}", token_limit) or not 1 <= int(token_limit) <= 4096:
-            raise ReviewError("AI_REVIEW_MAX_OUTPUT_TOKENS 必须为 1 到 4096 的整数。")
+        token_limit = env.get("AI_REVIEW_MAX_OUTPUT_TOKENS", "").strip() or "16384"
+        if not re.fullmatch(r"[0-9]{1,5}", token_limit) or not 1 <= int(token_limit) <= MAX_OUTPUT_TOKENS:
+            raise ReviewError(f"AI_REVIEW_MAX_OUTPUT_TOKENS 必须为 1 到 {MAX_OUTPUT_TOKENS} 的整数。")
 
         return cls(
             repo=repo,
@@ -404,8 +405,8 @@ def run(config: Config) -> None:
     except (KeyError, IndexError, TypeError, AttributeError) as exc:
         raise ReviewError("AI API 响应缺少审查文本。") from exc
     if (not isinstance(content, str) or not content.strip()) and finish_reason == "length":
-        if config.max_output_tokens < 4096:
-            raise ReviewError("AI 输出额度已耗尽且未生成审查正文；可提高 AI_REVIEW_MAX_OUTPUT_TOKENS（最多 4096），或拆小 PR 后重试。")
+        if config.max_output_tokens < MAX_OUTPUT_TOKENS:
+            raise ReviewError(f"AI 输出额度已耗尽且未生成审查正文；可提高 AI_REVIEW_MAX_OUTPUT_TOKENS（最多 {MAX_OUTPUT_TOKENS}），或拆小 PR 后重试。")
         raise ReviewError("AI 输出额度已耗尽且未生成审查正文；当前已达工作流上限，请拆小 PR 后重试。")
     if not isinstance(content, str) or not content.strip():
         raise ReviewError("AI API 未返回审查文本。")

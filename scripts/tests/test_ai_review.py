@@ -68,7 +68,7 @@ class ReviewTests(unittest.TestCase):
         self.assertEqual(ai_calls[0][1], "ai-test-key")
         payload = ai_calls[0][3]
         self.assertEqual(payload["model"], "test-model")
-        self.assertEqual(payload["max_tokens"], 2048)
+        self.assertEqual(payload["max_tokens"], 16384)
         context = json.loads(payload["messages"][1]["content"])
         self.assertEqual(context["repository_instructions"], "可信的项目指引")
         self.assertEqual(context["base_sha"], BASE)
@@ -322,6 +322,16 @@ class ReviewTests(unittest.TestCase):
         config = ai_review.Config.from_env({**self.env, "AI_REVIEW_TOKEN_PARAMETER": "max_completion_tokens", "AI_REVIEW_MAX_OUTPUT_TOKENS": "1000"})
         self.assertEqual(config.token_parameter, "max_completion_tokens")
         self.assertEqual(config.max_output_tokens, 1000)
+
+    def test_output_token_limit_supports_reasoning_models(self):
+        for value in ("16384", "65536"):
+            with self.subTest(value=value):
+                config = ai_review.Config.from_env({**self.env, "AI_REVIEW_MAX_OUTPUT_TOKENS": value})
+                self.assertEqual(config.max_output_tokens, int(value))
+        for value in ("0", "65537", "100000"):
+            with self.subTest(value=value):
+                with self.assertRaises(ai_review.ReviewError):
+                    ai_review.Config.from_env({**self.env, "AI_REVIEW_MAX_OUTPUT_TOKENS": value})
 
     def test_no_redirects(self):
         handler = ai_review.NoRedirect()

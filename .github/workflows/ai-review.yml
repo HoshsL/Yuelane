@@ -52,16 +52,13 @@ jobs:
       group: ai-review-${{ github.repository }}-${{ matrix.number }}-${{ matrix.head }}
       cancel-in-progress: false
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 12
     steps:
       - name: Check out trusted default-branch commit
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
-      - name: Batch rapid PR updates
-        if: ${{ github.event_name == 'workflow_run' }}
-        run: sleep 60
       - name: Review pull request
         env:
           PR_NUMBER: ${{ matrix.number }}

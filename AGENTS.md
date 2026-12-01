@@ -37,6 +37,10 @@ Before work, read `docs/PRODUCT_BRIEF.md`, `docs/FEATURES.md`, `docs/ARCHITECTUR
 - Explain why a new production dependency is needed.
 - Do not claim planned features are already implemented.
 
+## Local agent memory
+- Do not create, update, or store an agent's personal memory, conversation history, or persistent local state anywhere inside this repository. Keep such files in the agent's own storage outside the repository.
+- Repository instructions and project documentation explicitly intended to be shared are not agent memory. Do not delete or move existing files without the owner's instruction.
+
 ## README documentation standards
 - `README.md` must follow the documentation conventions of a professional open-source GitHub project. Write for users and contributors, and accurately describe the project, its current status, installation and operation, configuration, testing, and applicable contribution and license information.
 - Base the content on the project's actual state; do not invent undecided details. Do not include instructions addressed to a specific conversation participant, prompts, conversational progress reports, or temporary delivery notes.
