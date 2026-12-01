@@ -9,7 +9,9 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
+from app.core.identity import LOCAL_USER_ID
 from app.db.session import get_db
+from app.algorithms import tidefade
 from app.models.article import Article, ArticleGroup, LocalReadingState
 from app.repositories import articles
 from app.schemas.article import (
@@ -31,7 +33,8 @@ from app.schemas.article import (
     ReadingState,
     Topic,
 )
-from app.services import reading_integration
+from app.schemas.lexicon import ArticleMarksOut, ParagraphMarkOut
+from app.services import reading_integration, reading_marks
 from app.services.articles import prepare_article, reading_sentences
 from app.services.article_feeds import refresh_feeds
 
@@ -130,6 +133,38 @@ def read_article(article_id: ArticleID, db: Database) -> Article:
         reading_integration.annotate_article_sentences(db, article_id=article.uid, sentences=sentences)
         db.commit()
     return article
+
+
+@router.get("/{article_id}/marks", response_model=ArticleMarksOut)
+def article_marks(article_id: ArticleID, db: Database) -> ArticleMarksOut:
+    """Return every known word sense of an article, placed inside its paragraph.
+
+    The reader needs paragraph offsets to render fading in place; sentence
+    offsets are translated here, in the module that owns paragraphs.
+    """
+    article = load_article(db, article_id)
+    marks = reading_marks.marks_for_article(db, article=article, user_id=LOCAL_USER_ID)
+    counts = reading_marks.level_counts(marks)
+    return ArticleMarksOut(
+        article_id=article.uid,
+        marks=[
+            ParagraphMarkOut(
+                word_sense_id=mark.word_sense_id,
+                sense_key=mark.sense_key,
+                lemma=mark.lemma,
+                surface=mark.surface,
+                paragraph_index=mark.paragraph_index,
+                start=mark.start,
+                end=mark.end,
+                level=mark.level,
+                level_label=tidefade.LEVEL_LABELS[mark.level],
+                hint=mark.hint,
+                kept=mark.kept,
+            )
+            for mark in marks
+        ],
+        level_counts={str(level): count for level, count in counts.items()},
+    )
 
 
 @router.put("/{article_id}/group", response_model=ArticleSummary)

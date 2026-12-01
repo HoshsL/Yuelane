@@ -92,6 +92,30 @@ class SenseMarksOut(BaseModel):
     level_counts: dict[str, int]
 
 
+class ParagraphMarkOut(BaseModel):
+    """One marked word placed in its paragraph, with its assistance level."""
+
+    word_sense_id: int
+    sense_key: str
+    lemma: str
+    surface: str
+    paragraph_index: int
+    start: int
+    end: int
+    level: int
+    level_label: str
+    hint: str | None
+    kept: bool
+
+
+class ArticleMarksOut(BaseModel):
+    """Marks spliced onto paragraph offsets, ready for the reader to render."""
+
+    article_id: UUID
+    marks: list[ParagraphMarkOut]
+    level_counts: dict[str, int]
+
+
 class SenseOut(BaseModel):
     """A stored word sense."""
 
