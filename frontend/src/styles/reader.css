@@ -230,6 +230,9 @@
   font-size: var(--yl-text-body-s-size);
   animation: fade-in var(--yl-motion-enter) both;
 }
+.reader-shell:has(.speech-bar[data-open]) .reader-status {
+  bottom: calc(72px + env(safe-area-inset-bottom));
+}
 .reading-time-hint {
   position: fixed;
   inset: auto var(--page-gutter) calc(var(--yl-space-6) + env(safe-area-inset-bottom)) auto;
