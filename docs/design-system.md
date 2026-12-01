@@ -111,7 +111,7 @@ const button = cva("inline-flex items-center justify-center ...", {
 | Variant | 背景 | 文字 | 描边 | 使用场景 |
 | --- | --- | --- | --- | --- |
 | `primary` | `#244F43` | `#FFFFFF` | 无 | 页面主操作：「开始阅读」「提交」 |
-| `secondary` | `#FFFFFF` | `#27332E` | 1px `#C3CEC3` | 并列操作：「收藏」「取消」 |
+| `secondary` | `#FFFFFF` | `#27332E` | 1px `#7E8C82` | 并列操作：「收藏」「取消」 |
 | `ghost` | 透明 | `#33584A` | 无 | 工具栏、卡片内：「显示更多」 |
 | `quiet` | 透明 | `#68736D` | 无 | 弱操作：「跳过」「稍后」 |
 | `danger` | `#FFFFFF` | `#8A4A3E` | 1px `#E7CBC4` | 破坏性操作：「移出生词本」 |
@@ -131,9 +131,9 @@ const button = cva("inline-flex items-center justify-center ...", {
 
 | 状态 | primary | secondary | ghost |
 | --- | --- | --- | --- |
-| Default | `#244F43` / 白字 | 白底 / `#C3CEC3` 描边 | 透明 / `#33584A` |
-| Hover | `#1B3C33` | `#F3F7F3` 底 / `#B5C9BB` 描边 | `rgba(36,79,67,.06)` 底 |
-| Active | `#12261F` | `#EDF3EE` 底 | `rgba(36,79,67,.10)` 底 |
+| Default | `#244F43` / 白字 | 白底 / `#7E8C82` 描边 | 透明 / `#33584A` |
+| Hover | `#1B3C33` | `#F3F7F3` 底 / `#527966` 描边 | `rgba(36,79,67,.06)` 底 |
+| Active | `#12261F` | `#EDF3EE` 底 / `#527966` 描边 | `rgba(36,79,67,.10)` 底 |
 | Focus | 2px `#527966` + 2px offset | 同左 | 同左 |
 | Disabled | `#DCE5DC` 底 / `#8B958E` 字 | `#E9ECE7` 底 / `#8B958E` 字 / `#DDE3DC` 描边 | `#8B958E` 字 |
 | Loading | 保留背景，文字保留，左侧 14px 旋转图标，`pointer-events: none` | 同左 | 同左 |
@@ -189,10 +189,10 @@ const button = cva("inline-flex items-center justify-center ...", {
 | 高度 | sm 32 / md 40 / lg 48 |
 | 内边距 | 水平 12；有前置图标时左 36 |
 | 背景 | `#FFFFFF` |
-| 描边 | 1px `#C3CEC3` |
+| 描边 | 1px `#7E8C82` |
 | 圆角 | 6 |
 | 字体 | 15/24 Sans（`body`） |
-| Placeholder | `#7C8780` |
+| Placeholder | `#68736D` |
 | 文字 | `#27332E` |
 | 过渡 | border-color / box-shadow 120ms |
 
@@ -200,10 +200,10 @@ const button = cva("inline-flex items-center justify-center ...", {
 
 | 状态 | 描边 | 背景 | 其他 |
 | --- | --- | --- | --- |
-| Default | `#C3CEC3` | `#FFFFFF` | — |
-| Hover | `#B5C9BB` | `#FFFFFF` | — |
+| Default | `#7E8C82` | `#FFFFFF` | — |
+| Hover | `#527966` | `#FFFFFF` | — |
 | Focus | `#527966` | `#FFFFFF` | 外环 `0 0 0 3px rgba(205,220,208,.55)` |
-| Filled | `#C3CEC3` | `#FFFFFF` | — |
+| Filled | `#7E8C82` | `#FFFFFF` | — |
 | Error | `#B96E60` | `#FFFFFF` | 下方 12px 处 12/18 `#8A4A3E` 说明 |
 | Disabled | `#DDE3DC` | `#E9ECE7` | 文字 `#8B958E` |
 | Readonly | `#DDE3DC` | `#F3F7F3` | 无 hover 变化 |
@@ -255,7 +255,7 @@ Input 的专用变体，用于全局搜索与列表筛选。
 
 | 状态 | 触发器 | 菜单项 |
 | --- | --- | --- |
-| Hover | 描边 `#B5C9BB` | 背景 `--yl-surface-hover` |
+| Hover | 描边 `#527966` | 背景 `--yl-surface-hover` |
 | Active | 同 hover | 背景 `--yl-surface-active` |
 | Selected | 文字 `#27332E` | 600 字重 + 勾选 |
 | Disabled | `#E9ECE7` 底 / `#8B958E` 字 | — |
@@ -684,7 +684,7 @@ type ReaderSettings = {
 
 | 变体 | 结构 | 用途 |
 | --- | --- | --- |
-| `hero` | 封面 3:2 + eyebrow + 标题 40 + 导语 2 行 + 元信息 + 操作 | 发现页主推（唯一） |
+| `hero` | 封面 3:2 + eyebrow + 主推标题 + 导语 2 行 + 元信息 + 操作 | 发现页主推（唯一） |
 | `feature` | 封面 3:2 + 标题 26 + 导语 2 行 + 元信息 | 编辑精选主卡 |
 | `list` | 纯文字：标题 17 + 元信息 | 为你推荐（无图） |
 | `compact` | 缩略图 96×64 + 标题 15 + 元信息 | 报告「最近阅读」、搜索建议 |
@@ -695,7 +695,7 @@ type ReaderSettings = {
 | --- | --- |
 | 封面圆角 | 4 |
 | 封面比例 | 3:2（hero / feature）/ 3:4（compact） |
-| 标题字体 | Serif（hero 40 / feature 26 / list 17 Sans / compact 15 Sans） |
+| 标题字体 | Hero 使用 [主推字号](./design-language.md#今日精读-hero)，feature 26 Serif，list 17 Sans，compact 15 Sans |
 | 元信息 | 12/18 `#68736D`，`·` 分隔，不可换行截断 |
 | 难度 | Badge `sea`（B1/B2）/ `sand`（C1/C2） |
 | 间距 | 封面到 eyebrow 16；eyebrow 到标题 8；标题到导语 12；导语到元信息 16 |

@@ -34,7 +34,7 @@
   --yl-ink-3:      #8B958E;   /* 仅用于禁用态与装饰，不可承载信息 */
   --yl-border:     #DDE3DC;   /* Border */
   --yl-border-mid: #CBD4C9;
-  --yl-border-ctl: #C3CEC3;   /* 现值对纸色 / 白色未达 3:1；不得仅凭此值判定控件合格 */
+  --yl-border-ctl: #7E8C82;   /* 控件边界：白色 3.52:1，纸色 3.26:1 */
 
   /* Sand — 沙金族：唯一强调色，用于 Editorial 细节 */
   --yl-sand-50:  #FAF6EF;
@@ -105,8 +105,8 @@
 
   --yl-action-secondary-bg:        var(--yl-white);
   --yl-action-secondary-bg-hover:  var(--yl-sea-50);
-  --yl-action-secondary-border:    var(--yl-border-ctl);
-  --yl-action-secondary-border-hover: var(--yl-sea-300);
+  --yl-action-secondary-border:    var(--yl-border-control);
+  --yl-action-secondary-border-hover: var(--yl-focus-ring);
   --yl-action-secondary-fg:        var(--yl-ink);
 
   --yl-action-ghost-fg:        var(--yl-sea-700);
@@ -335,7 +335,7 @@
   --yl-input-radius: var(--yl-radius-md);
   --yl-input-bg: var(--yl-white);
   --yl-input-border: var(--yl-border-control);
-  --yl-input-placeholder: #7C8780;
+  --yl-input-placeholder: var(--yl-text-secondary);
 
   /* Card */
   --yl-card-bg: var(--yl-white);
@@ -469,9 +469,13 @@
 [data-contrast="high"] {
   --yl-text-secondary: #4C574F;
   --yl-border-default: #AEB9AE;
-  --yl-border-control: #7E8C82;
+  --yl-border-control: #4C574F;
   --yl-focus-ring: #244F43;
   --yl-focus-width: 3px;
+  --yl-action-secondary-border: var(--yl-border-control);
+  --yl-action-secondary-border-hover: var(--yl-focus-ring);
+  --yl-input-border: var(--yl-border-control);
+  --yl-input-placeholder: var(--yl-text-secondary);
   --yl-hl-saved-underline: #33584A;
 }
 

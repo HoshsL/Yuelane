@@ -237,8 +237,8 @@
     font-size: 15px; line-height: 24px; color: var(--yl-text-primary);
     transition: border-color 120ms var(--yl-ease-standard), box-shadow 120ms var(--yl-ease-standard);
   }
-  .input:hover { border-color: var(--yl-sea-300); }
-  .input:focus-within { border-color: var(--yl-sea-500); box-shadow: 0 0 0 3px rgba(205,220,208,.55); }
+  .input:hover { border-color: var(--yl-action-secondary-border-hover); }
+  .input:focus-within { border-color: var(--yl-focus-ring); outline: var(--yl-focus-width) solid var(--yl-focus-ring); outline-offset: var(--yl-focus-offset); }
   .input svg { width: 16px; height: 16px; color: var(--yl-text-secondary); flex: none; }
   .input input { border: 0; outline: 0; background: transparent; width: 100%; font: inherit; color: inherit; }
   .input input::placeholder { color: var(--yl-input-placeholder); }
@@ -879,10 +879,10 @@
         <div class="swatch-row"><div class="dot" style="background:#8A6236"></div><div><div style="font-size:13px">Sand text on Paper</div><div class="mono">#8A6236 / #F7F6F1</div></div><span class="badge badge-sea">5.00:1</span><span class="muted" style="font-size:12px">AA</span></div>
         <div class="swatch-row"><div class="dot" style="background:#C59A68"></div><div><div style="font-size:13px">Sand Gold（仅装饰）</div><div class="mono">#C59A68 / #F7F6F1</div></div><span class="badge badge-coral">2.37:1</span><span class="muted" style="font-size:12px">不可用于文字</span></div>
         <div class="swatch-row"><div class="dot" style="background:#8B958E"></div><div><div style="font-size:13px">Tertiary（仅禁用）</div><div class="mono">#8B958E / #F7F6F1</div></div><span class="badge badge-coral">2.86:1</span><span class="muted" style="font-size:12px">不承载信息</span></div>
-        <div class="swatch-row"><div class="dot" style="background:#C3CEC3"></div><div><div style="font-size:13px">默认控件边界</div><div class="mono">#C3CEC3 / 白色、纸色</div></div><span class="badge badge-coral">1.62 / 1.50</span><span class="muted" style="font-size:12px">低于 3:1</span></div>
+        <div class="swatch-row"><div class="dot" style="background:var(--yl-border-control)"></div><div><div style="font-size:13px">默认控件边界</div><div class="mono">#7E8C82 / 白色、纸色</div></div><span class="badge badge-sea">3.52 / 3.26</span><span class="muted" style="font-size:12px">达到 3:1</span></div>
         <div class="swatch-row"><div class="dot" style="background:#68736D"></div><div><div style="font-size:13px">Neutral 标签文字</div><div class="mono">#68736D / #E9ECE7</div></div><span class="badge badge-coral">4.13:1</span><span class="muted" style="font-size:12px">低于 4.5:1</span></div>
       </div>
-      <div class="note"><b>待修订：</b>默认控件边界及 Neutral 标签的对比度不足；在实际控件中需核对相邻颜色和交互状态，详见 <a href="../docs/design-language.md#36-对比度实测表">设计语言</a>。</div>
+      <div class="note"><b>注意：</b>雾色底上的控件应使用加深描边，Neutral 标签的文字对比度仍待修订。其他背景和状态按 <a href="../docs/design-language.md#36-对比度实测表">设计语言</a> 验证。</div>
 
       <div class="h3">面积配比</div>
       <div class="area-bar">
@@ -1016,7 +1016,7 @@
       <div class="sec-head">
         <span class="idx">06 / INPUT</span>
         <h2>输入与选择</h2>
-        <p>控件描边使用 border-control；当前默认值存在对比度缺口，需核对实际相邻颜色与状态。聚焦时只加一层柔和外环，不做发光。</p>
+        <p>控件默认使用 border-control。悬停加深描边，键盘焦点使用 2px 外环。可见控件边界在实际背景上应达到 3:1。</p>
       </div>
 
       <div class="stage">

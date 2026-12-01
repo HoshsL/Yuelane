@@ -75,7 +75,7 @@ Component  --yl-{component}-{prop}    --yl-btn-height-md
 | `--yl-ink-3` | `#8B958E` | 仅禁用 / 装饰 |
 | `--yl-border` | `#DDE3DC` | Border：装饰性分隔线 |
 | `--yl-border-mid` | `#CBD4C9` | 中等描边（卡片 hover） |
-| `--yl-border-ctl` | `#C3CEC3` | 表单控件静态描边 |
+| `--yl-border-ctl` | `#7E8C82` | 表单控件静态描边 |
 
 ### 2.3 Primitive · Sand（沙金族）
 
@@ -145,11 +145,11 @@ Component  --yl-{component}-{prop}    --yl-btn-height-md
 | `--yl-border-subtle` | `#E9ECE7` | 列表分隔线 |
 | `--yl-border-default` | `#DDE3DC` | 卡片描边 |
 | `--yl-border-strong` | `#CBD4C9` | hover 描边 |
-| `--yl-border-control` | `#C3CEC3` | 输入框、可选控件 |
+| `--yl-border-control` | `#7E8C82` | 输入框、可选控件 |
 | `--yl-border-inverse` | `rgba(255,255,255,0.16)` | 深底分隔 |
 | `--yl-border-accent` | `#C59A68` | 强调下划线 |
 
-**已知冲突：**默认 `--yl-border-control` 在白色 / 纸色背景上分别约为 1.62:1 / 1.50:1，低于[设计语言](./design-language.md#36-对比度实测表)规定的 3:1。涉及可操作控件时，应验证实际背景与状态，不得仅因使用该 Token 而判定合格；最终修订须同步文档和 CSS。
+默认 `--yl-border-control` 在白色、纸色背景上分别约为 3.52:1、3.26:1。在雾色底上需要可辨认的边界时，使用 `--yl-action-secondary-border-hover`（约 4.11:1）。实际背景变化时需重新验证。
 
 ### 2.8 Semantic · Action
 
@@ -162,8 +162,8 @@ Component  --yl-{component}-{prop}    --yl-btn-height-md
 | `--yl-action-primary-disabled` | `#DCE5DC` | 禁用底 |
 | `--yl-action-secondary-bg` | `#FFFFFF` | 次按钮底 |
 | `--yl-action-secondary-bg-hover` | `#F3F7F3` | 次按钮 hover |
-| `--yl-action-secondary-border` | `#C3CEC3` | 次按钮描边 |
-| `--yl-action-secondary-border-hover` | `#B5C9BB` | 次按钮 hover 描边 |
+| `--yl-action-secondary-border` | `#7E8C82` | 次按钮描边 |
+| `--yl-action-secondary-border-hover` | `#527966` | 次按钮 hover / active 描边、雾色底控件描边 |
 | `--yl-action-secondary-fg` | `#27332E` | 次按钮文字 |
 | `--yl-action-ghost-fg` | `#33584A` | 文字按钮 |
 | `--yl-action-ghost-bg-hover` | `rgba(36,79,67,0.06)` | 文字按钮 hover |
@@ -266,7 +266,7 @@ Component  --yl-{component}-{prop}    --yl-btn-height-md
 | --- | --- | --- |
 | `--yl-text-secondary` | `#68736D` | `#4C574F` |
 | `--yl-border-default` | `#DDE3DC` | `#AEB9AE` |
-| `--yl-border-control` | `#C3CEC3` | `#7E8C82` |
+| `--yl-border-control` | `#7E8C82` | `#4C574F` |
 | `--yl-focus-ring` | `#527966` | `#244F43` |
 | `--yl-focus-width` | `2px` | `3px` |
 | `--yl-hl-saved-underline` | `#B5C9BB` | `#33584A` |
@@ -393,7 +393,7 @@ Token 本身不随断点变化；页面在 `<768` 使用以下覆盖（Tailwind 
 | `--yl-border-subtle` | `1px solid #E9ECE7` |
 | `--yl-border-default` | `1px solid #DDE3DC` |
 | `--yl-border-strong` | `1px solid #CBD4C9` |
-| `--yl-border-control` | `1px solid #C3CEC3` |
+| `--yl-border-control` | `1px solid #7E8C82` |
 | `--yl-border-inverse` | `1px solid rgba(255,255,255,0.16)` |
 | `--yl-border-accent` | `1px solid #C59A68` |
 
@@ -557,7 +557,7 @@ shadcn/ui 组件依赖标准的 HSL 三元组变量（无 `hsl()` 包裹）。�
 
   /* 线与焦点 */
   --border: 111 11% 88%;             /* #DDE3DC */
-  --input: 111 13% 79%;              /* #C3CEC3 */
+  --input: 137 6% 52%;               /* #7E8C82 */
   --ring: 151 19% 40%;               /* #527966 */
 
   /* 圆角与图表 */
