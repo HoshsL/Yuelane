@@ -2,7 +2,7 @@
 
 **Read beyond the words.** 在文字之间，读见更广阔的世界。
 
-阅澜是一款以阅读为中心的外刊学习工具。目前提供本地文章库和专注阅读器。迁移后可阅读内置的四篇英文读本，也可以粘贴英文纯文本导入，按主题或收藏筛选，并按标题、来源或作者搜索。
+阅澜是一款以阅读为中心的外刊学习工具。目前提供本地文章库和专注阅读器。粘贴英文纯文本即可导入文章。文章可按主题或收藏筛选，也可按标题、来源或作者搜索。
 
 阅读器支持按段落跳转、保存阅读位置、纸色和白色主题，以及字体、字号、行距和版心设置。朗读使用设备上可用的本地英语语音。生词本、复习和学习报告仍在规划中。
 
@@ -11,6 +11,7 @@
 ```text
 Yuelane/
 ├── frontend/              React + TypeScript + Vite 前端
+│   ├── mocks/             本地开发和测试的内存 Mock
 │   └── src/
 │       ├── app/           应用入口、页面切换与导航
 │       ├── components/    按钮、图标和对话框
@@ -19,7 +20,7 @@ Yuelane/
 │       └── styles/        全局样式
 ├── backend/               FastAPI、配置、数据库和迁移入口
 │   ├── app/               API、文章模型、查询和导入逻辑
-│   ├── alembic/           数据库迁移与内置读本
+│   ├── alembic/           数据库迁移
 │   └── tests/             配置、健康检查与文章 API 测试
 ├── data/                  本地 SQLite 数据目录，数据库文件不提交
 ├── design-system/         原始设计令牌、品牌资产和静态原型
@@ -30,7 +31,18 @@ Yuelane/
 └── compose.yaml           本地容器开发配置
 ```
 
-## Windows PowerShell 本地启动
+## 前端开发预览
+
+在仓库根目录运行：
+
+```powershell
+npm --prefix frontend ci
+npm --prefix frontend run dev
+```
+
+默认在 `http://localhost:5173` 启动。开发和测试模式自动注入 `frontend/mocks/` 的示例文章及封面，无需启动后端。预览中的导入和收藏保存在当前页面的内存中，重新加载页面时重置。正式构建的文件不包含 Mock 和样例素材。
+
+## Windows PowerShell 前后端联调
 
 需要 Python 3.10+ 和 Node.js 20.19.x 或 22.12.0 及以上版本（建议使用受支持的 Node.js LTS）。在仓库根目录打开两个终端。
 
@@ -51,14 +63,14 @@ python -m uvicorn app.main:app --app-dir backend --reload
 ```powershell
 Set-Location frontend
 npm ci
-npm run dev
+npm run dev:api
 ```
 
-前端默认地址为 `http://localhost:5173`；后端健康检查为 `http://127.0.0.1:8000/api/v1/health`，返回 `{"status":"ok"}`。前端开发服务器将 `/api` 请求代理到本地后端。
+前端默认地址为 `http://localhost:5173`。`dev:api` 将 `/api` 请求代理到本地后端。健康检查为 `http://127.0.0.1:8000/api/v1/health`，返回 `{"status":"ok"}`。
 
-默认数据库是仓库根目录下的 `data/yuelane-local.db`。首次启动和更新数据版本后需运行迁移。文章、收藏与阅读位置写入 SQLite，阅读偏好保存在当前浏览器。内置读本的封面为生成素材，页面使用仓库自带的品牌资产和系统字体回退。
+默认数据库是仓库根目录下的 `data/yuelane-local.db`。首次启动和更新数据版本后需运行迁移。新数据库的文章库为空。导入的文章、收藏与阅读位置写入 SQLite，阅读偏好保存在当前浏览器。
 
-如需使用其他数据库路径，可复制 `.env.example` 为 `.env`，设置 `YUELANE_DATABASE_URL` 并确保父目录存在。若目录保留早期原型的 `data/yuelane.db`，应为本地版使用独立的数据库路径。迁移与内置读本使用版本号识别。健康检查仅验证 API 进程可用。
+如需使用其他数据库路径，可复制 `.env.example` 为 `.env`，设置 `YUELANE_DATABASE_URL` 并确保父目录存在。若目录保留早期原型的 `data/yuelane.db`，应为本地版使用独立的数据库路径。`v2` 迁移清理由早期 `v1` 安装的示例文章及其阅读记录，保留用户通过导入功能创建的文章。
 
 ## Docker Compose
 
