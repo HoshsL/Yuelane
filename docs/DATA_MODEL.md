@@ -1,0 +1,28 @@
+# 核心数据模型（概念设计）
+
+首轮 scaffold 不要求创建所有表，先建立清晰模块边界。
+
+## 公共数据
+- Article：来源、标题、作者、发布时间、正文、语言、难度特征。
+- Paragraph / Sentence：文章结构、序号、文本和字符位置。
+- Lexeme：词形、lemma、词性等。
+- WordSense：具体词义，关联 Lexeme。
+- WordOccurrence：词义在文章句子中的出现位置。
+- ArticleAnalysis / AIAnalysisCache：可复用分析结果。
+
+## 用户私有数据
+- User：启用认证或多用户能力时的用户身份；本地单用户形态的身份表示方式待设计。
+- UserArticle：收藏、导入或阅读关系。
+- UserSenseMastery：用户对 WordSense 的掌握状态。
+- ReadingSession / ReadingEvent：阅读会话和查词、解析、曝光、重复阅读等事件。
+- ReviewCard / ReviewLog：用户词义对应的 FSRS 状态和复习历史。
+- AssistanceRecord：TideFade 等级、原因和时间。
+- LearningProfile：用户画像和统计指标。
+
+## 关键关系与隔离
+- Lexeme 1:N WordSense。
+- Article 1:N Paragraph；Paragraph 1:N Sentence。
+- WordSense 1:N WordOccurrence。
+- 用户的掌握度和复习卡片必须关联具体 WordSense，而不只是单词拼写。
+- 公共文章、词典和可复用分析可共享；生词本、掌握度、阅读进度、事件、复习记录和画像是私有数据。
+- 启用认证或多用户隔离时，私有数据访问和管理员操作都要由服务端验证身份并检查权限及所有权，不能信任前端传入的 user_id 或角色。

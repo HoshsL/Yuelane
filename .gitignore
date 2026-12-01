@@ -1,0 +1,40 @@
+# Local configuration and secrets
+.env
+.env.*
+!.env.example
+
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.cache/
+.coverage
+htmlcov/
+
+# JavaScript
+node_modules/
+dist/
+*.tsbuildinfo
+npm-debug.log*
+
+# Local data and databases
+data/*
+!data/.gitkeep
+*.sqlite
+*.sqlite3
+*.db
+
+# Local design-tool output
+.screenshots/
+.trae-html-share-packages/
+
+# Editor / operating system
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

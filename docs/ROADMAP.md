@@ -1,0 +1,22 @@
+# 开发路线与验收
+
+## Phase 0 — Repository Foundation（当前）
+- Monorepo 骨架、前端壳页面、后端 health endpoint。
+- SQLite 默认配置、环境变量模板、Docker Compose。
+- README、基础测试、目录说明。
+- 不实现完整业务功能。
+
+## Phase 1 — Core MVP
+文章导入、阅读器、划词词典、生词本、进度、难度、FSRS、TTS。验收：不配置 API Key 也能完成基础阅读学习闭环。
+
+## Phase 2 — Differentiation
+LexiDNA、TideFade、TideMap、ContextEcho、SyntaxLab。验收：可操作、有持久化、有算法说明和测试。
+
+## Phase 3 — Deployment and multi-user
+在共享核心业务上增量接入登录认证、前端管理员模块和服务端权限隔离；前端根据后端能力及认证状态决定登录入口；适配云端数据库和文件存储。AI Gateway 与异步任务按实际需求引入。验收应覆盖登录启用 / 禁用及状态获取失败，并验证服务端对管理员操作和用户私有数据的权限控制。
+
+## Phase 4 — Advanced and evaluation
+MirrorRead、Perspective、Independence Index、用户测试、性能优化和演示材料。
+
+## 待实测指标
+阅读中断、每千词查词次数、无辅助理解正确率、1/7/30 天词义复测、陌生语境迁移、API 成功率/P95、AI 降级率、全新环境启动和备份恢复成功率。以上是建议指标，不代表已有测试结果。

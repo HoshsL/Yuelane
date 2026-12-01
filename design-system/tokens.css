@@ -1,0 +1,487 @@
+/* ============================================================================
+   Yuelane · Design Tokens v1.0
+   ----------------------------------------------------------------------------
+   三层结构：Primitive（原始值） → Semantic（语义） → Component（组件专用）
+   命名前缀统一为 --yl-*，组件 token 前缀为 --yl-{component}-*
+   使用规则：业务代码只消费 Semantic / Component 层，不直接消费 Primitive 层。
+   完整说明及已知无障碍冲突见 docs/design-tokens.md 与 docs/README.md。
+   ========================================================================== */
+
+/* ---------------------------------------------------------------------------
+   1. PRIMITIVE — 原始色阶（不直接用于页面）
+   --------------------------------------------------------------------------- */
+:root {
+  /* Sea — 深海绿族：品牌主色，同时承担 success / info / 交互 */
+  --yl-sea-50:  #F3F7F3;
+  --yl-sea-100: #E6EDE7;
+  --yl-sea-200: #CDDCD0;
+  --yl-sea-300: #B5C9BB;   /* Sea Glass */
+  --yl-sea-400: #8AA795;
+  --yl-sea-500: #527966;   /* Sea Green */
+  --yl-sea-600: #42695A;
+  --yl-sea-700: #33584A;
+  --yl-sea-800: #244F43;   /* Deep Sea */
+  --yl-sea-900: #1B3C33;
+  --yl-sea-950: #12261F;
+
+  /* Paper — 纸感中性色族：背景与文本 */
+  --yl-paper:      #F7F6F1;   /* Paper */
+  --yl-white:      #FFFFFF;   /* White */
+  --yl-fog:        #E9ECE7;   /* Fog */
+  --yl-mist:       #DCE5DC;   /* Mist Green */
+  --yl-ink:        #27332E;   /* Ink */
+  --yl-ink-2:      #68736D;   /* Secondary Text */
+  --yl-ink-3:      #8B958E;   /* 仅用于禁用态与装饰，不可承载信息 */
+  --yl-border:     #DDE3DC;   /* Border */
+  --yl-border-mid: #CBD4C9;
+  --yl-border-ctl: #C3CEC3;   /* 现值对纸色 / 白色未达 3:1；不得仅凭此值判定控件合格 */
+
+  /* Sand — 沙金族：唯一强调色，用于 Editorial 细节 */
+  --yl-sand-50:  #FAF6EF;
+  --yl-sand-100: #F4EDE2;
+  --yl-sand-200: #EAE3D6;   /* Warm Sand */
+  --yl-sand-300: #D9C6A8;
+  --yl-sand-400: #CBAE85;
+  --yl-sand-500: #C59A68;   /* Sand Gold */
+  --yl-sand-600: #A87F52;
+  --yl-sand-700: #8A6236;   /* 可访问的沙金文本色 */
+  --yl-sand-800: #6C4C29;
+
+  /* Coral — 珊瑚族：唯一额外汇相，仅用于错误 / 破坏性操作 */
+  --yl-coral-50:  #FAF1EE;
+  --yl-coral-100: #F3E3DE;
+  --yl-coral-200: #E7CBC4;
+  --yl-coral-300: #D6A79C;
+  --yl-coral-500: #B96E60;   /* Muted Coral */
+  --yl-coral-600: #A15A4C;
+  --yl-coral-700: #8A4A3E;
+  --yl-coral-800: #6F3A31;
+}
+
+/* ---------------------------------------------------------------------------
+   2. SEMANTIC — 语义层（页面唯一可消费的颜色入口）
+   --------------------------------------------------------------------------- */
+:root {
+  /* 2.1 Surface 背景面 */
+  --yl-surface-canvas:      var(--yl-paper);
+  --yl-surface-raised:      var(--yl-white);
+  --yl-surface-sunken:      var(--yl-fog);
+  --yl-surface-muted:       var(--yl-mist);
+  --yl-surface-subtle:      var(--yl-sea-50);
+  --yl-surface-inverse:     var(--yl-sea-800);
+  --yl-surface-inverse-2:   var(--yl-sea-900);
+  --yl-surface-hover:       rgba(36, 79, 67, 0.045);
+  --yl-surface-active:      rgba(36, 79, 67, 0.080);
+  --yl-surface-selected:    #EDF3EE;
+  --yl-surface-scrim:       rgba(39, 51, 46, 0.32);
+  --yl-surface-scrim-deep:  rgba(39, 51, 46, 0.48);
+
+  /* 2.2 Text 文本 */
+  --yl-text-primary:        var(--yl-ink);
+  --yl-text-secondary:      var(--yl-ink-2);
+  --yl-text-tertiary:       var(--yl-ink-3);      /* 禁用 / 装饰专用 */
+  --yl-text-inverse:        #FFFFFF;
+  --yl-text-inverse-2:      var(--yl-sea-300);
+  --yl-text-link:           var(--yl-sea-700);
+  --yl-text-link-hover:     var(--yl-sea-800);
+  --yl-text-accent:         var(--yl-sand-700);
+  --yl-text-danger:         var(--yl-coral-700);
+  --yl-text-success:        var(--yl-sea-700);
+
+  /* 2.3 Border 边框 */
+  --yl-border-subtle:       var(--yl-fog);
+  --yl-border-default:      var(--yl-border);
+  --yl-border-strong:       var(--yl-border-mid);
+  --yl-border-control:      var(--yl-border-ctl);
+  --yl-border-inverse:      rgba(255, 255, 255, 0.16);
+  --yl-border-accent:       var(--yl-sand-500);
+
+  /* 2.4 Action 交互 */
+  --yl-action-primary:          var(--yl-sea-800);
+  --yl-action-primary-hover:    var(--yl-sea-900);
+  --yl-action-primary-active:   var(--yl-sea-950);
+  --yl-action-primary-fg:       #FFFFFF;
+  --yl-action-primary-disabled: var(--yl-mist);
+
+  --yl-action-secondary-bg:        var(--yl-white);
+  --yl-action-secondary-bg-hover:  var(--yl-sea-50);
+  --yl-action-secondary-border:    var(--yl-border-ctl);
+  --yl-action-secondary-border-hover: var(--yl-sea-300);
+  --yl-action-secondary-fg:        var(--yl-ink);
+
+  --yl-action-ghost-fg:        var(--yl-sea-700);
+  --yl-action-ghost-bg-hover:  rgba(36, 79, 67, 0.06);
+  --yl-action-ghost-bg-active: rgba(36, 79, 67, 0.10);
+
+  --yl-action-danger:          var(--yl-coral-600);
+  --yl-action-danger-hover:    var(--yl-coral-700);
+  --yl-action-danger-bg:       var(--yl-coral-50);
+  --yl-action-disabled-fg:     var(--yl-ink-3);
+  --yl-action-disabled-bg:     var(--yl-fog);
+
+  /* 2.5 Focus 焦点 */
+  --yl-focus-ring:        var(--yl-sea-500);
+  --yl-focus-ring-soft:   var(--yl-sea-200);
+  --yl-focus-ring-offset: var(--yl-paper);
+  --yl-focus-width:       2px;
+  --yl-focus-offset:      2px;
+
+  /* 2.6 Status 状态（复用品牌色族，不引入新色相） */
+  --yl-status-success-fg: var(--yl-sea-700);
+  --yl-status-success-bg: var(--yl-sea-100);
+  --yl-status-warning-fg: var(--yl-sand-700);
+  --yl-status-warning-bg: var(--yl-sand-100);
+  --yl-status-danger-fg:  var(--yl-coral-700);
+  --yl-status-danger-bg:  var(--yl-coral-100);
+  --yl-status-info-fg:    var(--yl-sea-700);
+  --yl-status-info-bg:    var(--yl-sea-100);
+  --yl-status-neutral-fg: var(--yl-ink-2);
+  --yl-status-neutral-bg: var(--yl-fog);
+
+  /* 2.7 掌握度 Mastery（0–4 段，只用 sea 阶） */
+  --yl-mastery-0: var(--yl-border);
+  --yl-mastery-1: var(--yl-sea-300);
+  --yl-mastery-2: var(--yl-sea-400);
+  --yl-mastery-3: var(--yl-sea-600);
+  --yl-mastery-4: var(--yl-sea-800);
+
+  /* 2.8 数据可视化 Data（同色相渐变是唯一允许的渐变） */
+  --yl-chart-1: var(--yl-sea-600);
+  --yl-chart-2: var(--yl-sea-400);
+  --yl-chart-3: var(--yl-sand-500);
+  --yl-chart-grid: var(--yl-border);
+  --yl-chart-baseline: var(--yl-border-mid);
+  --yl-chart-fill-top: rgba(66, 105, 90, 0.14);
+  --yl-chart-fill-bottom: rgba(66, 105, 90, 0.00);
+}
+
+/* ---------------------------------------------------------------------------
+   3. TYPOGRAPHY — 字体
+   规则：衬线 = 内容（标题/正文/单词），无衬线 = 界面（导航/按钮/标签）
+   --------------------------------------------------------------------------- */
+:root {
+  --yl-font-serif: "Source Serif 4", "Source Serif Pro", "Iowan Old Style", Georgia,
+                   "Songti SC", "Noto Serif CJK SC", "SimSun", serif;
+  --yl-font-sans:  Inter, "Noto Sans SC", "PingFang SC", "Hiragino Sans GB",
+                   "Microsoft YaHei", "Segoe UI", system-ui, sans-serif;
+  --yl-font-mono:  "JetBrains Mono", "SFMono-Regular", ui-monospace, Consolas, monospace;
+
+  --yl-weight-regular: 400;
+  --yl-weight-medium:  500;
+  --yl-weight-semibold: 600;
+
+  /* Display / Heading */
+  --yl-text-display-xl-size: 64px;  --yl-text-display-xl-lh: 72px;  --yl-text-display-xl-ls: -0.025em; --yl-text-display-xl-weight: 400;
+  --yl-text-display-l-size:  52px;  --yl-text-display-l-lh:  60px;  --yl-text-display-l-ls:  -0.020em; --yl-text-display-l-weight:  400;
+  --yl-text-display-m-size:  40px;  --yl-text-display-m-lh:  48px;  --yl-text-display-m-ls:  -0.018em; --yl-text-display-m-weight:  400;
+  --yl-text-h1-size:         34px;  --yl-text-h1-lh:         44px;  --yl-text-h1-ls:         -0.012em; --yl-text-h1-weight:         600;
+  --yl-text-h2-size:         26px;  --yl-text-h2-lh:         36px;  --yl-text-h2-ls:         -0.010em; --yl-text-h2-weight:         600;
+  --yl-text-h3-size:         21px;  --yl-text-h3-lh:         30px;  --yl-text-h3-ls:         -0.005em; --yl-text-h3-weight:         600;
+  --yl-text-h4-size:         17px;  --yl-text-h4-lh:         26px;  --yl-text-h4-ls:          0;       --yl-text-h4-weight:         600;
+
+  /* UI Body */
+  --yl-text-body-l-size:     17px;  --yl-text-body-l-lh:     28px;  --yl-text-body-l-ls:      0;        --yl-text-body-l-weight:     400;
+  --yl-text-body-size:       15px;  --yl-text-body-lh:       24px;  --yl-text-body-ls:        0.005em;  --yl-text-body-weight:       400;
+  --yl-text-body-s-size:     13px;  --yl-text-body-s-lh:     20px;  --yl-text-body-s-ls:      0.008em;  --yl-text-body-s-weight:     400;
+  --yl-text-caption-size:    12px;  --yl-text-caption-lh:    18px;  --yl-text-caption-ls:     0.010em;  --yl-text-caption-weight:    400;
+  --yl-text-label-size:      11px;  --yl-text-label-lh:      16px;  --yl-text-label-ls:       0.120em;  --yl-text-label-weight:      600;
+  --yl-text-button-size:     14px;  --yl-text-button-lh:     20px;  --yl-text-button-ls:      0.010em;  --yl-text-button-weight:     500;
+
+  /* Article — 阅读正文，独立于 UI 尺度 */
+  --yl-text-article-lead-size:   21px; --yl-text-article-lead-lh:   34px; --yl-text-article-lead-weight:   400;
+  --yl-text-article-size:        19px; --yl-text-article-lh:        32px; --yl-text-article-ls:            0;
+  --yl-text-article-size-cjk:    18px; --yl-text-article-lh-cjk:    34px; --yl-text-article-ls-cjk:        0.01em;
+  --yl-text-article-h2-size:     26px; --yl-text-article-h2-lh:     38px; --yl-text-article-h2-weight:     600;
+  --yl-text-article-quote-size:  20px; --yl-text-article-quote-lh:  34px;
+
+  /* Measure 排版宽度 */
+  --yl-measure-reading: 700px;
+  --yl-measure-reading-min: 640px;
+  --yl-measure-reading-max: 760px;
+  --yl-measure-narrow: 560px;
+}
+
+/* ---------------------------------------------------------------------------
+   4. SPACE — 4px 基准间距
+   --------------------------------------------------------------------------- */
+:root {
+  --yl-space-0:  0;
+  --yl-space-1:  4px;
+  --yl-space-2:  8px;
+  --yl-space-3:  12px;
+  --yl-space-4:  16px;
+  --yl-space-5:  20px;
+  --yl-space-6:  24px;
+  --yl-space-8:  32px;
+  --yl-space-10: 40px;
+  --yl-space-12: 48px;
+  --yl-space-16: 64px;
+  --yl-space-20: 80px;
+  --yl-space-24: 96px;
+  --yl-space-32: 128px;
+}
+
+/* ---------------------------------------------------------------------------
+   5. RADIUS — 克制的圆角，禁止无差别胶囊化
+   --------------------------------------------------------------------------- */
+:root {
+  --yl-radius-xs:   2px;
+  --yl-radius-sm:   4px;
+  --yl-radius-md:   6px;    /* 按钮 / 输入框默认 */
+  --yl-radius-lg:   8px;    /* 卡片 / 浮层 / 工具条 */
+  --yl-radius-xl:   12px;   /* 对话框 / 复习卡片 */
+  --yl-radius-2xl:  16px;
+  --yl-radius-full: 9999px; /* 仅头像 / 进度条 */
+}
+
+/* ---------------------------------------------------------------------------
+   6. SHADOW — 绿色调阴影，避免纯黑发灰
+   --------------------------------------------------------------------------- */
+:root {
+  --yl-shadow-0: none;
+  --yl-shadow-1: 0 1px 2px rgba(23, 38, 31, 0.04), 0 1px 1px rgba(23, 38, 31, 0.03);
+  --yl-shadow-2: 0 2px 6px rgba(23, 38, 31, 0.05), 0 1px 2px rgba(23, 38, 31, 0.04);
+  --yl-shadow-3: 0 8px 24px rgba(23, 38, 31, 0.07), 0 2px 6px rgba(23, 38, 31, 0.04);
+  --yl-shadow-4: 0 16px 48px rgba(23, 38, 31, 0.09), 0 4px 12px rgba(23, 38, 31, 0.05);
+  --yl-shadow-focus: 0 0 0 var(--yl-focus-width) var(--yl-focus-ring-soft);
+}
+
+/* ---------------------------------------------------------------------------
+   7. MOTION — 短、轻、无弹性
+   --------------------------------------------------------------------------- */
+:root {
+  --yl-duration-instant: 80ms;
+  --yl-duration-fast:    120ms;
+  --yl-duration-base:    160ms;
+  --yl-duration-slow:    240ms;
+  --yl-duration-deliberate: 320ms;
+
+  --yl-ease-standard: cubic-bezier(0.20, 0, 0, 1);
+  --yl-ease-out:      cubic-bezier(0.16, 1, 0.30, 1);
+  --yl-ease-in-out:   cubic-bezier(0.40, 0, 0.20, 1);
+  --yl-ease-tide:     cubic-bezier(0.33, 0, 0.12, 1);   /* Drawer / 卡片翻转 */
+
+  --yl-motion-hover:   var(--yl-duration-fast) var(--yl-ease-standard);
+  --yl-motion-enter:   var(--yl-duration-base) var(--yl-ease-out);
+  --yl-motion-exit:    var(--yl-duration-fast) var(--yl-ease-in-out);
+  --yl-motion-overlay: var(--yl-duration-slow) var(--yl-ease-tide);
+}
+
+/* ---------------------------------------------------------------------------
+   8. LAYOUT — 栅格 / 容器 / 断点
+   --------------------------------------------------------------------------- */
+:root {
+  --yl-container-content: 1120px;
+  --yl-container-wide:    1280px;
+  --yl-container-full:    1440px;
+  --yl-container-reading: 700px;
+
+  --yl-gutter-mobile:  20px;
+  --yl-gutter-tablet:  32px;
+  --yl-gutter-desktop: 40px;
+  --yl-gutter-wide:    48px;
+
+  --yl-grid-columns: 12;
+  --yl-grid-gap-mobile:  20px;
+  --yl-grid-gap-tablet:  24px;
+  --yl-grid-gap-desktop: 32px;
+
+  --yl-header-height-mobile:  56px;
+  --yl-header-height-tablet:  64px;
+  --yl-header-height-desktop: 72px;
+  --yl-reader-bar-height:     56px;
+  --yl-marginalia-width:      420px;
+  --yl-toc-width:             220px;
+  --yl-panel-width:           480px;
+  --yl-tap-target-min:        44px;
+
+  --yl-z-base: 0;
+  --yl-z-raised: 10;
+  --yl-z-sticky: 100;
+  --yl-z-header: 200;
+  --yl-z-dropdown: 300;
+  --yl-z-scrim: 400;
+  --yl-z-modal: 500;
+  --yl-z-drawer: 550;
+  --yl-z-popover: 600;
+  --yl-z-toast: 700;
+  --yl-z-tooltip: 800;
+}
+
+/* ---------------------------------------------------------------------------
+   9. COMPONENT TOKENS — 组件专用
+   --------------------------------------------------------------------------- */
+:root {
+  /* Button */
+  --yl-btn-height-xs: 28px;
+  --yl-btn-height-sm: 32px;
+  --yl-btn-height-md: 40px;
+  --yl-btn-height-lg: 48px;
+  --yl-btn-padding-sm: 0 12px;
+  --yl-btn-padding-md: 0 16px;
+  --yl-btn-padding-lg: 0 20px;
+  --yl-btn-radius: var(--yl-radius-md);
+  --yl-btn-font-size: var(--yl-text-button-size);
+  --yl-btn-gap: 8px;
+  --yl-btn-icon-size: 16px;
+
+  /* Input / Select */
+  --yl-input-height-sm: 32px;
+  --yl-input-height-md: 40px;
+  --yl-input-height-lg: 48px;
+  --yl-input-padding-x: 12px;
+  --yl-input-radius: var(--yl-radius-md);
+  --yl-input-bg: var(--yl-white);
+  --yl-input-border: var(--yl-border-control);
+  --yl-input-placeholder: #7C8780;
+
+  /* Card */
+  --yl-card-bg: var(--yl-white);
+  --yl-card-border: var(--yl-border-default);
+  --yl-card-radius: var(--yl-radius-lg);
+  --yl-card-padding: 24px;
+  --yl-card-padding-s: 16px;
+  --yl-card-padding-l: 32px;
+
+  /* Badge */
+  --yl-badge-height: 22px;
+  --yl-badge-padding-x: 8px;
+  --yl-badge-radius: var(--yl-radius-sm);
+  --yl-badge-font-size: 11px;
+
+  /* Toolbar / Popover */
+  --yl-toolbar-bg: var(--yl-white);
+  --yl-toolbar-radius: var(--yl-radius-lg);
+  --yl-toolbar-shadow: var(--yl-shadow-3);
+  --yl-toolbar-height: 44px;
+  --yl-popover-bg: var(--yl-white);
+  --yl-popover-border: var(--yl-border-default);
+  --yl-popover-radius: var(--yl-radius-lg);
+  --yl-popover-shadow: var(--yl-shadow-3);
+  --yl-popover-padding: 16px;
+
+  /* Reader */
+  --yl-reader-bg: #F7F6F1;
+  --yl-reader-text: #27332E;
+  --yl-reader-text-secondary: #68736D;
+  --yl-reader-selection: rgba(82, 121, 102, 0.20);
+  --yl-hl-hover-bg: rgba(197, 154, 104, 0.18);
+  --yl-hl-hover-underline: rgba(197, 154, 104, 0.60);
+  --yl-hl-saved-underline: var(--yl-sea-300);
+  --yl-hl-saved-underline-hover: var(--yl-sea-500);
+  --yl-hl-active-bg: var(--yl-sea-100);
+  --yl-reader-progress-height: 2px;
+  --yl-reader-progress-color: var(--yl-sea-600);
+
+  /* Flashcard */
+  --yl-flashcard-width: 560px;
+  --yl-flashcard-height: 380px;
+  --yl-flashcard-radius: var(--yl-radius-xl);
+  --yl-flashcard-perspective: 1200px;
+
+  /* Heatmap */
+  --yl-heatmap-cell: 12px;
+  --yl-heatmap-gap: 3px;
+  --yl-heatmap-radius: var(--yl-radius-xs);
+  --yl-heatmap-0: var(--yl-sea-100);
+  --yl-heatmap-1: var(--yl-sea-200);
+  --yl-heatmap-2: var(--yl-sea-300);
+  --yl-heatmap-3: var(--yl-sea-500);
+  --yl-heatmap-4: var(--yl-sea-700);
+}
+
+/* ---------------------------------------------------------------------------
+   10. 阅读主题（独立于应用深色模式）
+   --------------------------------------------------------------------------- */
+[data-reading-theme="paper"] {
+  --yl-reader-bg: #F7F6F1;
+  --yl-reader-text: #27332E;
+  --yl-reader-text-secondary: #68736D;
+}
+[data-reading-theme="white"] {
+  --yl-reader-bg: #FFFFFF;
+  --yl-reader-text: #27332E;
+  --yl-reader-text-secondary: #68736D;
+}
+[data-reading-theme="night"] {
+  --yl-reader-bg: #161C19;
+  --yl-reader-text: #E4EAE4;
+  --yl-reader-text-secondary: #9AA69E;
+  --yl-hl-hover-bg: rgba(197, 154, 104, 0.22);
+  --yl-hl-active-bg: rgba(181, 201, 187, 0.16);
+  --yl-hl-saved-underline: #527966;
+}
+
+/* ---------------------------------------------------------------------------
+   11. 深色模式 — 预留结构，v1 不交付
+   --------------------------------------------------------------------------- */
+[data-theme="dark"] {
+  --yl-surface-canvas:    #141A17;
+  --yl-surface-raised:    #1A211D;
+  --yl-surface-sunken:    #101512;
+  --yl-surface-muted:     #222B26;
+  --yl-surface-inverse:   #E6EDE7;
+  --yl-surface-hover:     rgba(181, 201, 187, 0.06);
+  --yl-surface-active:    rgba(181, 201, 187, 0.10);
+  --yl-surface-selected:  #20302A;
+  --yl-surface-scrim:     rgba(8, 12, 10, 0.48);
+
+  --yl-text-primary:      #E6EDE7;
+  --yl-text-secondary:    #A3AFA7;
+  --yl-text-tertiary:     #6E7A72;
+  --yl-text-inverse:      #161C19;
+  --yl-text-inverse-2:    #33584A;
+  --yl-text-link:         #B5C9BB;
+  --yl-text-link-hover:   #CDDCD0;
+  --yl-text-accent:       #D9C6A8;
+
+  --yl-border-subtle:     #232C27;
+  --yl-border-default:    #2C3630;
+  --yl-border-strong:     #3A453E;
+  --yl-border-control:    #46524A;
+
+  --yl-action-primary:        #B5C9BB;
+  --yl-action-primary-hover:  #CDDCD0;
+  --yl-action-primary-active: #9DB8A6;
+  --yl-action-primary-fg:     #12261F;
+  --yl-action-secondary-bg:   #1A211D;
+
+  --yl-focus-ring:      #B5C9BB;
+  --yl-focus-ring-soft: rgba(181, 201, 187, 0.28);
+  --yl-focus-ring-offset: #141A17;
+
+  --yl-input-bg: #161C19;
+  --yl-card-bg: #1A211D;
+  --yl-toolbar-bg: #202824;
+  --yl-popover-bg: #202824;
+
+  --yl-shadow-1: 0 1px 2px rgba(0, 0, 0, 0.32);
+  --yl-shadow-2: 0 2px 8px rgba(0, 0, 0, 0.36);
+  --yl-shadow-3: 0 8px 24px rgba(0, 0, 0, 0.42);
+  --yl-shadow-4: 0 16px 48px rgba(0, 0, 0, 0.50);
+}
+
+/* ---------------------------------------------------------------------------
+   12. 高对比模式 — 无障碍兜底
+   --------------------------------------------------------------------------- */
+[data-contrast="high"] {
+  --yl-text-secondary: #4C574F;
+  --yl-border-default: #AEB9AE;
+  --yl-border-control: #7E8C82;
+  --yl-focus-ring: #244F43;
+  --yl-focus-width: 3px;
+  --yl-hl-saved-underline: #33584A;
+}
+
+/* ---------------------------------------------------------------------------
+   13. 降低动效偏好
+   --------------------------------------------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --yl-duration-instant: 1ms;
+    --yl-duration-fast: 1ms;
+    --yl-duration-base: 1ms;
+    --yl-duration-slow: 1ms;
+    --yl-duration-deliberate: 1ms;
+  }
+}

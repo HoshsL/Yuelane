@@ -1,0 +1,58 @@
+# Yuelane — Codex Instructions
+
+## Source of truth
+Before work, read `docs/PRODUCT_BRIEF.md`, `docs/FEATURES.md`, `docs/ARCHITECTURE.md`, `docs/DATA_MODEL.md`, `docs/DESIGN_SYSTEM.md`, `docs/ROADMAP.md`, and `docs/DECISIONS.md`. Use `docs/README.md` to locate task-specific reference and verification material. For design work, follow `design-system/` as specified below. If sources conflict, report the conflict; do not silently invent a decision.
+
+## Phase scope
+- Phase 0 is the repository foundation: a frontend shell, backend health endpoint, basic configuration, and smoke tests.
+- Reading, vocabulary, AI, SRS, recommendations, authentication, and analytics belong to later phases. Implement them only when requested as part of a subsequent task.
+- Do not overwrite existing user work. Inspect the repository and Git status first.
+- Do not add microservices, Kubernetes, Kafka, vector databases, large NLP models, or local LLMs.
+
+## Architecture principles
+- Modular monolith first.
+- Local-first: core reading and learning features must not depend on an online LLM.
+- One shared codebase should support Local Edition and future Cloud Edition; add cloud authentication, administration, and storage as modular extensions of the shared core.
+- The frontend must derive login and administration availability from backend capabilities and verified authentication state; the backend must enforce authorization independently.
+- Local Edition: SQLite and local file storage.
+- Cloud Edition (future): PostgreSQL, Redis/background workers and object storage only when justified.
+- Keep AI, dictionary, and storage integrations behind provider/adapter interfaces.
+- Public article/dictionary data may be shared; user learning data must be private.
+- In cloud mode, derive user identity from verified authentication, never trust client-supplied user IDs.
+
+## Preferred stack
+- Frontend: React, TypeScript, Vite, Tailwind CSS.
+- Backend: Python, FastAPI, SQLAlchemy 2.x, Pydantic Settings, Alembic.
+- Local DB: SQLite; keep configuration compatible with PostgreSQL later.
+- Tests: Pytest; Vitest where useful.
+- Local deployment: Docker Compose.
+- Add spaCy, ECDICT, FSRS, Redis, Celery/RQ, object storage and AI providers only in the phase where needed.
+
+## Engineering rules
+- Prefer simple, explicit, typed, testable code.
+- Keep secrets in environment variables; provide `.env.example`; never commit `.env` or API keys.
+- UI language is primarily Simplified Chinese.
+- Document setup and architecture changes.
+- Run available checks and report exact results; never fabricate test outcomes.
+- Explain why a new production dependency is needed.
+- Do not claim planned features are already implemented.
+
+## README documentation standards
+- `README.md` must follow the documentation conventions of a professional open-source GitHub project. Write for users and contributors, and accurately describe the project, its current status, installation and operation, configuration, testing, and applicable contribution and license information.
+- Base the content on the project's actual state; do not invent undecided details. Do not include instructions addressed to a specific conversation participant, prompts, conversational progress reports, or temporary delivery notes.
+
+## Project design standards
+- Before undertaking design work, consult and strictly follow the current design specifications in `design-system/` that are relevant to the task. This requirement also applies to specifications subsequently added or updated in that directory.
+- Do not substitute summaries or excerpts in `AGENTS.md` or other files for consulting the design specifications. If specifications conflict or are unclear, explain the specific issue; do not silently deviate from the specifications or invent confirmed design decisions.
+
+## Scaffold definition of done
+- Documented project tree and setup instructions.
+- Frontend installs, builds and starts.
+- Backend starts and exposes a health endpoint with a smoke test.
+- Docker Compose local path is provided or its limitation documented.
+- `.env.example` and `.gitignore` exist.
+- Final report lists files, commands, test results, assumptions and remaining decisions.
+
+## User preference for DOCX deliverables
+
+For every newly created, modified, or regenerated DOCX document delivered to the user, clear its metadata after the final save, then verify the result. Remove author and last-modifier properties; creation and modification timestamps; document properties such as title, subject, and keywords; application and company information; custom properties; thumbnails; and editing identifiers. Preserve titles, bylines, and citations normally displayed in the document body. Do not clear only the author field, and do not deliver an intermediate version containing metadata as the final document.
