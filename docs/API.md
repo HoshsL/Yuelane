@@ -154,6 +154,8 @@
   "confidence": 0.85,
   "ambiguous": false,
   "reason": "命中 2 条线索，优于次选 0 条",
+  "word_sense_id": 12,
+  "kept": true,
   "candidates": [
     {
       "sense_key": "address#v#deal_with",
@@ -168,6 +170,8 @@
 ```
 
 `ambiguous` 为 `true` 时 `chosen_sense_key` 为 `null`、`confidence` 为 `0`，表示没有足够证据。调用方应展示候选供用户选择，不得把歧义当作错误答案，也不得据此更新掌握度。
+
+`word_sense_id` 与 `kept` 描述该义项在本地库中的状态：义项尚未入库时前者为 `null`；后者表示该义项是否已有一张复习卡片，即是否已在生词本中。
 
 ### `GET /lexicon/entries`
 
@@ -453,6 +457,170 @@
 
 正向结果为 `transfer_correct`，负向为 `transfer_wrong`，二者都经过 TideFade 状态机。
 
+## 生词本
+
+生词本收录的是学习者主动保留的义项。阅读时看到词只会记录出现位置；只有收词才创建复习卡片，也只有卡片会出现在生词本里。移出生词本会删除卡片，但保留掌握度历史。
+
+### `GET /vocabulary`
+
+查询参数：`scope` 取 `all`、`learning`、`mastered`、`due`；`q` 匹配词形、释义、原文语境与来源标题；`sort` 取 `recent` 或 `alphabetical`；`limit` 取 1–60；`offset` 用于分页。
+
+```json
+{
+  "items": [
+    {
+      "word_sense_id": 12,
+      "card_id": 4,
+      "term": "address",
+      "phonetic": null,
+      "pos": "v",
+      "definition": "处理；应对",
+      "definition_en": "to deal with a problem or issue",
+      "context": "She had to address the problem before sunrise.",
+      "source": "What the Tide Leaves Behind",
+      "article_ref": 1,
+      "level": 0,
+      "level_label": "完整释义",
+      "mastery": 0.1,
+      "state": "new",
+      "due": true,
+      "due_at": "2026-12-01T16:30:43Z",
+      "added_at": "2026-12-01T16:30:43Z",
+      "review_count": 0,
+      "lapse_count": 0
+    }
+  ],
+  "total": 1,
+  "counts": { "all": 30, "learning": 24, "mastered": 6, "due": 3 },
+  "sources": ["What the Tide Leaves Behind"]
+}
+```
+
+`counts` 是整本生词本的全量计数，不受 `scope` 与 `q` 影响；`total` 是当前筛选的命中数。`article_ref` 是阅读模块的整数主键，仅用于跳回原文。
+
+### `POST /vocabulary`
+
+用三种标识之一指定义项，其余字段用于保留出处：
+
+```json
+{
+  "sense_key": "address#v#deal_with",
+  "article_id": "754a5cd5-7e82-4e6c-b499-d4f21e363b4d",
+  "article_ref": 1,
+  "source_title": "What the Tide Leaves Behind",
+  "context": "She had to address the problem before sunrise."
+}
+```
+
+- `word_sense_id`：数据库中已有的义项。
+- `sense_key`：词典条目，服务端按需入库。
+- `term` 与 `definition`：本地词典没有收录该词时，由学习者自己写释义。同一词形与同一释义复用同一条 `user` 义项。
+
+重复提交同一义项返回同一张卡片，不产生重复记录。
+
+### `DELETE /vocabulary/{word_sense_id}`
+
+返回 `{"removed": true}`。卡片不存在时返回 `{"removed": false}`。
+
+## 复习
+
+### `GET /review/queue`
+
+返回当前到期的卡片，最早到期在前。每张卡片带有四档评分各自会得到的间隔，供按钮直接显示。
+
+```json
+{
+  "items": [
+    {
+      "card_id": 4,
+      "word_sense_id": 12,
+      "term": "address",
+      "phonetic": null,
+      "pos": "v",
+      "definition": "处理；应对",
+      "definition_en": "to deal with a problem or issue",
+      "context": "She had to address the problem before sunrise.",
+      "source": "What the Tide Leaves Behind",
+      "state": "new",
+      "due_at": "2026-12-01T16:30:43Z",
+      "stability": 0.0,
+      "difficulty": 0.0,
+      "review_count": 0,
+      "lapse_count": 0,
+      "intervals": ["10 分钟", "15 分钟", "3 天", "16 天"]
+    }
+  ],
+  "due_total": 1,
+  "total_cards": 3
+}
+```
+
+`intervals` 的顺序对应评分 1–4（忘记、困难、记得、简单）。
+
+### `POST /review/{card_id}/grade`
+
+```json
+{ "rating": 3 }
+```
+
+`rating` 取 1–4。响应包含新的到期时间、间隔、调度理由，以及这次评分对辅助等级的影响：
+
+```json
+{
+  "card_id": 4,
+  "word_sense_id": 12,
+  "rating": 3,
+  "interval_days": 3.0,
+  "due_at": "2026-12-04T16:30:43Z",
+  "state": "review",
+  "reason": "新词首次评分为记得，稳定性 3.17 天，3 天后复习",
+  "mastery": 0.1,
+  "level": 0,
+  "level_label": "完整释义",
+  "level_changed": false,
+  "level_reason": "review_pass 使掌握度 0.00 → 0.10；辅助等级保持 L0"
+}
+```
+
+评分同时推进 FSRS 排期与 TideFade 掌握度，两者在同一事务内完成。
+
+### `GET /review/forecast`
+
+查询参数 `days` 取 1–90。返回从今天起每天到期的卡片数，以及当前到期总数。
+
+```json
+{ "days": [1, 0, 0, 1, 0], "due_today": 1 }
+```
+
+## 学习报告
+
+### `POST /insights/reading-time`
+
+阅读器按小块上报前台阅读时间。返回 204。
+
+```json
+{ "article_ref": 1, "article_id": "754a5cd5-...", "day": "2026-12-02", "seconds": 120 }
+```
+
+`day` 是学习者本地日期，由客户端提供。同一文章同一天的记录累加，单日封顶八小时。
+
+### `GET /insights/report`
+
+查询参数 `today` 与 `offset_minutes` 可选；缺省时使用服务器本地时区。
+
+```json
+{
+  "days": [{ "date": "2026-12-02", "minutes": 7, "reviewed": 1, "retained": 1, "words": 2, "article_ids": [1] }],
+  "articles": [{ "id": 1, "title": "What the Tide Leaves Behind", "source": "阅澜测试读本", "progress": 50, "date": "2026-12-02" }],
+  "skills": [{ "label": "记忆保持", "score": 100, "hint": "近 30 天 1 次复习中记得 1 次" }],
+  "forecast": [1, 0, 0, 1, 0],
+  "total_cards": 3,
+  "due_today": 1
+}
+```
+
+`days` 固定返回 182 天，最后一天是 `today`。`skills` 的四条轴分别是词汇广度、记忆保持、阅读投入与语境完整，每一条都附带一句计算依据；数据不足时取 0，不做估算。
+
 ## 错误码
 
 | 错误码 | HTTP | 含义 |
@@ -466,6 +634,10 @@
 | `dwell_missing` | 422 | `paragraph_exit` 缺少 `dwell_seconds` |
 | `word_sense_ids_missing` | 422 | 批量检索未提供义项 |
 | `word_sense_ids_too_many` | 422 | 批量检索超过 50 个义项 |
+| `scope_unknown` | 422 | 未知的生词本筛选条件 |
+| `sort_unknown` | 422 | 未知的生词本排序方式 |
+| `review_card_not_found` | 404 | 复习卡片不存在 |
+| `notebook_inconsistent` | 500 | 收词后未能读回生词条目 |
 
 ## 尚未实现
 
