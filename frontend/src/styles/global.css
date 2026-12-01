@@ -71,7 +71,8 @@
   :root { --page-gutter: var(--yl-gutter-wide); }
 }
 
-body { margin: 0; }
+body { margin: 0; caret-color: transparent; }
+:where(input, textarea, [contenteditable=""], [contenteditable="true"], [contenteditable="plaintext-only"]) { caret-color: auto; }
 button, a { -webkit-tap-highlight-color: var(--yl-surface-selected); touch-action: manipulation; }
 button { cursor: pointer; }
 button:disabled, button[aria-disabled="true"] { cursor: not-allowed; }
@@ -82,6 +83,7 @@ svg { flex: none; }
   outline: var(--yl-focus-width) solid var(--yl-focus-ring);
   outline-offset: var(--yl-focus-offset);
 }
+:where(main, h1, .article-body, .article-body > p)[tabindex="-1"]:focus-visible { outline: none; }
 
 .shell-width,
 .library-content {
@@ -240,7 +242,7 @@ svg { flex: none; }
 }
 
 .input:hover:not(:disabled, :read-only), select.input:hover:not(:disabled) { border-color: var(--yl-action-secondary-border-hover); }
-.input:is(:focus-visible, :active) { border-color: var(--yl-focus-ring); }
+.input:focus-visible { outline-offset: calc(-1 * var(--yl-focus-width)); }
 .input:disabled { background: var(--yl-action-disabled-bg); color: var(--yl-action-disabled-fg); border-color: var(--yl-border-default); }
 .input::placeholder { color: var(--yl-input-placeholder); }
 textarea.input { display: block; padding-block: var(--yl-space-2); resize: vertical; }

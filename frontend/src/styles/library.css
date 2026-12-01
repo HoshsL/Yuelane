@@ -129,13 +129,12 @@
   opacity: 0;
   transform: scaleX(.2);
   transform-origin: right center;
-  transition: transform var(--yl-motion-enter), opacity var(--yl-motion-exit), border-color var(--yl-motion-hover);
+  transition: transform var(--yl-motion-enter), opacity var(--yl-motion-exit);
 }
 
 .masthead-search-field:has(input:focus-visible)::before {
-  border-color: var(--yl-focus-ring);
   outline: var(--yl-focus-width) solid var(--yl-focus-ring);
-  outline-offset: var(--yl-focus-offset);
+  outline-offset: calc(-1 * var(--yl-focus-width));
 }
 
 .masthead-search-field > * { opacity: 0; transition: opacity var(--yl-motion-exit); }

@@ -120,8 +120,8 @@
   --yl-action-disabled-bg:     var(--yl-fog);
 
   /* 2.5 Focus 焦点 */
-  --yl-focus-ring:        var(--yl-sea-500);
-  --yl-focus-ring-soft:   var(--yl-sea-200);
+  --yl-focus-ring:        #737373;
+  --yl-focus-ring-soft:   #DADADA;
   --yl-focus-ring-offset: var(--yl-paper);
   --yl-focus-width:       2px;
   --yl-focus-offset:      2px;
@@ -450,8 +450,8 @@
   --yl-action-primary-fg:     #12261F;
   --yl-action-secondary-bg:   #1A211D;
 
-  --yl-focus-ring:      #B5C9BB;
-  --yl-focus-ring-soft: rgba(181, 201, 187, 0.28);
+  --yl-focus-ring:      #B7B7B7;
+  --yl-focus-ring-soft: rgba(183, 183, 183, 0.28);
   --yl-focus-ring-offset: #141A17;
 
   --yl-input-bg: #161C19;
@@ -472,7 +472,7 @@
   --yl-text-secondary: #4C574F;
   --yl-border-default: #AEB9AE;
   --yl-border-control: #4C574F;
-  --yl-focus-ring: #244F43;
+  --yl-focus-ring: #3F3F3F;
   --yl-focus-width: 3px;
   --yl-action-secondary-border: var(--yl-border-control);
   --yl-action-secondary-border-hover: var(--yl-focus-ring);

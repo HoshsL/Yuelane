@@ -184,10 +184,10 @@
   border: 1px solid var(--yl-border-control);
   border-radius: var(--yl-radius-sm);
   outline: var(--yl-focus-width) solid transparent;
-  outline-offset: var(--yl-focus-offset);
+  outline-offset: calc(-1 * var(--yl-focus-width));
   transition: outline-color var(--yl-motion-hover);
 }
-.reading-themes button[aria-pressed="true"] .theme-swatch { outline-color: var(--yl-action-primary); }
+.reading-themes button[aria-pressed="true"] .theme-swatch { outline-color: var(--yl-focus-ring); }
 .input.rate-input { width: auto; min-height: var(--yl-input-height-sm); flex: none; }
 .toc-list li + li { border-top: 1px solid var(--yl-border-subtle); }
 .toc-list button {
