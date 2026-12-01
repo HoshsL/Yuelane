@@ -1,8 +1,8 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { KeyboardEvent } from "react";
-import { Bookmark, RefreshCw } from "lucide-react";
+import { Bookmark, RefreshCw, X } from "lucide-react";
 import { ActiveIndicator } from "../../components/ActiveIndicator";
-import { ActionLink, Button, Icon, SelectControl } from "../../components/Controls";
+import { ActionLink, Button, Icon, IconButton, SelectControl } from "../../components/Controls";
 import { articleHref, DIFFICULTIES, refreshOnlineArticles, TOPICS } from "../../lib/articles";
 import type { ArticleSummary, Difficulty, Duration } from "../../lib/articles";
 import { titleLanguage } from "../../lib/articleTitle";
@@ -22,7 +22,13 @@ export function Discovery({ library, onImport, onBookmark, isBookmarking, bookma
   bookmarkError: string;
 }) {
   const [refreshing, setRefreshing] = useState(false);
-  const [refreshStatus, setRefreshStatus] = useState("");
+  const [refreshStatus, setRefreshStatus] = useState<{ message: string; failed: boolean } | null>(null);
+
+  useEffect(() => {
+    if (!refreshStatus || refreshStatus.failed) return;
+    const timer = window.setTimeout(() => setRefreshStatus(null), 3500);
+    return () => window.clearTimeout(timer);
+  }, [refreshStatus]);
   const recommended = library.reading.data?.recommended;
   const continuation = library.reading.data?.continuation;
   const feature = continuation ?? recommended;
@@ -30,14 +36,17 @@ export function Discovery({ library, onImport, onBookmark, isBookmarking, bookma
   async function refresh() {
     if (refreshing) return;
     setRefreshing(true);
-    setRefreshStatus("");
+    setRefreshStatus(null);
     try {
       const result = await refreshOnlineArticles();
-      setRefreshStatus((result.added ? "新增 " + result.added + " 篇文章。" : "没有新增文章。")
-        + (result.failed ? " 有 " + result.failed + " 个来源暂时无法更新。" : ""));
+      setRefreshStatus({
+        message: (result.added ? "新增 " + result.added + " 篇文章。" : "没有新增文章。")
+          + (result.failed ? " 有 " + result.failed + " 个来源暂时无法更新。" : ""),
+        failed: result.failed > 0,
+      });
       library.reload();
     } catch {
-      setRefreshStatus("外刊暂时无法更新，请重试。");
+      setRefreshStatus({ message: "外刊暂时无法更新，请重试。", failed: true });
     } finally {
       setRefreshing(false);
     }
@@ -91,7 +100,12 @@ export function Discovery({ library, onImport, onBookmark, isBookmarking, bookma
         {library.reading.data?.feeds_configured && <Button variant="ghost" onClick={() => void refresh()}
           busy={refreshing} disabled={refreshing}><Icon icon={RefreshCw} />更新外刊</Button>}
       </div>
-      {refreshStatus && <p className="discovery-note" role="status">{refreshStatus}</p>}
+      <div className="refresh-status-region" role="status" aria-live="polite" aria-atomic="true">
+        {refreshStatus && <div className="refresh-status">
+          <span>{refreshStatus.message}</span>
+          {refreshStatus.failed && <IconButton icon={X} label="关闭更新提示" onClick={() => setRefreshStatus(null)} />}
+        </div>}
+      </div>
       <div className="catalog-filters">
         <div role="tablist" aria-label="文章主题" className="theme-tabs">
           {themes.map(([value, label], index) => <button type="button" id={"topic-" + index} key={value} role="tab"

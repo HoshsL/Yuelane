@@ -756,7 +756,7 @@ type ReaderSettings = {
 | 阴影 | `shadow-2` |
 | 内边距 | 40 |
 | 透视 | 1200px |
-| 翻转 | 220ms `ease-tide`，`rotateX(0 → 180deg)` |
+| 翻转 | 220ms `ease-tide`，`rotateY(0 → 180deg)` |
 | 降级 | `prefers-reduced-motion` → 120ms 交叉淡入 |
 
 #### 正面

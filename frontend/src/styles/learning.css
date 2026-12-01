@@ -157,7 +157,7 @@
   transform-style: preserve-3d;
   transition: transform 220ms var(--yl-ease-tide);
 }
-.review-card[data-flipped] .review-card-inner { transform: rotateX(180deg); }
+.review-card[data-flipped] .review-card-inner { transform: rotateY(180deg); }
 .review-face {
   position: absolute;
   inset: 0;
@@ -183,7 +183,7 @@
 .review-reveal > span, .review-reveal small { color: var(--yl-text-secondary); font-size: var(--yl-text-caption-size); }
 .review-reveal em { margin-block: var(--yl-space-5); font: italic var(--yl-text-body-size) / 26px var(--yl-font-serif); }
 .review-back {
-  transform: rotateX(180deg);
+  transform: rotateY(180deg);
   padding: var(--yl-space-10);
   overflow: auto;
   display: grid;

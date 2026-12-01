@@ -433,14 +433,14 @@
     transform-style: preserve-3d; transition: transform 220ms var(--yl-ease-tide);
     cursor: pointer;
   }
-  .flash.flipped { transform: rotateX(180deg); }
+  .flash.flipped { transform: rotateY(180deg); }
   .flash .face {
     position: absolute; inset: 0; backface-visibility: hidden;
     background: #fff; border: 1px solid var(--yl-border-default);
     border-radius: var(--yl-radius-xl); box-shadow: var(--yl-shadow-2);
     padding: 40px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0;
   }
-  .flash .face.back { transform: rotateX(180deg); align-items: flex-start; justify-content: flex-start; }
+  .flash .face.back { transform: rotateY(180deg); align-items: flex-start; justify-content: flex-start; }
   .flash .fw { font-family: var(--yl-font-serif); font-size: 44px; line-height: 52px; font-weight: 600; }
   .flash .sound { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: 50%; background: var(--yl-sea-50); color: var(--yl-sea-700); border: 0; cursor: pointer; margin-left: 8px; }
   .flash .sound svg { width: 16px; height: 16px; }
@@ -1497,7 +1497,7 @@
         <div class="motion-card"><div class="k">Hover</div><div class="v">120ms · ease-standard</div><div class="motion-demo"><div class="dot"></div></div></div>
         <div class="motion-card"><div class="k">Enter</div><div class="v">160ms · ease-out</div><div class="motion-demo"><div class="dot" style="background:var(--yl-sand-600)"></div></div></div>
         <div class="motion-card"><div class="k">Overlay</div><div class="v">240ms · ease-tide</div><div class="motion-demo"><div class="dot" style="background:var(--yl-sea-400)"></div></div></div>
-        <div class="motion-card"><div class="k">Flip</div><div class="v">220ms · rotateX</div><div class="motion-demo"><div class="dot" style="background:var(--yl-sea-800);border-radius:2px"></div></div></div>
+        <div class="motion-card"><div class="k">Flip</div><div class="v">220ms · rotateY</div><div class="motion-demo"><div class="dot" style="background:var(--yl-sea-800);border-radius:2px"></div></div></div>
       </div>
       <div class="note"><b>悬停卡片查看位移。</b>所有动画在 <span class="mono">prefers-reduced-motion: reduce</span> 下降为 1ms，仅保留淡入。禁止弹跳、循环、视差与打字机效果。</div>
 

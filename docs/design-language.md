@@ -1026,7 +1026,7 @@ Tabs：全部   学习中   已掌握   待复习            排序：最近添�
 #### 翻转
 
 - 触发：点击卡片 / 空格 / 上滑手势（移动端）。
-- 动效：`rotateX(0 → 180deg)`，220ms，`--yl-ease-tide`，`perspective: 1200px`。
+- 动效：`rotateY(0 → 180deg)`，220ms，`--yl-ease-tide`，`perspective: 1200px`。
 - 不使用弹跳、不使用缩放。
 - `prefers-reduced-motion`：改为 120ms 交叉淡入。
 - 翻面后 160ms，四档按钮淡入（延迟出现，避免误触）。
@@ -1243,7 +1243,7 @@ Masthead
 | 主从详情切换 | 面板内容 opacity 交叉 | 120ms | standard | 面板本身不位移、不改宽度 |
 | L1→L2 扩展 | 同一浮层高度增长 | 160ms | out | 锚点不变；内容 120ms 交叉，不新开一层 |
 | L3 批注栏 | opacity + translateY(8px→0) | 160ms | out | 正文列不动（轨道已预留，见布局原型） |
-| 复习翻卡 | rotateX 0→180 | 220ms | tide | 降级为 120ms 淡入 |
+| 复习翻卡 | rotateY 0→180 | 220ms | tide | 降级为 120ms 淡入 |
 | 评价后切卡 | opacity + translateX(8px) | 160ms | in-out | 不使用大幅滑动 |
 | AI 流式 | 骨架 shimmer 1.6s × 3，之后脉冲点 | — | linear | 结束后 160ms 淡出骨架 |
 | Toast | translateY(8px→0) + opacity | 160ms | out | 3.5s 后自动消失 |
