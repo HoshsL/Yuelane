@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import type { KeyboardEvent } from "react";
 import { ArrowRight, BookOpen, Bookmark, ImageOff, Plus } from "lucide-react";
+import { ActiveIndicator } from "../../components/ActiveIndicator";
 import { ActionLink, Button, Icon } from "../../components/Controls";
 import { articleHref, listArticles, loadEdition, TOPICS } from "../../lib/articles";
 import type { ArticlePage, ArticleSummary, Edition, Topic } from "../../lib/articles";
@@ -88,6 +89,7 @@ export function Discovery({ library, onImport, onBookmark, isBookmarking, bookma
   const feature = library.edition?.featured;
   const picks = library.edition?.picks ?? [];
   const page = library.current?.data;
+  const activeTopic = themes.findIndex(({ value }) => library.topic === value);
   const emptyLibrary = library.edition && !feature && !picks.length && !library.topic
     && !library.bookmarked && page?.items.length === 0;
 
@@ -175,12 +177,12 @@ export function Discovery({ library, onImport, onBookmark, isBookmarking, bookma
         <div className="section-empty">
           <Icon icon={BookOpen} size={24} />
           <p>导入一篇英文文章，开始阅读。</p>
-          <Button variant="primary" onClick={onImport}>导入文章</Button>
+          <Button variant="primary" aria-haspopup="dialog" onClick={onImport}>导入文章</Button>
         </div>
       ) : <section className="catalog" aria-labelledby="catalog-title">
         <div className="section-heading">
           <h2 className="section-title" id="catalog-title">文章库</h2>
-          <Button onClick={onImport}><Icon icon={Plus} />导入文章</Button>
+          <Button aria-haspopup="dialog" onClick={onImport}><Icon icon={Plus} />导入文章</Button>
         </div>
         <div className="catalog-filters">
           <div role="tablist" aria-label="文章主题" className="theme-tabs">
@@ -197,38 +199,40 @@ export function Discovery({ library, onImport, onBookmark, isBookmarking, bookma
                 onKeyDown={(event) => onTabKey(event, index)}
               >{label}</button>
             ))}
+            <ActiveIndicator selection={library.topic} activeSelector='[aria-selected="true"]' />
           </div>
           <Button variant="ghost" aria-pressed={library.bookmarked} onClick={library.toggleBookmarks}>
             <Icon icon={Bookmark} />仅看收藏
           </Button>
         </div>
-        <div role="tabpanel" id="topic-results"
-          aria-labelledby={"topic-" + themes.findIndex(({ value }) => library.topic === value)}>
-          {!library.current ? <p role="status" className="list-message">正在载入文章…</p>
-            : !page ? <div className="list-message"><p role="alert">无法载入文章列表。</p><Button onClick={library.retry}>重试</Button></div>
-            : page.items.length === 0
-              ? <p className="list-message" role="status">{library.bookmarked ? "这里还没有收藏的文章。" : "这个主题下暂时没有文章。"}</p>
-              : (
-                <ul className="catalog-list">
-                  {page.items.map((article) => (
-                    <li key={article.id}>
-                      <a href={articleHref(article.id)} className="catalog-link">
-                        <div>
-                          <h3 lang={titleLanguage(article.title)}>{article.title}</h3>
-                          <ArticleMeta article={article} />
-                        </div>
-                        <Icon icon={ArrowRight} />
-                      </a>
-                    </li>
-                  ))}
-                </ul>
-              )}
-          {page && (page.has_more || library.offset > 0) && (
-            <div className="pagination">
-              <Button disabled={library.offset === 0} onClick={() => library.setOffset(library.offset - 8)}>上一页</Button>
-              <Button disabled={!page.has_more} onClick={() => library.setOffset(library.offset + 8)}>下一页</Button>
-            </div>
-          )}
+        <div role="tabpanel" id="topic-results" aria-labelledby={"topic-" + activeTopic} aria-busy={!library.current || undefined}>
+          <div key={library.current?.key ?? "loading"} className={library.current ? "content-change" : undefined}>
+            {!library.current ? <p role="status" className="list-message">正在载入文章…</p>
+              : !page ? <div className="list-message"><p role="alert">无法载入文章列表。</p><Button onClick={library.retry}>重试</Button></div>
+              : page.items.length === 0
+                ? <p className="list-message" role="status">{library.bookmarked ? "这里还没有收藏的文章。" : "这个主题下暂时没有文章。"}</p>
+                : (
+                  <ul className="catalog-list">
+                    {page.items.map((article) => (
+                      <li key={article.id}>
+                        <a href={articleHref(article.id)} className="catalog-link">
+                          <div>
+                            <h3 lang={titleLanguage(article.title)}>{article.title}</h3>
+                            <ArticleMeta article={article} />
+                          </div>
+                          <Icon icon={ArrowRight} />
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+            {page && (page.has_more || library.offset > 0) && (
+              <div className="pagination">
+                <Button disabled={library.offset === 0} onClick={() => library.setOffset(library.offset - 8)}>上一页</Button>
+                <Button disabled={!page.has_more} onClick={() => library.setOffset(library.offset + 8)}>下一页</Button>
+              </div>
+            )}
+          </div>
         </div>
       </section>}
     </main>

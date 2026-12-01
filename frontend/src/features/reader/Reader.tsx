@@ -5,6 +5,7 @@ import { ActionLink, Button, Icon, IconButton } from "../../components/Controls"
 import { TOPICS } from "../../lib/articles";
 import type { Article } from "../../lib/articles";
 import { titleLanguage } from "../../lib/articleTitle";
+import { prefersReducedMotion, waitForExit } from "../../lib/motion";
 import { useReadingPosition } from "./readingPosition";
 import { useReaderSpeech } from "./readerSpeech";
 import { preferenceStyle, RateSelect, ReaderSettings } from "./ReaderSettings";
@@ -63,6 +64,8 @@ export function Reader({ article, settings, setSettings, onBack, onBookmark, isB
   const panelNode = useRef<HTMLDivElement>(null);
   const opener = useRef<HTMLElement | null>(null);
   const [panel, setPanel] = useState<Panel | null>(null);
+  const [panelClosing, setPanelClosing] = useState(false);
+  const activePanel = panelClosing ? null : panel;
   const [mobile, setMobile] = useState(() => window.matchMedia("(max-width: 767px)").matches);
   const progress = useReadingPosition(article.id, article.reading, body);
   const speech = useReaderSpeech(article.paragraphs, settings.ttsRate);
@@ -76,49 +79,66 @@ export function Reader({ article, settings, setSettings, onBack, onBookmark, isB
   }, []);
 
   useLayoutEffect(() => {
-    if (panel) panelNode.current?.querySelector<HTMLElement>("button:not([disabled]), select")?.focus({ preventScroll: true });
-  }, [panel]);
+    if (activePanel) panelNode.current?.querySelector<HTMLElement>("button:not([disabled]), select")?.focus({ preventScroll: true });
+  }, [activePanel]);
 
   function closePanel(restore = true) {
-    setPanel(null);
     if (restore && opener.current?.isConnected) opener.current.focus({ preventScroll: true });
+    const node = panelNode.current;
+    const exit = waitForExit(node);
+    if (!exit) {
+      setPanel(null);
+      return;
+    }
+    setPanelClosing(true);
+    void exit.then(() => {
+      if (panelNode.current !== node || !node?.hasAttribute("data-exiting")) return;
+      setPanel(null);
+      setPanelClosing(false);
+    });
+  }
+
+  function openPanel(next: Panel, target: HTMLElement | null) {
+    panelNode.current?.removeAttribute("data-exiting");
+    setPanelClosing(false);
+    opener.current = target;
+    setPanel(next);
   }
 
   useEffect(() => {
-    if (!panel) return;
+    if (!activePanel) return;
     const outside = (event: PointerEvent) => {
       const target = event.target;
       if (target instanceof Element && !panelNode.current?.contains(target) && !target.closest("[data-reader-popover-trigger]")) {
-        setPanel(null);
+        closePanel(false);
       }
     };
     document.addEventListener("pointerdown", outside);
     return () => document.removeEventListener("pointerdown", outside);
-  }, [panel]);
+  }, [activePanel]);
 
   function scrollToParagraph(index: number) {
     const paragraph = body.current?.querySelectorAll<HTMLParagraphElement>("[data-paragraph]")[index];
     if (!paragraph) return;
-    paragraph.scrollIntoView({ block: "start", behavior: "instant" });
+    paragraph.scrollIntoView({ block: "start", behavior: prefersReducedMotion() ? "instant" : "smooth" });
     paragraph.focus({ preventScroll: true });
   }
 
   useEffect(() => {
     function keydown(event: KeyboardEvent) {
       if (event.isComposing || event.defaultPrevented) return;
-      if (event.key === "Escape" && panel) {
+      if (event.key === "Escape" && activePanel) {
         event.preventDefault();
         closePanel();
         return;
       }
       if (event.key === "," && (event.metaKey || event.ctrlKey)) {
         event.preventDefault();
-        opener.current = document.getElementById("reader-settings-trigger");
-        setPanel("settings");
+        openPanel("settings", document.getElementById("reader-settings-trigger"));
         return;
       }
       const target = event.target;
-      if (panel || event.altKey || event.ctrlKey || event.metaKey
+      if (activePanel || event.altKey || event.ctrlKey || event.metaKey
           || (target instanceof HTMLElement && target.closest("input, textarea, select, [contenteditable]"))) return;
       const key = event.key.toLowerCase();
       if (key !== "j" && key !== "k") return;
@@ -130,15 +150,14 @@ export function Reader({ article, settings, setSettings, onBack, onBookmark, isB
     }
     window.addEventListener("keydown", keydown);
     return () => window.removeEventListener("keydown", keydown);
-  }, [panel, article.paragraphs.length, progress.position]);
+  }, [activePanel, article.paragraphs.length, progress.position]);
 
   function togglePanel(next: Panel, target: HTMLElement) {
-    if (panel === next) {
+    if (activePanel === next) {
       closePanel();
       return;
     }
-    opener.current = target;
-    setPanel(next);
+    openPanel(next, target);
   }
 
   return (
@@ -151,14 +170,15 @@ export function Reader({ article, settings, setSettings, onBack, onBookmark, isB
           <span className="reader-source">{article.source ?? "我的文章"}</span>
           <div className="reader-actions" role="group" aria-label="阅读工具">
             <ReaderControl icon={List} label="目录" text="目录"
-              aria-expanded={panel === "contents"} aria-controls={panel === "contents" ? "reader-panel" : undefined}
+              aria-expanded={activePanel === "contents"} aria-controls={activePanel === "contents" ? "reader-panel" : undefined}
               onClick={(event) => togglePanel("contents", event.currentTarget)} />
             <ReaderControl icon={Volume2} label={playing ? "停止朗读" : "朗读"} text="朗读"
+              id="reader-speech-trigger"
               aria-pressed={playing} disabled={!speech.supported}
               onClick={() => playing ? speech.stop() : speech.play(progress.position.current.paragraph_index)} />
             <ReaderControl icon={Settings2} label="阅读设置" text="设置"
-              id="reader-settings-trigger" aria-expanded={panel === "settings"}
-              aria-controls={panel === "settings" ? "reader-panel" : undefined}
+              id="reader-settings-trigger" aria-expanded={activePanel === "settings"}
+              aria-controls={activePanel === "settings" ? "reader-panel" : undefined}
               onClick={(event) => togglePanel("settings", event.currentTarget)} />
             <ReaderControl icon={Bookmark} label={article.reading.bookmarked ? "取消收藏" : "收藏"} text="收藏"
               aria-pressed={article.reading.bookmarked} aria-disabled={isBookmarking || undefined}
@@ -167,7 +187,7 @@ export function Reader({ article, settings, setSettings, onBack, onBookmark, isB
         </div>
         {panel && (
           <div className="reader-panel" id="reader-panel" role="dialog"
-            aria-label={panel === "settings" ? "阅读设置" : "目录"} ref={panelNode} key={panel}>
+            aria-label={panel === "settings" ? "阅读设置" : "目录"} inert={panelClosing} ref={panelNode} key={panel}>
             <div className="reader-panel-header">
               <span>{panel === "settings" ? "阅读设置" : "目录"}</span>
               <IconButton icon={X} label="关闭" onClick={() => closePanel()} />
@@ -220,19 +240,21 @@ export function Reader({ article, settings, setSettings, onBack, onBookmark, isB
           </div>
           <div className="article-end" aria-hidden="true" />
         </article>
-      </main>
 
-      {progress.timeHint && !playing && !panel && (
-        <p className="reading-time-hint">剩余约 {Math.max(1, Math.ceil(article.reading_minutes * (1 - progress.fraction)))} 分钟</p>
-      )}
-      {speech.current && (
-        <div className="speech-bar" role="group" aria-label="朗读控制">
-          <IconButton icon={speech.paused ? Play : Pause} label={speech.paused ? "继续朗读" : "暂停朗读"} onClick={speech.togglePause} />
-          <p lang="en" title={speech.current.text}>{speech.current.text}</p>
+        {progress.timeHint && !playing && !panel && (
+          <p className="reading-time-hint">剩余约 {Math.max(1, Math.ceil(article.reading_minutes * (1 - progress.fraction)))} 分钟</p>
+        )}
+        <div className="speech-bar" role="group" aria-label="朗读控制" data-open={playing || undefined} inert={!playing}>
+          <IconButton icon={speech.paused ? Play : Pause} label={speech.paused ? "继续朗读" : "暂停朗读"}
+            aria-pressed={speech.paused} onClick={speech.togglePause} />
+          <p lang="en" title={speech.latestText}>{speech.latestText}</p>
           <RateSelect rate={settings.ttsRate} setRate={(ttsRate) => setSettings({ ...settings, ttsRate })} />
-          <IconButton icon={X} label="停止朗读" onClick={speech.stop} />
+          <IconButton icon={X} label="停止朗读" onClick={() => {
+            document.getElementById("reader-speech-trigger")?.focus({ preventScroll: true });
+            speech.stop();
+          }} />
         </div>
-      )}
+      </main>
     </div>
   );
 }

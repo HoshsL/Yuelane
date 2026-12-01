@@ -40,7 +40,7 @@ export function ImportDialog({ onClose, onImport }: { onClose: () => void; onImp
 
   return (
     <Modal title="导入文章" onClose={onClose} busy={busy}>
-      <form className="import-form" onSubmit={submit}>
+      <form className="import-form" autoComplete="off" onSubmit={submit}>
         <label className="field">
           <span>文章标题</span>
           <input className="input" name="title" maxLength={180} required data-initial-focus />
@@ -104,7 +104,7 @@ export function SearchDialog({ onClose }: { onClose: () => void }) {
         <span>标题、来源或作者</span>
         <div className="search-field">
           <Icon icon={Search} />
-          <input className="input" type="search" value={input} maxLength={120}
+          <input className="input" type="search" name="query" autoComplete="off" value={input} maxLength={120}
             onChange={(event) => setInput(event.target.value)} data-initial-focus />
         </div>
       </label>
@@ -117,7 +117,7 @@ export function SearchDialog({ onClose }: { onClose: () => void }) {
           </p>
           {items && items.length > 0 && (
             <>
-              <ul>
+              <ul className="content-change" key={result.query}>
                 {items.map((item) => (
                   <li key={item.id}>
                     <a className="search-result" href={articleHref(item.id)}>

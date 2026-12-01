@@ -106,7 +106,7 @@ export function ReaderSettings({ settings, mobile, onChange }: {
         <div className="size-stepper">
           <IconButton icon={Minus} iconSize={16} label="减小字号" disabled={index === 0}
             onClick={() => onChange({ ...settings, fontSize: sizes[index - 1] })} />
-          <output aria-live="polite">{currentSize}</output>
+          <output aria-live="polite"><span className="content-change" key={currentSize}>{currentSize}</span></output>
           <IconButton icon={Plus} iconSize={16} label="增大字号" disabled={index === sizes.length - 1}
             onClick={() => onChange({ ...settings, fontSize: sizes[index + 1] })} />
         </div>

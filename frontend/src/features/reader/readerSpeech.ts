@@ -20,6 +20,7 @@ export function useReaderSpeech(paragraphs: Article["paragraphs"], rate: VoiceRa
   const playbackId = useRef(0);
   const voiceRate = useRef(rate);
   const utterance = useRef<SpeechSynthesisUtterance | null>(null);
+  const latestText = useRef("");
   const supported = "speechSynthesis" in window && "SpeechSynthesisUtterance" in window;
 
   useEffect(() => { voiceRate.current = rate; }, [rate]);
@@ -68,6 +69,7 @@ export function useReaderSpeech(paragraphs: Article["paragraphs"], rate: VoiceRa
         setError("朗读中断，请再次点击朗读。");
       };
       utterance.current = next;
+      latestText.current = sentence.text;
       setCurrent(sentence);
       engine.speak(next);
     }
@@ -89,5 +91,5 @@ export function useReaderSpeech(paragraphs: Article["paragraphs"], rate: VoiceRa
     setPaused(!paused);
   }
 
-  return { text, current, paused, error, supported, play, stop, togglePause };
+  return { text, current, latestText: latestText.current, paused, error, supported, play, stop, togglePause };
 }
