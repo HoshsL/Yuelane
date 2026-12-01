@@ -1,4 +1,4 @@
-"""Paragraph-level sense marks for the reader."""
+"""Paragraph-level marks for the reader."""
 
 TEXT = (
     "She had to address the problem before sunrise. The harbour was still quiet.\n\n"
@@ -21,81 +21,88 @@ def open_article(client, article_id: int) -> dict:
     return response.json()
 
 
-def test_marks_are_positioned_inside_their_paragraph(client) -> None:
-    article = import_article(client)
-    opened = open_article(client, article["id"])
-
-    body = client.get(f"/api/v1/articles/{article['id']}/marks").json()
-
-    assert body["article_id"] == opened["uid"]
-    assert body["marks"], "the seed dictionary should have marked 'address'"
-    mark = next(item for item in body["marks"] if item["lemma"] == "address")
-    paragraph = opened["paragraphs"][mark["paragraph_index"]]["text"]
-    assert paragraph[mark["start"]:mark["end"]] == mark["surface"] == "address"
+def marks(client, article_id: int) -> dict:
+    return client.get(f"/api/v1/articles/{article_id}/marks").json()
 
 
-def test_a_new_sense_starts_at_full_gloss(client) -> None:
+def test_an_untouched_article_has_no_marks(client) -> None:
     article = import_article(client)
     open_article(client, article["id"])
 
-    mark = next(
-        item for item in client.get(f"/api/v1/articles/{article['id']}/marks").json()["marks"]
-        if item["lemma"] == "address"
+    body = marks(client, article["id"])
+
+    assert body["marks"] == []
+    assert body["level_counts"] == {"0": 0, "1": 0, "2": 0, "3": 0}
+
+
+def test_a_kept_word_is_marked_where_it_stands(client) -> None:
+    article = import_article(client)
+    opened = open_article(client, article["id"])
+    client.post(
+        "/api/v1/vocabulary",
+        json={"sense_key": "address#v#deal_with", "article_ref": article["id"]},
     )
 
+    body = marks(client, article["id"])
+
+    assert body["article_id"] == opened["uid"]
+    mark = next(item for item in body["marks"] if item["lemma"] == "address")
+    paragraph = opened["paragraphs"][mark["paragraph_index"]]["text"]
+    assert paragraph[mark["start"]:mark["end"]] == mark["surface"] == "address"
     assert mark["level"] == 0
     assert mark["level_label"] == "完整释义"
     assert mark["hint"]
-    assert mark["kept"] is False
+    assert mark["kept"] is True
+
+
+def test_a_word_is_marked_wherever_it_reappears(client) -> None:
+    article = import_article(client)
+    client.post("/api/v1/vocabulary", json={"sense_key": "address#v#deal_with"})
+    client.post("/api/v1/vocabulary", json={"sense_key": "light#n#illumination"})
+
+    body = marks(client, article["id"])
+
+    lemmas = [item["lemma"] for item in body["marks"]]
+    assert lemmas.count("address") == 1
+    assert lemmas.count("light") == 1
 
 
 def test_marks_follow_the_assistance_level(client) -> None:
     article = import_article(client)
-    open_article(client, article["id"])
-    mark = next(
-        item for item in client.get(f"/api/v1/articles/{article['id']}/marks").json()["marks"]
-        if item["lemma"] == "address"
-    )
+    client.post("/api/v1/vocabulary", json={"sense_key": "address#v#deal_with"})
+    mark = next(item for item in marks(client, article["id"])["marks"] if item["lemma"] == "address")
 
     client.post(
         "/api/v1/mastery/events",
         json={"word_sense_id": mark["word_sense_id"], "event_type": "manual_override", "value": 0.95},
     )
 
-    faded = next(
-        item for item in client.get(f"/api/v1/articles/{article['id']}/marks").json()["marks"]
-        if item["lemma"] == "address"
-    )
+    faded = next(item for item in marks(client, article["id"])["marks"] if item["lemma"] == "address")
     assert faded["level"] == 3
     assert faded["level_label"] == "无辅助"
     assert faded["hint"] is None
 
 
-def test_keeping_a_sense_marks_it_as_kept(client) -> None:
+def test_a_word_the_dictionary_lacks_is_marked_once_kept(client) -> None:
     article = import_article(client)
     open_article(client, article["id"])
-    mark = next(
-        item for item in client.get(f"/api/v1/articles/{article['id']}/marks").json()["marks"]
-        if item["lemma"] == "address"
-    )
+    client.post("/api/v1/vocabulary", json={"term": "harbour", "definition": "港口"})
 
-    client.post("/api/v1/vocabulary", json={"word_sense_id": mark["word_sense_id"]})
+    mark = next(item for item in marks(client, article["id"])["marks"] if item["lemma"] == "harbour")
 
-    kept = next(
-        item for item in client.get(f"/api/v1/articles/{article['id']}/marks").json()["marks"]
-        if item["lemma"] == "address"
-    )
-    assert kept["kept"] is True
+    assert mark["surface"] == "harbour"
+    assert mark["kept"] is True
 
 
-def test_level_counts_cover_every_level(client) -> None:
+def test_counts_match_the_marks(client) -> None:
     article = import_article(client)
-    open_article(client, article["id"])
+    client.post("/api/v1/vocabulary", json={"sense_key": "address#v#deal_with"})
+    client.post("/api/v1/vocabulary", json={"sense_key": "light#n#illumination"})
 
-    counts = client.get(f"/api/v1/articles/{article['id']}/marks").json()["level_counts"]
+    body = marks(client, article["id"])
 
-    assert set(counts) == {"0", "1", "2", "3"}
-    assert counts["0"] >= 1
+    assert sum(body["level_counts"].values()) == len(body["marks"])
+    assert set(body["level_counts"]) == {"0", "1", "2", "3"}
 
 
 def test_an_unknown_article_has_no_marks(client) -> None:

@@ -1,27 +1,32 @@
-"""Splice sentence-level sense marks onto paragraph offsets.
+"""Place the learner's vocabulary onto paragraph offsets.
 
-The differentiation module stores where a sense appeared as a sentence id plus an
-offset inside that sentence. The reader draws paragraphs, so something has to
-translate between the two coordinate systems, and that translation belongs to the
-reading module: it is the module that owns paragraphs and knows how it split them
-into sentences.
+The reader draws paragraphs; the differentiation module speaks in sentences and
+sense ids. This module owns the mapping between the two, because it owns
+paragraphs and knows how it split them into sentences.
 
-Sentence ids are derived from ``(article uid, paragraph position, sentence
-index)``, so the same split reproduces the same ids without storing a mapping.
+Marks are found by scanning the text for words the learner has already engaged
+with, not by replaying stored occurrences. A word can be ambiguous when the
+article is annotated — no sense chosen, no occurrence stored — and still be kept
+afterwards; scanning means such a word is underlined as soon as it enters the
+notebook, wherever it appears.
 """
 
+import re
 from dataclasses import dataclass
 from uuid import UUID, uuid5
 
-from sqlalchemy import select
+from sqlalchemy import and_, select
 from sqlalchemy.orm import Session
 
-from app.algorithms import tidefade
+from app.algorithms import lexidna, tidefade
 from app.algorithms.text import split_sentences
 from app.models.article import Article
+from app.models.learning import UserSenseMastery
+from app.models.lexicon import Lexeme, WordSense
 from app.models.review import ReviewCard
-from app.services import lexicon as lexicon_service
 from app.services.articles import SENTENCE_NAMESPACE
+
+WORD = re.compile(r"[A-Za-z][A-Za-z'\u2019-]*")
 
 
 @dataclass(frozen=True)
@@ -40,6 +45,97 @@ class ParagraphMark:
     kept: bool
 
 
+@dataclass(frozen=True)
+class VocabularyEntry:
+    """One engaged sense, reduced to what rendering needs."""
+
+    word_sense_id: int
+    sense_key: str
+    lemma: str
+    definition: str
+    level: int
+    kept: bool
+
+
+def learner_vocabulary(session: Session, *, user_id: int) -> dict[str, VocabularyEntry]:
+    """Map each lemma the learner has touched to its least assisted sense."""
+    rows = session.execute(
+        select(WordSense, Lexeme, UserSenseMastery)
+        .join(Lexeme, Lexeme.id == WordSense.lexeme_id)
+        .join(
+            UserSenseMastery,
+            and_(
+                UserSenseMastery.word_sense_id == WordSense.id,
+                UserSenseMastery.user_id == user_id,
+            ),
+        )
+    ).all()
+    if not rows:
+        return {}
+
+    kept = set(
+        session.scalars(
+            select(ReviewCard.word_sense_id).where(ReviewCard.user_id == user_id)
+        )
+    )
+    vocabulary: dict[str, VocabularyEntry] = {}
+    for sense, lexeme, mastery in rows:
+        entry = VocabularyEntry(
+            word_sense_id=sense.id,
+            sense_key=sense.sense_key,
+            lemma=lexeme.lemma,
+            definition=sense.definition_zh,
+            level=mastery.level,
+            kept=sense.id in kept,
+        )
+        current = vocabulary.get(entry.lemma)
+        # A lemma may have several engaged senses; the least assisted one
+        # decides how the word looks in the text.
+        if current is None or entry.level > current.level:
+            vocabulary[entry.lemma] = entry
+    return vocabulary
+
+
+def marks_for_article(
+    session: Session, *, article: Article, user_id: int
+) -> list[ParagraphMark]:
+    """Mark every occurrence of the learner's vocabulary inside an article."""
+    vocabulary = learner_vocabulary(session, user_id=user_id)
+    if not vocabulary:
+        return []
+
+    marks: list[ParagraphMark] = []
+    for paragraph in article.paragraphs:
+        for match in WORD.finditer(paragraph.text):
+            surface = match.group()
+            entry = vocabulary.get(lexidna.lemmatise(surface))
+            if entry is None:
+                continue
+            marks.append(
+                ParagraphMark(
+                    word_sense_id=entry.word_sense_id,
+                    sense_key=entry.sense_key,
+                    lemma=entry.lemma,
+                    surface=surface,
+                    paragraph_index=paragraph.position,
+                    start=match.start(),
+                    end=match.end(),
+                    level=entry.level,
+                    hint=entry.definition if entry.level <= tidefade.LEVEL_HINT else None,
+                    kept=entry.kept,
+                )
+            )
+    return marks
+
+
+def level_counts(marks: list[ParagraphMark]) -> dict[int, int]:
+    """Count marks per assistance level, including levels with no marks."""
+    counts = {level: 0 for level in range(tidefade.MIN_LEVEL, tidefade.MAX_LEVEL + 1)}
+    for mark in marks:
+        counts[mark.level] = counts.get(mark.level, 0) + 1
+    return counts
+
+
 def sentence_offsets(article: Article) -> dict[UUID, tuple[int, int]]:
     """Map each derived sentence id to its paragraph position and start offset."""
     offsets: dict[UUID, tuple[int, int]] = {}
@@ -56,60 +152,3 @@ def sentence_offsets(article: Article) -> dict[UUID, tuple[int, int]]:
             )
             cursor = start + len(sentence)
     return offsets
-
-
-def marks_for_article(
-    session: Session, *, article: Article, user_id: int
-) -> list[ParagraphMark]:
-    """Return every stored mark of an article, positioned inside its paragraph."""
-    rows = lexicon_service.sense_marks(session, article_id=article.uid, user_id=user_id)
-    if not rows:
-        return []
-
-    offsets = sentence_offsets(article)
-    paragraphs = {paragraph.position: paragraph.text for paragraph in article.paragraphs}
-    kept = set(
-        session.scalars(
-            select(ReviewCard.word_sense_id).where(ReviewCard.user_id == user_id)
-        )
-    )
-
-    marks: list[ParagraphMark] = []
-    for occurrence, mastery, sense in rows:
-        span = offsets.get(occurrence.sentence_id)
-        if span is None:
-            continue
-        paragraph_index, sentence_start = span
-        text = paragraphs.get(paragraph_index)
-        if text is None:
-            continue
-        start = sentence_start + occurrence.start_offset
-        end = sentence_start + occurrence.end_offset
-        if end > len(text) or start >= end:
-            continue
-        level = mastery.level if mastery is not None else tidefade.LEVEL_FULL_GLOSS
-        marks.append(
-            ParagraphMark(
-                word_sense_id=sense.id,
-                sense_key=sense.sense_key,
-                lemma=sense.lexeme.lemma,
-                surface=occurrence.surface,
-                paragraph_index=paragraph_index,
-                start=start,
-                end=end,
-                level=level,
-                hint=sense.definition_zh if level <= tidefade.LEVEL_HINT else None,
-                kept=sense.id in kept,
-            )
-        )
-
-    marks.sort(key=lambda mark: (mark.paragraph_index, mark.start))
-    return marks
-
-
-def level_counts(marks: list[ParagraphMark]) -> dict[int, int]:
-    """Count marks per assistance level, including levels with no marks."""
-    counts = {level: 0 for level in range(tidefade.MIN_LEVEL, tidefade.MAX_LEVEL + 1)}
-    for mark in marks:
-        counts[mark.level] = counts.get(mark.level, 0) + 1
-    return counts

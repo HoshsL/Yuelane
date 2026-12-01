@@ -21,7 +21,7 @@
 ## 2. 已确认的三项对接决策
 
 1. **主键类型**：`article_id`、`sentence_id` 使用 UUID；`paragraph_events` 以段号（`paragraph_index`）标识段落，因为阅读器按位置寻址，段落也没有独立表。API、ORM 和迁移保持一致。
-2. **索引与标注的触发方**：由阅读模块在服务端调用 `app.services.reading_integration.index_article_sentences` 和 `annotate_article_sentences`。前端只读取 `sense-marks` 与语境候选，不负责建立索引或批量标注。
+2. **索引与标注的触发方**：由阅读模块在服务端调用 `app.services.reading_integration.index_article_sentences` 和 `annotate_article_sentences`。前端只读取 `/articles/{id}/marks` 与语境候选，不负责建立索引或批量标注。该接口由阅读模块按词形扫描学习者已接触的义项生成，不依赖标注结果。
 3. **词典来源**：`CompositeDictionary` 依序询问三个 Provider——手写种子义项、仓库内置的高频词表（`backend/app/resources/dictionary.csv.gz`）、可选的完整 ECDICT（`YUELANE_ECDICT_PATH`）。前两层保证克隆后立即可用，第三层把覆盖扩到约 77 万词条。
 
 ## 3. 调用时序
@@ -33,7 +33,7 @@
 打开文章
   ├─ reading_integration.index_article_sentences()    首次打开时补齐索引（旧数据）
   ├─ reading_integration.annotate_article_sentences() 一次标注并持久化全文句子
-  └─ GET  /articles/{article_id}/sense-marks    一次取回全部标记，用于渲染
+  └─ GET  /articles/{id}/marks    一次取回全部标记，用于渲染
 
 阅读过程中
   └─ POST /articles/{article_id}/paragraph-events
@@ -48,7 +48,7 @@
   └─ POST /echo/attempts                 作答结果回写掌握度与辅助等级
 ```
 
-`sense-marks` 必须一次取全，不要逐词请求：阅读页每划一次词打一次后端会把阅读体验打碎。
+标记必须一次取全，不要逐词请求：阅读页每划一次词打一次后端会把阅读体验打碎。
 
 ## 4. 接口清单
 
@@ -59,7 +59,8 @@
 | LexiDNA | POST | `/lexicon/occurrences` | 前端 | 用户确认词义后 |
 | LexiDNA | GET | `/lexicon/senses/{sense_id}` | 前端 | 展示词义详情 |
 | LexiDNA | GET | `/lexicon/entries` | 调试 | 查看本地词典 |
-| TideFade | GET | `/articles/{article_id}/sense-marks` | 前端 | 打开文章 |
+| TideFade | GET | `/articles/{article_id}/sense-marks` | 调试与原始视图 | 打开文章 |
+| TideFade | GET | `/articles/{id}/marks` | 前端 | 打开文章，按词形扫描学习者词汇 |
 | TideFade | POST | `/mastery/events` | 前端 | 查词、复习、手动调整 |
 | TideFade | GET | `/mastery/{word_sense_id}` | 前端 | 查看单个义项状态 |
 | TideMap | POST | `/articles/{article_id}/paragraph-events` | 前端 | 阅读过程中 |
