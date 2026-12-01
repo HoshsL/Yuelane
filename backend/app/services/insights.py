@@ -1,0 +1,250 @@
+"""Insights service: turn stored activity into the study report.
+
+Everything here is derived from rows the application already keeps — reading
+seconds, review logs, cards and reading positions. Nothing is estimated: a day
+with no activity is a day with zero minutes, and a metric that lacks evidence is
+reported as zero rather than filled in with a plausible-looking number.
+
+Calendar days are bucketed in the learner's local time. The client supplies its
+offset because the server has no way to know it.
+"""
+
+from dataclasses import dataclass, field
+from datetime import date, datetime, timedelta
+
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.core.time import as_utc, utcnow
+from app.models.article import Article, LocalReadingState
+from app.models.reading import ReadingSession
+from app.models.review import ReviewCard, ReviewLog
+
+CALENDAR_DAYS = 182
+RECENT_ARTICLES = 5
+RETENTION_WINDOW_DAYS = 30
+MAX_SECONDS_PER_DAY = 8 * 3600
+
+
+@dataclass
+class DayStat:
+    """One calendar day of study activity."""
+
+    date: str
+    minutes: int = 0
+    reviewed: int = 0
+    retained: int = 0
+    words: int = 0
+    article_ids: list[int] = field(default_factory=list)
+
+
+@dataclass
+class RecentArticle:
+    id: int
+    title: str
+    source: str | None
+    progress: int
+    date: str
+
+
+@dataclass
+class Skill:
+    label: str
+    score: int
+    hint: str
+
+
+@dataclass
+class Report:
+    days: list[DayStat]
+    articles: list[RecentArticle]
+    skills: list[Skill]
+    forecast: list[int]
+    total_cards: int
+    due_today: int
+
+
+def build_report(
+    session: Session,
+    *,
+    user_id: int,
+    today: date | None = None,
+    offset_minutes: int | None = None,
+    now: datetime | None = None,
+) -> Report:
+    """Assemble the report window ending on ``today`` (local).
+
+    Both the anchor date and the offset default to the server's own clock: the
+    local edition runs on the same machine as the browser, so its time zone is
+    the learner's. A remote client may override either.
+    """
+    moment = now or utcnow()
+    offset = local_offset_minutes() if offset_minutes is None else offset_minutes
+    anchor = today or _local_date(moment, offset)
+    start = anchor - timedelta(days=CALENDAR_DAYS - 1)
+
+    days = {
+        (start + timedelta(days=index)).isoformat(): DayStat(
+            date=(start + timedelta(days=index)).isoformat()
+        )
+        for index in range(CALENDAR_DAYS)
+    }
+
+    for session_row in session.scalars(
+        select(ReadingSession).where(ReadingSession.user_id == user_id)
+    ):
+        stat = days.get(session_row.day)
+        if stat is None:
+            continue
+        stat.minutes += round(session_row.seconds / 60)
+        if session_row.article_ref not in stat.article_ids:
+            stat.article_ids.append(session_row.article_ref)
+
+    for log in session.scalars(select(ReviewLog).where(ReviewLog.user_id == user_id)):
+        key = _local_date(log.reviewed_at, offset).isoformat()
+        stat = days.get(key)
+        if stat is None:
+            continue
+        stat.reviewed += 1
+        if log.rating >= 3:
+            stat.retained += 1
+
+    for card in session.scalars(select(ReviewCard).where(ReviewCard.user_id == user_id)):
+        key = _local_date(card.created_at, offset).isoformat()
+        stat = days.get(key)
+        if stat is not None:
+            stat.words += 1
+
+    ordered = [days[key] for key in sorted(days)]
+    cards = list(session.scalars(select(ReviewCard).where(ReviewCard.user_id == user_id)))
+    total_cards = len(cards)
+    due_today = sum(1 for card in cards if as_utc(card.due_at) <= as_utc(moment))
+    return Report(
+        days=ordered,
+        articles=_recent_articles(session, limit=RECENT_ARTICLES),
+        skills=_skills(session, user_id=user_id, days=ordered),
+        forecast=_forecast(session, user_id=user_id, now=moment),
+        total_cards=total_cards,
+        due_today=due_today,
+    )
+
+
+def _recent_articles(session: Session, *, limit: int) -> list[RecentArticle]:
+    rows = session.execute(
+        select(Article, LocalReadingState)
+        .join(LocalReadingState, LocalReadingState.article_id == Article.id)
+        .where(LocalReadingState.last_read_at.is_not(None))
+        .order_by(LocalReadingState.last_read_at.desc())
+        .limit(limit)
+    ).all()
+    return [
+        RecentArticle(
+            id=article.id,
+            title=article.title,
+            source=article.source,
+            progress=min(100, round(state.fraction * 100)),
+            date=state.last_read_at.date().isoformat() if state.last_read_at else "",
+        )
+        for article, state in rows
+    ]
+
+
+def _skills(session: Session, *, user_id: int, days: list[DayStat]) -> list[Skill]:
+    cards = list(session.scalars(select(ReviewCard).where(ReviewCard.user_id == user_id)))
+    total = len(cards)
+    mastered = 0
+    with_context = 0
+    for card in cards:
+        if card.context:
+            with_context += 1
+        if card.state == "review" and card.stability >= 21:
+            mastered += 1
+
+    window = {day.date for day in days[-RETENTION_WINDOW_DAYS:]}
+    reviewed = sum(day.reviewed for day in days if day.date in window)
+    retained = sum(day.retained for day in days if day.date in window)
+    active_days = sum(1 for day in days if day.date in window and (day.minutes or day.reviewed))
+
+    return [
+        Skill(
+            label="词汇广度",
+            score=round(100 * mastered / total) if total else 0,
+            hint=f"{mastered} / {total} 个词已稳定记住",
+        ),
+        Skill(
+            label="记忆保持",
+            score=round(100 * retained / reviewed) if reviewed else 0,
+            hint=f"近 30 天 {reviewed} 次复习中记得 {retained} 次",
+        ),
+        Skill(
+            label="阅读投入",
+            score=round(100 * active_days / RETENTION_WINDOW_DAYS),
+            hint=f"近 30 天有 {active_days} 天在读",
+        ),
+        Skill(
+            label="语境完整",
+            score=round(100 * with_context / total) if total else 0,
+            hint=f"{with_context} / {total} 个词保留了原文语境",
+        ),
+    ]
+
+
+def _forecast(session: Session, *, user_id: int, now: datetime, days: int = 30) -> list[int]:
+    start = now.replace(hour=0, minute=0, second=0, microsecond=0)
+    counts = [0] * days
+    for card in session.scalars(select(ReviewCard).where(ReviewCard.user_id == user_id)):
+        index = int((as_utc(card.due_at) - start).total_seconds() / 86400)
+        index = max(index, 0)
+        if index < days:
+            counts[index] += 1
+    return counts
+
+
+def record_reading(
+    session: Session,
+    *,
+    user_id: int,
+    article_ref: int,
+    article_id,
+    day: date,
+    seconds: int,
+    now: datetime | None = None,
+) -> ReadingSession:
+    """Add reading seconds to a day, capped so a forgotten tab cannot inflate it."""
+    key = day.isoformat()
+    row = session.scalars(
+        select(ReadingSession).where(
+            ReadingSession.user_id == user_id,
+            ReadingSession.article_ref == article_ref,
+            ReadingSession.day == key,
+        )
+    ).first()
+    moment = now or utcnow()
+    if row is None:
+        row = ReadingSession(
+            user_id=user_id,
+            article_ref=article_ref,
+            article_id=article_id,
+            day=key,
+            seconds=0,
+            created_at=moment,
+            updated_at=moment,
+        )
+        session.add(row)
+    if article_id is not None:
+        row.article_id = article_id
+    row.seconds = min(row.seconds + seconds, MAX_SECONDS_PER_DAY)
+    row.updated_at = moment
+    session.commit()
+    session.refresh(row)
+    return row
+
+
+def _local_date(value: datetime, offset_minutes: int) -> date:
+    return (as_utc(value) + timedelta(minutes=offset_minutes)).date()
+
+
+def local_offset_minutes() -> int:
+    """The server's current offset east of UTC, in minutes."""
+    offset = datetime.now().astimezone().utcoffset()
+    return int((offset or timedelta()).total_seconds() // 60)

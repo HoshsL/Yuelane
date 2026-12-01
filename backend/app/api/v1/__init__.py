@@ -2,7 +2,7 @@
 
 from fastapi import APIRouter
 
-from app.api.v1 import articles, echo, health, labs, lexicon, mastery, review, tidemap, vocabulary
+from app.api.v1 import articles, echo, health, insights, labs, lexicon, mastery, review, tidemap, vocabulary
 
 router = APIRouter(prefix="/api/v1")
 router.include_router(health.router)
@@ -14,3 +14,4 @@ router.include_router(tidemap.router)
 router.include_router(echo.router)
 router.include_router(vocabulary.router)
 router.include_router(review.router)
+router.include_router(insights.router)
