@@ -147,6 +147,35 @@ def candidates(
     return results[:limit]
 
 
+def candidates_for_senses(
+    session: Session,
+    *,
+    user_id: int,
+    word_sense_ids: Sequence[int],
+    limit: int = 3,
+    target_difficulty: float = 50.0,
+) -> list[tuple[int, list[EchoCandidate]]]:
+    """Return candidates for several due senses at once.
+
+    A review session usually has a batch of due senses; retrieving them
+    together lets the caller decide which one to ask first using the coverage
+    it gets back.
+    """
+    return [
+        (
+            sense_id,
+            candidates(
+                session,
+                user_id=user_id,
+                word_sense_id=sense_id,
+                limit=limit,
+                target_difficulty=target_difficulty,
+            ),
+        )
+        for sense_id in word_sense_ids
+    ]
+
+
 def mark_seen(
     session: Session,
     *,

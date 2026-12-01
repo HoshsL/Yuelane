@@ -44,6 +44,22 @@ class EchoCandidatesOut(BaseModel):
     candidates: list[EchoCandidateOut]
 
 
+class SenseCandidatesOut(BaseModel):
+    """Candidates for one due sense."""
+
+    word_sense_id: int
+    candidates: list[EchoCandidateOut]
+
+
+class EchoBatchOut(BaseModel):
+    """Candidates for several due senses, with coverage."""
+
+    items: list[SenseCandidatesOut]
+    requested: int
+    covered: int
+    note: str
+
+
 class EchoAttemptCreate(BaseModel):
     """The user's answer on a re-encountered sense."""
 

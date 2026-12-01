@@ -98,3 +98,41 @@ class SenseOut(BaseModel):
     definition_zh: str
     definition_en: str | None
     source: str
+
+
+class AnnotateSentenceIn(BaseModel):
+    """One sentence submitted for annotation."""
+
+    sentence_id: int = Field(ge=1)
+    text: str = Field(min_length=1, max_length=5000)
+
+
+class AnnotateRequest(BaseModel):
+    """Annotate a batch of sentences; optionally store the occurrences."""
+
+    article_id: int = Field(ge=1)
+    sentences: list[AnnotateSentenceIn] = Field(min_length=1, max_length=200)
+    persist: bool = False
+    min_confidence: float = Field(default=0.5, ge=0.0, le=1.0)
+
+
+class AnnotationOut(BaseModel):
+    """A word the dictionary can name, with its resolved sense."""
+
+    sentence_id: int
+    surface: str
+    lemma: str
+    start_offset: int
+    end_offset: int
+    sense_key: str | None
+    confidence: float
+    ambiguous: bool
+    reason: str
+
+
+class AnnotateResponse(BaseModel):
+    """Annotations plus how many occurrences were stored."""
+
+    article_id: int
+    annotations: list[AnnotationOut]
+    persisted: int

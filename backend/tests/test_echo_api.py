@@ -138,3 +138,37 @@ def test_difficulty_target_affects_the_score(client, stored_sense) -> None:
 
     assert near_easy[0]["difficulty_score"] == 20.0
     assert near_hard[0]["difficulty_score"] == 80.0
+
+
+def test_batch_with_unknown_sense_is_rejected(client, stored_sense) -> None:
+    _index(client, [_sentence(1, 1, "We must address the problem quickly.")])
+
+    response = client.get(
+        "/api/v1/echo/candidates/batch",
+        params={"word_sense_ids": [stored_sense, 9999]},
+    )
+
+    assert response.status_code == 404
+    assert response.json()["detail"]["code"] == "word_sense_not_found"
+
+
+def test_batch_returns_items_for_each_known_sense(client, stored_sense) -> None:
+    _index(client, [_sentence(1, 1, "We must address the problem quickly.")])
+
+    response = client.get(
+        "/api/v1/echo/candidates/batch", params={"word_sense_ids": [stored_sense]}
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["requested"] == 1
+    assert body["covered"] == 1
+    assert body["items"][0]["word_sense_id"] == stored_sense
+    assert len(body["items"][0]["candidates"]) == 1
+
+
+def test_batch_without_ids_is_rejected(client) -> None:
+    response = client.get("/api/v1/echo/candidates/batch")
+
+    assert response.status_code == 422
+    assert response.json()["detail"]["code"] == "word_sense_ids_missing"

@@ -77,6 +77,41 @@
 
 列出本地词典当前提供的全部义项，用于调试与演示。
 
+### `POST /lexicon/annotate`
+
+一次标注多句：返回词典能命中的每个词及其判定结果。`persist` 为 `true` 时，只把高置信度且非歧义的结果写入义项出现位置。
+
+```json
+{
+  "article_id": 1,
+  "persist": true,
+  "min_confidence": 0.5,
+  "sentences": [{ "sentence_id": 10, "text": "We must address the problem quickly." }]
+}
+```
+
+```json
+{
+  "article_id": 1,
+  "annotations": [
+    {
+      "sentence_id": 10,
+      "surface": "address",
+      "lemma": "address",
+      "start_offset": 8,
+      "end_offset": 15,
+      "sense_key": "address#v#deal_with",
+      "confidence": 0.7,
+      "ambiguous": false,
+      "reason": "命中 1 条线索，优于次选 0 条"
+    }
+  ],
+  "persisted": 1
+}
+```
+
+词典未收录的词不会出现在结果中，避免用未解析的标记淹没阅读器。歧义项 `sense_key` 为 `null`，且不会因 `persist` 入库。
+
 ## 义项出现位置
 
 ### `POST /lexicon/occurrences`
@@ -272,6 +307,28 @@
 
 只返回**重新判定后仍属同一词义**的句子，且排除该用户已经看过的句子。无候选时返回空列表，不报错。
 
+### `GET /echo/candidates/batch`
+
+一次为多个到期义项取候选。`word_sense_ids` 以重复查询参数传入，最多 50 个：
+
+```text
+/echo/candidates/batch?word_sense_ids=2&word_sense_ids=5&limit=3
+```
+
+```json
+{
+  "items": [
+    { "word_sense_id": 2, "candidates": [] },
+    { "word_sense_id": 5, "candidates": [] }
+  ],
+  "requested": 2,
+  "covered": 0,
+  "note": "只统计仍能提供陌生语境的义项；覆盖不足说明语料尚未收录该词义的新句子。"
+}
+```
+
+`covered` 小于 `requested` 说明部分义项暂时没有可用的新语境，调用方应据此调整复习顺序，而不是把空候选当作错误。
+
 ### `POST /echo/attempts`
 
 提交一次语境验证的结果，同时更新掌握度。
@@ -304,9 +361,10 @@
 | `event_type_unknown` | 422 | 未知的掌握度事件类型 |
 | `paragraph_event_unknown` | 422 | 未知的段落事件类型 |
 | `dwell_missing` | 422 | `paragraph_exit` 缺少 `dwell_seconds` |
+| `word_sense_ids_missing` | 422 | 批量检索未提供义项 |
+| `word_sense_ids_too_many` | 422 | 批量检索超过 50 个义项 |
 
 ## 尚未实现
 
-- 义项判定结果的批量提交接口；当前需要逐条调用 `occurrences`。
 - AI 语境释义；本模块的词义判定完全基于本地词典，不依赖在线模型。
 - 兴趣匹配：`echo/candidates` 目前只接受 `target_difficulty`，用户画像与主题偏好尚未接入。

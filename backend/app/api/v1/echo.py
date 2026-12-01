@@ -10,10 +10,12 @@ from app.db.session import get_db
 from app.schemas.echo import (
     EchoAttemptCreate,
     EchoAttemptOut,
+    EchoBatchOut,
     EchoCandidateOut,
     EchoCandidatesOut,
     SentenceIndexCreate,
     SentenceIndexResult,
+    SenseCandidatesOut,
 )
 from app.services import echo as echo_service
 from app.services import mastery as mastery_service
@@ -80,6 +82,56 @@ def find_candidates(
             )
             for item in results
         ],
+    )
+
+
+@router.get("/echo/candidates/batch", response_model=EchoBatchOut)
+def find_candidates_batch(
+    word_sense_ids: list[int] = Query(default=[]),
+    limit: int = Query(default=3, ge=1, le=10),
+    target_difficulty: float = Query(default=50.0, ge=0.0, le=100.0),
+    session: Session = Depends(get_db),
+) -> EchoBatchOut:
+    """Return candidates for several due senses in one request."""
+    if not word_sense_ids:
+        raise_api_error(422, "word_sense_ids_missing", "至少需要一个 word_sense_id")
+    if len(word_sense_ids) > 50:
+        raise_api_error(422, "word_sense_ids_too_many", "一次最多查询 50 个义项")
+
+    try:
+        results = echo_service.candidates_for_senses(
+            session,
+            user_id=LOCAL_USER_ID,
+            word_sense_ids=word_sense_ids,
+            limit=limit,
+            target_difficulty=target_difficulty,
+        )
+    except SenseNotFoundError:
+        raise_api_error(404, "word_sense_not_found", "义项不存在")
+
+    return EchoBatchOut(
+        items=[
+            SenseCandidatesOut(
+                word_sense_id=sense_id,
+                candidates=[
+                    EchoCandidateOut(
+                        sentence_ref=item.sentence_ref,
+                        article_id=item.article_id,
+                        sentence_id=item.sentence_id,
+                        text=item.text,
+                        difficulty_score=item.difficulty_score,
+                        confidence=item.confidence,
+                        score=item.score,
+                        reason=item.reason,
+                    )
+                    for item in items
+                ],
+            )
+            for sense_id, items in results
+        ],
+        requested=len(word_sense_ids),
+        covered=sum(1 for _sense_id, items in results if items),
+        note="只统计仍能提供陌生语境的义项；覆盖不足说明语料尚未收录该词义的新句子。",
     )
 
 

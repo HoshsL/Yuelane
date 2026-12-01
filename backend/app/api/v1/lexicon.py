@@ -9,6 +9,9 @@ from app.core.identity import LOCAL_USER_ID
 from app.db.session import get_db
 from app.providers.dictionary import SEED_DICTIONARY, SEED_SENSES, SenseRecord
 from app.schemas.lexicon import (
+    AnnotateRequest,
+    AnnotateResponse,
+    AnnotationOut,
     MarkOut,
     OccurrenceCreate,
     OccurrenceOut,
@@ -87,6 +90,51 @@ def create_occurrence(payload: OccurrenceCreate, session: Session = Depends(get_
         start_offset=occurrence.start_offset,
         end_offset=occurrence.end_offset,
         confidence=occurrence.confidence,
+    )
+
+
+@router.post("/lexicon/annotate", response_model=AnnotateResponse)
+def annotate_sentences(
+    payload: AnnotateRequest, session: Session = Depends(get_db)
+) -> AnnotateResponse:
+    """Annotate a batch of sentences with the senses the dictionary can name.
+
+    Ambiguous words are returned with ``ambiguous`` set and no sense key. When
+    ``persist`` is true only confident, unambiguous annotations are stored, so
+    an uncertain judgement never becomes a learning record.
+    """
+    annotations = []
+    for item in payload.sentences:
+        annotations.extend(
+            lexicon_service.annotate_sentence(item.text, sentence_id=item.sentence_id)
+        )
+
+    persisted = 0
+    if payload.persist:
+        persisted = lexicon_service.persist_annotations(
+            session,
+            article_id=payload.article_id,
+            annotations=annotations,
+            min_confidence=payload.min_confidence,
+        )
+
+    return AnnotateResponse(
+        article_id=payload.article_id,
+        annotations=[
+            AnnotationOut(
+                sentence_id=annotation.sentence_id or 0,
+                surface=annotation.surface,
+                lemma=annotation.lemma,
+                start_offset=annotation.start_offset,
+                end_offset=annotation.end_offset,
+                sense_key=annotation.sense_key,
+                confidence=annotation.confidence,
+                ambiguous=annotation.ambiguous,
+                reason=annotation.reason,
+            )
+            for annotation in annotations
+        ],
+        persisted=persisted,
     )
 
 

@@ -1,6 +1,8 @@
 """LexiDNA service: resolve senses and persist occurrences."""
 
+import re
 from collections.abc import Sequence
+from dataclasses import dataclass
 
 from sqlalchemy import and_, select
 from sqlalchemy.orm import Session
@@ -10,9 +12,26 @@ from app.models.learning import UserSenseMastery
 from app.models.lexicon import Lexeme, WordOccurrence, WordSense
 from app.providers.dictionary import SEED_DICTIONARY, DictionaryProvider, SenseRecord
 
+_WORD = re.compile(r"[A-Za-z][A-Za-z'\-]*")
+
 
 class SenseNotFoundError(LookupError):
     """The requested word sense does not exist."""
+
+
+@dataclass(frozen=True)
+class Annotation:
+    """A surface form in a sentence that the dictionary can name."""
+
+    sentence_id: int | None
+    surface: str
+    lemma: str
+    start_offset: int
+    end_offset: int
+    sense_key: str | None
+    confidence: float
+    ambiguous: bool
+    reason: str
 
 
 def resolve_surface(
@@ -24,6 +43,82 @@ def resolve_surface(
     active_provider = provider or SEED_DICTIONARY
     lemma = lexidna.lemmatise(surface)
     return lexidna.resolve(sentence, surface, active_provider.lookup(lemma))
+
+
+def annotate_sentence(
+    text: str,
+    *,
+    sentence_id: int | None = None,
+    provider: DictionaryProvider | None = None,
+) -> list[Annotation]:
+    """Resolve every dictionary-known word of a sentence.
+
+    Words the dictionary does not cover are skipped: an unknown word is not
+    evidence of anything, and returning it would flood the reader with
+    unresolved marks.
+    """
+    active_provider = provider or SEED_DICTIONARY
+    annotations: list[Annotation] = []
+    for match in _WORD.finditer(text):
+        surface = match.group()
+        lemma = lexidna.lemmatise(surface)
+        senses = active_provider.lookup(lemma)
+        if not senses:
+            continue
+        resolution = lexidna.resolve(text, surface, senses)
+        annotations.append(
+            Annotation(
+                sentence_id=sentence_id,
+                surface=surface,
+                lemma=lemma,
+                start_offset=match.start(),
+                end_offset=match.end(),
+                sense_key=resolution.chosen.sense_key if resolution.chosen else None,
+                confidence=resolution.confidence,
+                ambiguous=resolution.ambiguous,
+                reason=resolution.reason,
+            )
+        )
+    return annotations
+
+
+def persist_annotations(
+    session: Session,
+    *,
+    article_id: int,
+    annotations: Sequence[Annotation],
+    min_confidence: float,
+) -> int:
+    """Store resolved annotations as occurrences; ambiguous ones are skipped."""
+    stored = 0
+    for annotation in annotations:
+        if annotation.sense_key is None or annotation.sentence_id is None:
+            continue
+        if annotation.confidence < min_confidence:
+            continue
+        record = _seed_record(annotation.sense_key)
+        if record is None:
+            continue
+        sense = ensure_sense(session, record)
+        record_occurrence(
+            session,
+            sense=sense,
+            article_id=article_id,
+            sentence_id=annotation.sentence_id,
+            surface=annotation.surface,
+            start_offset=annotation.start_offset,
+            end_offset=annotation.end_offset,
+            confidence=annotation.confidence,
+        )
+        stored += 1
+    return stored
+
+
+def _seed_record(sense_key: str) -> SenseRecord | None:
+    for record in SEED_DICTIONARY.lookup(sense_key.split("#")[0]):
+        if record.sense_key == sense_key:
+            return record
+    return None
 
 
 def ensure_sense(session: Session, record: SenseRecord) -> WordSense:
