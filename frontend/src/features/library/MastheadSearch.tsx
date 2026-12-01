@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { ArrowRight, Search, X } from "lucide-react";
-import { Icon, IconButton } from "../../components/Controls";
+import { Icon, IconButton, SearchInput } from "../../components/Controls";
 import { articleHref, listArticles } from "../../lib/articles";
 import type { ArticlePage } from "../../lib/articles";
 
@@ -110,7 +110,7 @@ export function MastheadSearch() {
             root.current?.querySelector<HTMLAnchorElement>(".search-result")?.focus();
           }}>
           <label className="sr-only" htmlFor={inputId}>搜索文章标题、来源或作者</label>
-          <input ref={field} id={inputId} type="search" name="query" autoComplete="off" enterKeyHint="search"
+          <SearchInput ref={field} id={inputId} name="query"
             value={input} maxLength={120} placeholder="搜索文章" onChange={(event) => setInput(event.target.value)} />
           <IconButton icon={X} label={input ? "清空搜索" : "收起搜索"} iconSize={14} onClick={clearOrClose} />
         </form>

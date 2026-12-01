@@ -1,8 +1,8 @@
 import { useState } from "react";
-import type { ComponentProps, FormEvent, KeyboardEvent, ReactNode } from "react";
-import { ArrowRight, Bookmark, ChevronDown, Plus, RefreshCw } from "lucide-react";
+import type { FormEvent, KeyboardEvent, ReactNode } from "react";
+import { ArrowRight, Bookmark, Plus, RefreshCw } from "lucide-react";
 import { ActiveIndicator } from "../../components/ActiveIndicator";
-import { ActionLink, Button, Icon } from "../../components/Controls";
+import { ActionLink, Button, Icon, SelectControl } from "../../components/Controls";
 import { ApiError, articleHref, createGroup, DIFFICULTIES, moveToGroup, refreshOnlineArticles, TOPICS } from "../../lib/articles";
 import type { ArticlePage, ArticleSummary, Difficulty, Duration } from "../../lib/articles";
 import { titleLanguage } from "../../lib/articleTitle";
@@ -12,13 +12,6 @@ import { ResultsMotion } from "./ResultsMotion";
 const themes = [["", "全部"], ...Object.entries(TOPICS)] as const;
 const durations = { short: "不到 5 分钟", medium: "5–10 分钟", long: "超过 10 分钟" } as const;
 const pageSize = 8;
-
-function DiscoverySelect({ className, ...props }: ComponentProps<"select">) {
-  return <span className={className ? "discovery-select " + className : "discovery-select"}>
-    <select className="input" {...props} />
-    <Icon icon={ChevronDown} />
-  </span>;
-}
 
 function percent(article: ArticleSummary) {
   return Math.min(99, Math.floor(article.reading.fraction * 100));
@@ -78,8 +71,8 @@ function ArticleList({ page, failed, pending, displayedOffset, resultKey, setOff
           </ul>}
       </div>}
       {page && (page.has_more || displayedOffset > 0) && <div className="pagination">
-        <Button disabled={displayedOffset === 0} onClick={() => { if (!pending) setOffset(displayedOffset - pageSize); }}>上一页</Button>
-        <Button disabled={!page.has_more} onClick={() => { if (!pending) setOffset(displayedOffset + pageSize); }}>下一页</Button>
+        <Button variant="ghost" disabled={displayedOffset === 0} onClick={() => { if (!pending) setOffset(displayedOffset - pageSize); }}>上一页</Button>
+        <Button variant="ghost" disabled={!page.has_more} onClick={() => { if (!pending) setOffset(displayedOffset + pageSize); }}>下一页</Button>
       </div>}
     </ResultsMotion>
   );
@@ -147,13 +140,13 @@ function PersonalArticles({ library, onImport }: { library: DiscoveryLibrary; on
       </div>
       {groups && <div className="catalog-controls shelf-controls" data-hidden={!grouped || undefined} inert={!grouped}>
         <label>分组
-          <DiscoverySelect className="group-filter" value={library.group ?? ""} onChange={(event) => library.changeGroup(
+          <SelectControl className="group-filter" value={library.group ?? ""} onChange={(event) => library.changeGroup(
             event.target.value === "" ? undefined : Number(event.target.value)
           )}>
             <option value="">全部分组</option>
             <option value={0}>未分组</option>
             {groups.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
-          </DiscoverySelect>
+          </SelectControl>
         </label>
         <Button variant="ghost" aria-expanded={creating} onClick={() => setCreating((value) => !value)}>
           <Icon icon={Plus} />新建分组
@@ -174,11 +167,11 @@ function PersonalArticles({ library, onImport }: { library: DiscoveryLibrary; on
       empty={grouped ? (library.group === undefined ? "还没有导入文章。" : "这个分组还没有文章。") : "还没有收藏文章。"}
       retry={library.reload} origin={library.personal.saved}
       actions={!library.personal.saved && groups?.length ? (item) =>
-        <DiscoverySelect className="article-group" value={item.group_id ?? ""} disabled={pending || library.personal.pending}
+        <SelectControl className="article-group" value={item.group_id ?? ""} disabled={pending || library.personal.pending}
           aria-label={"为 " + item.title + " 选择分组"} onChange={(event) => void move(item, event.target.value)}>
           <option value="">未分组</option>
           {groups.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
-        </DiscoverySelect> : undefined}
+        </SelectControl> : undefined}
     />
   </section>;
 }
@@ -272,16 +265,16 @@ export function Discovery({ library, onImport, onBookmark, isBookmarking, bookma
           <ActiveIndicator selection={library.topic} activeSelector='[aria-selected="true"]' />
         </div>
         <div className="catalog-controls">
-          <label>难度<DiscoverySelect className="difficulty-filter" value={library.difficulty}
+          <label>难度<SelectControl className="difficulty-filter" value={library.difficulty}
             onChange={(event) => library.changeDifficulty(event.target.value as Difficulty | "")}>
             <option value="">不限</option>
             {Object.entries(DIFFICULTIES).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-          </DiscoverySelect></label>
-          <label>阅读时长<DiscoverySelect className="duration-filter" value={library.duration}
+          </SelectControl></label>
+          <label>阅读时长<SelectControl className="duration-filter" value={library.duration}
             onChange={(event) => library.changeDuration(event.target.value as Duration | "")}>
             <option value="">不限</option>
             {Object.entries(durations).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-          </DiscoverySelect></label>
+          </SelectControl></label>
         </div>
       </div>
       <div id="browse-results" role="tabpanel" aria-labelledby={"topic-" + themes.findIndex(([value]) => value === library.topic)}>

@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef } from "react";
 import type { ButtonHTMLAttributes, ComponentPropsWithRef, PropsWithChildren, ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
-import { LoaderCircle, X } from "lucide-react";
+import { ChevronDown, LoaderCircle, Search, X } from "lucide-react";
 
 export function Icon({ icon: Glyph, size = 16 }: { icon: LucideIcon; size?: number }) {
   return <Glyph size={size} strokeWidth={1.75} aria-hidden="true" focusable="false" />;
@@ -49,6 +49,21 @@ export function IconButton({ icon, label, iconSize = 18, className, ...props }: 
       <Icon icon={icon} size={iconSize} />
     </button>
   );
+}
+
+export function SelectControl({ className, ...props }: ComponentPropsWithRef<"select">) {
+  return <span className={["select-control", className].filter(Boolean).join(" ")}>
+    <select className="input" {...props} />
+    <Icon icon={ChevronDown} />
+  </span>;
+}
+
+export function SearchInput({ className, withIcon, ...props }: ComponentPropsWithRef<"input"> & { withIcon?: boolean }) {
+  const input = <input type="search" autoComplete="off" enterKeyHint="search"
+    className={withIcon ? "input search-input" : ["search-input", className].filter(Boolean).join(" ")} {...props} />;
+  return withIcon ? <span className={["search-control", className].filter(Boolean).join(" ")}>
+    <Icon icon={Search} />{input}
+  </span> : input;
 }
 
 export function Modal({ title, children, onClose, sheet = false, drawer = false, busy = false }: {

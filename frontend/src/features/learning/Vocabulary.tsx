@@ -1,8 +1,8 @@
 import { useEffect, useId, useRef, useState } from "react";
 import type { FormEvent } from "react";
-import { ArrowUpRight, Plus, Search } from "lucide-react";
+import { ArrowUpRight, ChevronDown, Plus } from "lucide-react";
 import { ActiveIndicator } from "../../components/ActiveIndicator";
-import { ActionLink, Button, Icon, Modal } from "../../components/Controls";
+import { ActionLink, Button, Icon, Modal, SearchInput, SelectControl } from "../../components/Controls";
 import { articleHref } from "../../lib/articles";
 import { waitForExit } from "../../lib/motion";
 import { ResultsMotion } from "../library/ResultsMotion";
@@ -104,16 +104,14 @@ export function Vocabulary({ preview }: { preview: LearningPreview }) {
           <ActiveIndicator selection={filter} activeSelector='[aria-pressed="true"]' />
         </div>
         <div className="word-controls-fields">
-          <label className="word-search"><span className="sr-only">搜索生词</span><Icon icon={Search} />
-            <input ref={search} className="input" type="search" placeholder="搜索生词或语境" value={query}
-              onChange={(event) => { setQuery(event.target.value); setLimit(6); }} />
-          </label>
-          <select className="input study-filter" aria-label="按来源筛选" value={source} onChange={(event) => { setSource(event.target.value); setLimit(6); }}>
+          <SearchInput withIcon ref={search} className="word-search" aria-label="搜索生词" placeholder="搜索生词或语境" value={query}
+            onChange={(event) => { setQuery(event.target.value); setLimit(6); }} />
+          <SelectControl className="word-source" aria-label="按来源筛选" value={source} onChange={(event) => { setSource(event.target.value); setLimit(6); }}>
             <option value="">全部来源</option>{sources.map((value) => <option key={value} value={value}>{value}</option>)}
-          </select>
-          <select className="input study-filter" aria-label="生词排序" value={sort} onChange={(event) => { setSort(event.target.value); setLimit(6); }}>
+          </SelectControl>
+          <SelectControl className="word-order" aria-label="生词排序" value={sort} onChange={(event) => { setSort(event.target.value); setLimit(6); }}>
             <option value="recent">最近添加</option><option value="alphabetical">按字母排序</option>
-          </select>
+          </SelectControl>
         </div>
       </div>
       <ResultsMotion pending={false}>
@@ -131,8 +129,8 @@ export function Vocabulary({ preview }: { preview: LearningPreview }) {
           </ul> : <div className="section-empty study-empty"><p>没有匹配的词。</p>
             <Button variant="ghost" onClick={() => { setQuery(""); setSource(""); setFilter("全部"); }}>清除筛选</Button></div>}
         </div>
-        {limit < visible.length && <div className="study-load"><Button variant="secondary" aria-controls={id}
-          onClick={() => setLimit((count) => count + 6)}>加载更多</Button></div>}
+        {limit < visible.length && <div className="pagination" data-align="center"><Button variant="ghost" aria-controls={id}
+          onClick={() => setLimit((count) => count + 6)}>加载更多<Icon icon={ChevronDown} /></Button></div>}
       </ResultsMotion>
     </>}
     {overlay === "add" && <Modal title="添加单词" onClose={() => close()}>
@@ -147,11 +145,11 @@ export function Vocabulary({ preview }: { preview: LearningPreview }) {
       <div className="word-detail" ref={(node) => { heading.current = node?.closest("dialog")?.querySelector("h2") ?? null; }}>
         <div className="word-phonetic" lang="en">{selectedWord.pronunciation} <Pronounce term={selectedWord.term} /></div>
         <label className="word-level-label">掌握度
-          <select className="input study-filter" value={selectedWord.level} onChange={(event) =>
+          <SelectControl className="word-order" value={selectedWord.level} onChange={(event) =>
             preview.saveWord({ ...selectedWord, level: Number(event.target.value) })}>
             {[0, 2, 4, 5].concat([selectedWord.level]).filter((value, index, all) => all.indexOf(value) === index).sort((a, b) => a - b)
               .map((value) => <option key={value} value={value}>{levels[value]}</option>)}
-          </select>
+          </SelectControl>
         </label>
         <section><h3>释义</h3><p>{selectedWord.definition}</p></section>
         {selectedWord.context && <section><h3>原文语境</h3><blockquote><WordContext word={selectedWord} /></blockquote>
