@@ -184,9 +184,16 @@
   .cal i.l3 { background: var(--yl-heatmap-3); }
   .cal i.l4 { background: var(--yl-heatmap-4); }
 
-  .portrait { display: flex; flex-direction: column; gap: 9px; }
-  .portrait .tr { height: 5px; background: var(--yl-fog); border-radius: 3px; }
-  .portrait .fl { height: 100%; background: var(--yl-sea-600); border-radius: 3px; }
+  .portrait-radar { width: 112px; height: 116px; position: relative; margin: 8px auto; }
+  .portrait-radar::before, .portrait-radar::after { content: ""; position: absolute; inset: 0; }
+  .portrait-radar::before {
+    background: var(--yl-chart-grid);
+    clip-path: polygon(50% 1%, 93% 25%, 93% 75%, 50% 99%, 7% 75%, 7% 25%);
+  }
+  .portrait-radar::after {
+    background: var(--yl-chart-1);
+    clip-path: polygon(50% 14%, 78% 34%, 75% 65%, 50% 91%, 17% 69%, 20% 33%);
+  }
 
   /* ---------- 第二状态 / 手机 ---------- */
   .states { margin-top: 28px; display: grid; grid-template-columns: minmax(0, 1fr) 268px; gap: 32px; align-items: stretch; }
@@ -556,11 +563,7 @@
           </div>
 
           <div style="padding:18px 26px 12px">
-            <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:14px">
-              <div>
-                <div class="wf-h1">生词档案</div>
-                <div class="wf-meta" style="margin-top:4px">从阅读中积累的 248 个词</div>
-              </div>
+            <div style="display:flex;justify-content:flex-end">
               <div class="wf-row"><span class="wf-search" style="width:116px">搜索生词</span><span class="wf-btn sec">＋ 添加</span></div>
             </div>
             <div style="display:flex;align-items:center;gap:12px;margin-top:12px;font-size:9.5px;color:var(--yl-text-secondary);font-variant-numeric:tabular-nums">
@@ -864,11 +867,7 @@
             <span class="sp"><span class="wf-avatar"></span></span>
           </div>
           <div class="wf-main">
-            <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:14px">
-              <div>
-                <div class="wf-h1">学习报告</div>
-                <div class="wf-meta" style="margin-top:4px">近 30 天的阅读与词汇积累</div>
-              </div>
+            <div style="display:flex;justify-content:flex-end">
               <div style="display:flex;gap:14px;align-items:center">
                 <span style="font-size:10px;color:var(--yl-sea-800);box-shadow:inset 0 -2px 0 var(--yl-sea-800);padding-bottom:6px">近 7 天</span>
                 <span style="font-size:10px;color:var(--yl-text-secondary);padding-bottom:6px">近 30 天</span>
@@ -899,13 +898,9 @@
                 <div style="display:flex;justify-content:space-between;margin-top:6px" class="wf-meta"><span>6 月</span><span>9 月</span><span>11 月</span></div>
               </div>
               <div>
-                <div class="wf-meta"><span class="mk sand">3</span>能力画像 · 横向条</div>
-                <div class="portrait" style="margin-top:9px">
-                  <div><div style="display:flex;justify-content:space-between" class="wf-meta"><span>词汇广度</span><span>72</span></div><div class="tr" style="margin-top:3px"><div class="fl" style="width:72%"></div></div></div>
-                  <div><div style="display:flex;justify-content:space-between" class="wf-meta"><span>长难句</span><span>58</span></div><div class="tr" style="margin-top:3px"><div class="fl" style="width:58%"></div></div></div>
-                  <div><div style="display:flex;justify-content:space-between" class="wf-meta"><span>阅读速度</span><span>64</span></div><div class="tr" style="margin-top:3px"><div class="fl" style="width:64%"></div></div></div>
-                  <div><div style="display:flex;justify-content:space-between" class="wf-meta"><span>坚持度</span><span>78</span></div><div class="tr" style="margin-top:3px"><div class="fl" style="width:78%"></div></div></div>
-                </div>
+                <div class="wf-meta"><span class="mk sand">3</span>能力画像 · 六轴雷达图</div>
+                <div class="portrait-radar" aria-hidden="true"></div>
+                <div class="wf-meta">词汇 · 语境 · 长句 · 主旨 · 定位 · 细节</div>
               </div>
             </div>
 
@@ -934,7 +929,7 @@
         <div class="notes">
           <div class="note-item"><span class="mk">1</span><span><b>指标主次</b><br>四项等宽会变成仪表盘。阅读时长是产品的第一指标，放大到 40/48 独占左侧；其余三项降为 17/26，靠 1px 竖线分隔。</span></div>
           <div class="note-item"><span class="mk">2</span><span><b>日历</b><br>26 周 × 7 天，7px 单元，5 档色阶，今天是唯一加描边的格子。<br><em>比现有原型多 4 周，横轴才够读出季节。</em></span></div>
-          <div class="note-item"><span class="mk sand">3</span><span><b>能力画像</b><br>4 条横向条替代雷达。条高 5，轨道 Fog，填充 sea-600；分数右对齐，不显示百分号。</span></div>
+          <div class="note-item"><span class="mk sand">3</span><span><b>能力画像</b><br>六轴共用 0–100 分尺度。保留名称和分值，加载时多边形从中心展开。</span></div>
           <div class="note-item"><span class="mk coral">4</span><span><b>趋势</b><br>折线 + 面积，不是柱状。柱子读「离散比较」，折线读「走势」——报告要传达的是后者。无图例、无导出、X 轴三个日期。</span></div>
         </div>
         <div class="spec">
