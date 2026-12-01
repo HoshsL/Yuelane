@@ -91,5 +91,5 @@ export function useReaderSpeech(paragraphs: Article["paragraphs"], rate: VoiceRa
     setPaused(!paused);
   }
 
-  return { text, current, latestText: latestText.current, paused, error, supported, play, stop, togglePause };
+  return { text, current, latestText: latestText.current, paused, error, supported, play, stop, togglePause, clearError: () => setError("") };
 }

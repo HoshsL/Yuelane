@@ -211,6 +211,7 @@ export function Reader({ article, settings, setSettings, onBack, onBookmark, isB
         {(speech.error || bookmarkError || progress.saveFailed) && (
           <div className="reader-status" role="status">
             <span>{speech.error || bookmarkError || "阅读进度未保存。"}</span>
+            {speech.error && <IconButton icon={X} label="关闭朗读提示" onClick={speech.clearError} />}
             {!speech.error && !bookmarkError && <Button variant="ghost" onClick={progress.retry}>重试</Button>}
           </div>
         )}

@@ -205,14 +205,20 @@
 .toc-list button:focus-visible { outline-offset: calc(-1 * var(--yl-focus-width)); }
 
 .reader-status {
+  position: fixed;
+  inset: auto var(--page-gutter) calc(var(--yl-space-6) + env(safe-area-inset-bottom)) auto;
+  z-index: var(--yl-z-toast);
+  max-width: min(400px, calc(100vw - 2 * var(--page-gutter)));
   display: flex;
   align-items: center;
   justify-content: center;
   gap: var(--yl-space-2);
-  padding: var(--yl-space-2) var(--page-gutter);
-  border-top: 1px solid var(--yl-border-default);
+  padding: var(--yl-space-2) var(--yl-space-3);
+  border: 1px solid var(--yl-popover-border);
+  border-radius: var(--yl-popover-radius);
+  box-shadow: var(--yl-popover-shadow);
   color: var(--yl-text-danger);
-  background: var(--yl-reader-bg);
+  background: var(--yl-popover-bg);
   font-size: var(--yl-text-body-s-size);
   animation: fade-in var(--yl-motion-enter) both;
 }
