@@ -192,7 +192,7 @@ export function App() {
     "/": <Discovery library={library} onImport={() => setDialog("import")} onBookmark={bookmark}
       isBookmarking={isBookmarking} bookmarkError={bookmarkError} />,
     "/vocabulary": <Vocabulary active={navigation.path === "/vocabulary"} />,
-    "/review": <Review preview={study} />,
+    "/review": <Review active={navigation.path === "/review"} />,
     "/reports": <Reports data={study.data} loading={study.loading} theme={appearance.resolved} />,
   };
   const section = pages[navigation.path as keyof typeof pages] ?? <SectionPage />;
@@ -203,7 +203,7 @@ export function App() {
         ? <Reader key={id} article={article} settings={settings} setSettings={updateSettings} onBack={back}
             onBookmark={() => void bookmark(article)} isBookmarking={isBookmarking} bookmarkError={bookmarkError} />
         : <ReaderState onBack={back} error={readingError} onRetry={() => { setReadError(undefined); setRetry((count) => count + 1); }} />
-        : navigation.path === "/review/session" ? <ReviewSession preview={study} />
+        : navigation.path === "/review/session" ? <ReviewSession active={navigation.path === "/review/session"} />
           : <LibraryShell path={navigation.path} appearance={appearance} onMenu={() => setDialog("menu")}>{section}</LibraryShell>}
       {dialog === "menu" && <MobileMenu path={navigation.path} close={closeDialog} />}
       {dialog === "import" && <ImportDialog onClose={closeDialog} onImport={afterImport} />}
