@@ -5,6 +5,7 @@ services:
       dockerfile: backend/Dockerfile
     environment:
       YUELANE_DATABASE_URL: ${YUELANE_DATABASE_URL:-sqlite:////app/data/yuelane-local.db}
+      YUELANE_ARTICLE_FEEDS: ${YUELANE_ARTICLE_FEEDS:-[]}
     ports:
       - "127.0.0.1:8000:8000"
     volumes:
