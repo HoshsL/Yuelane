@@ -1,0 +1,81 @@
+"""TideMap endpoints: paragraph signals and their aggregation."""
+
+from fastapi import APIRouter, Depends, status
+from sqlalchemy.orm import Session
+
+from app.api.errors import raise_api_error
+from app.core.identity import LOCAL_USER_ID
+from app.db.session import get_db
+from app.models.tidemap import PARAGRAPH_EVENT_TYPES
+from app.schemas.tidemap import (
+    ParagraphEventCreate,
+    ParagraphEventOut,
+    ParagraphSignalOut,
+    TideMapOut,
+    TopSenseOut,
+)
+from app.services import tidemap as tidemap_service
+
+router = APIRouter(tags=["tidemap"])
+
+_NOISE_NOTE = "停留低于 2 秒或高于 300 秒的段落已从时长中排除；困难度仅为行为代理值，不表示理解成绩。"
+
+
+@router.post(
+    "/articles/{article_id}/paragraph-events",
+    response_model=ParagraphEventOut,
+    status_code=status.HTTP_201_CREATED,
+)
+def create_paragraph_event(
+    article_id: int,
+    payload: ParagraphEventCreate,
+    session: Session = Depends(get_db),
+) -> ParagraphEventOut:
+    """Record one paragraph-level reading signal."""
+    if payload.event_type not in PARAGRAPH_EVENT_TYPES:
+        raise_api_error(422, "paragraph_event_unknown", "未知的段落事件类型")
+    if payload.event_type == "paragraph_exit" and payload.dwell_seconds is None:
+        raise_api_error(422, "dwell_missing", "paragraph_exit 事件需要提供 dwell_seconds")
+
+    event = tidemap_service.record_event(
+        session,
+        user_id=LOCAL_USER_ID,
+        article_id=article_id,
+        paragraph_id=payload.paragraph_id,
+        event_type=payload.event_type,
+        word_sense_id=payload.word_sense_id,
+        dwell_seconds=payload.dwell_seconds,
+    )
+    return ParagraphEventOut(
+        id=event.id,
+        article_id=event.article_id,
+        paragraph_id=event.paragraph_id,
+        event_type=event.event_type,
+        word_sense_id=event.word_sense_id,
+        dwell_seconds=event.dwell_seconds,
+    )
+
+
+@router.get("/articles/{article_id}/tide-map", response_model=TideMapOut)
+def tide_map(article_id: int, session: Session = Depends(get_db)) -> TideMapOut:
+    """Return the paragraph difficulty distribution of an article."""
+    signals = tidemap_service.aggregate(session, article_id=article_id, user_id=LOCAL_USER_ID)
+    return TideMapOut(
+        article_id=article_id,
+        paragraphs=[
+            ParagraphSignalOut(
+                paragraph_id=signal.paragraph_id,
+                lookups=signal.lookups,
+                explain_requests=signal.explain_requests,
+                repeat_reads=signal.repeat_reads,
+                dwell_seconds=signal.dwell_seconds,
+                excluded_dwells=signal.excluded_dwells,
+                difficulty_signal=signal.difficulty_signal,
+                evidence=signal.evidence,
+                top_senses=[TopSenseOut(**sense) for sense in signal.top_senses],
+            )
+            for signal in signals
+        ],
+        excluded_dwells=sum(signal.excluded_dwells for signal in signals),
+        note=_NOISE_NOTE,
+    )

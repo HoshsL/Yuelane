@@ -1,6 +1,6 @@
 # API 契约｜差异化功能
 
-本文只覆盖差异化功能模块（LexiDNA、TideFade）的接口。文章导入、阅读器、生词本、复习与难度标注由基础功能模块提供，接口不在本文定义。
+本文只覆盖差异化功能模块（TideFade、TideMap、LexiDNA、ContextEcho）的接口。文章导入、阅读器、生词本、复习与难度标注由基础功能模块提供，接口不在本文定义。
 
 版本：`v0.1`
 基础路径：`/api/v1`
@@ -185,6 +185,115 @@
 
 返回该义项当前状态；从未产生事件的义项返回掌握度 `0`、等级 `0`、状态 `new`。
 
+## 阅读潮汐图
+
+### `POST /articles/{article_id}/paragraph-events`
+
+上报一个段落级行为。事件写入后不返回聚合结果，避免打断阅读。
+
+```json
+{
+  "paragraph_id": 12,
+  "event_type": "paragraph_exit",
+  "dwell_seconds": 96.0
+}
+```
+
+`event_type` 取值：`paragraph_enter`、`paragraph_exit`、`lookup`、`explain_request`、`repeat_read`。`paragraph_exit` 必须携带 `dwell_seconds`；`lookup` 可携带 `word_sense_id`，用于统计该段落被查的义项。
+
+响应 `201`，返回已存储事件。
+
+### `GET /articles/{article_id}/tide-map`
+
+```json
+{
+  "article_id": 1,
+  "paragraphs": [
+    {
+      "paragraph_id": 12,
+      "lookups": 3,
+      "explain_requests": 1,
+      "repeat_reads": 2,
+      "dwell_seconds": 96.0,
+      "excluded_dwells": 1,
+      "difficulty_signal": 0.62,
+      "evidence": { "lookup": 0.75, "explain": 0.5, "repeat": 1.0, "dwell": 0.4 },
+      "top_senses": [
+        { "word_sense_id": 2, "lemma": "address", "sense_key": "address#v#deal_with", "count": 2 }
+      ]
+    }
+  ],
+  "excluded_dwells": 1,
+  "note": "停留低于 2 秒或高于 300 秒的段落已从时长中排除；困难度仅为行为代理值，不表示理解成绩。"
+}
+```
+
+段落按 `difficulty_signal` 降序排列。`difficulty_signal` 是行为代理值，不是理解成绩。
+
+## 语境重逢
+
+### `POST /echo/sentences`
+
+向检索索引批量写入句子。由阅读模块在文章入库或更新后调用。
+
+```json
+{
+  "items": [
+    { "article_id": 1, "sentence_id": 48, "text": "We must address the problem.", "difficulty_score": 58.0 }
+  ]
+}
+```
+
+响应 `{ "indexed": 1 }`。同一 `(article_id, sentence_id)` 重复提交时替换原条目，不会产生重复。
+
+### `GET /echo/candidates`
+
+为某个到期义项寻找陌生语境。
+
+查询参数：`word_sense_id`（必填）、`limit`（默认 5）、`target_difficulty`（默认 50）。
+
+```json
+{
+  "word_sense_id": 2,
+  "candidates": [
+    {
+      "sentence_ref": 7,
+      "article_id": 3,
+      "sentence_id": 12,
+      "text": "The mayor promised to address the housing crisis.",
+      "difficulty_score": 61.0,
+      "confidence": 0.85,
+      "score": 0.736,
+      "reason": "该句仍判定为同一词义（置信度 0.85），难度 61 与目标 50 的差距已计入排序"
+    }
+  ]
+}
+```
+
+只返回**重新判定后仍属同一词义**的句子，且排除该用户已经看过的句子。无候选时返回空列表，不报错。
+
+### `POST /echo/attempts`
+
+提交一次语境验证的结果，同时更新掌握度。
+
+```json
+{ "word_sense_id": 2, "sentence_ref": 7, "correct": true }
+```
+
+```json
+{
+  "word_sense_id": 2,
+  "correct": true,
+  "mastery": 0.15,
+  "level": 0,
+  "level_label": "完整释义",
+  "state": "learning",
+  "reason": "transfer_correct 使掌握度 0.00 → 0.15；接近 L1 门槛，需连续 2 次达标（当前 1 次）"
+}
+```
+
+正向结果为 `transfer_correct`，负向为 `transfer_wrong`，二者都经过 TideFade 状态机。
+
 ## 错误码
 
 | 错误码 | HTTP | 含义 |
@@ -193,9 +302,11 @@
 | `sense_key_unknown` | 422 | `sense_key` 不在本地词典中 |
 | `occurrence_range_invalid` | 422 | `end_offset` 小于 `start_offset` |
 | `event_type_unknown` | 422 | 未知的掌握度事件类型 |
+| `paragraph_event_unknown` | 422 | 未知的段落事件类型 |
+| `dwell_missing` | 422 | `paragraph_exit` 缺少 `dwell_seconds` |
 
 ## 尚未实现
 
-- TideMap（段落级困难分布）与 ContextEcho（语境重逢）的接口。
 - 义项判定结果的批量提交接口；当前需要逐条调用 `occurrences`。
-- AI 语境释义；本模块的判定完全基于本地词典，不依赖在线模型。
+- AI 语境释义；本模块的词义判定完全基于本地词典，不依赖在线模型。
+- 兴趣匹配：`echo/candidates` 目前只接受 `target_difficulty`，用户画像与主题偏好尚未接入。

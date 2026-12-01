@@ -63,6 +63,11 @@ class Resolution:
         return self.chosen is None
 
 
+def words(text: str) -> list[str]:
+    """Return the alphabetic words of ``text`` in reading order."""
+    return _WORD.findall(text)
+
+
 def lemmatise(surface: str) -> str:
     """Reduce a surface form to a dictionary lemma with suffix rules."""
     word = surface.strip().lower()
