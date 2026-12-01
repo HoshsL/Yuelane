@@ -20,6 +20,7 @@ class Settings(BaseSettings):
     )
 
     database_url: str = f"sqlite:///{DEFAULT_DATABASE_PATH.as_posix()}"
+    ecdict_path: str = str(REPOSITORY_ROOT / "data" / "ecdict.db")
 
 
 @lru_cache
