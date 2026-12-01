@@ -41,7 +41,7 @@ export type ArticleSummary = {
   has_history: boolean;
 };
 
-export type Article = ArticleSummary & { paragraphs: { position: number; text: string }[] };
+export type Article = ArticleSummary & { uid?: string; paragraphs: { position: number; text: string }[] };
 export type DiscoveryReading = { recommended: ArticleSummary | null; continuation: ArticleSummary | null; feeds_configured: boolean };
 export type ArticleGroup = { id: number; name: string };
 export type ArticlePage = { items: ArticleSummary[]; has_more: boolean };

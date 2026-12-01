@@ -41,6 +41,9 @@ async function requestJson<T>(path: string, init?: RequestInit): Promise<T> {
   if (!response.ok) {
     throw new ApiError(await parseError(response), response.status);
   }
+  if (response.status === 204) {
+    return undefined as T;
+  }
   return (await response.json()) as T;
 }
 
@@ -53,4 +56,8 @@ export function apiPost<T>(path: string, body: unknown): Promise<T> {
     method: "POST",
     body: JSON.stringify(body),
   });
+}
+
+export function apiDelete<T>(path: string): Promise<T> {
+  return requestJson<T>(path, { method: "DELETE" });
 }

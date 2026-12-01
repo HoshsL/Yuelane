@@ -10,6 +10,7 @@ import { useReadingPosition } from "./readingPosition";
 import { useReaderSpeech } from "./readerSpeech";
 import { preferenceStyle, RateSelect, ReaderSettings } from "./ReaderSettings";
 import type { Preferences } from "./ReaderSettings";
+import { useWordLookup, WordPopover } from "./WordLookup";
 
 type Panel = "contents" | "settings";
 
@@ -69,6 +70,7 @@ export function Reader({ article, settings, setSettings, onBack, onBookmark, isB
   const [mobile, setMobile] = useState(() => window.matchMedia("(max-width: 767px)").matches);
   const progress = useReadingPosition(article.id, article.reading, body);
   const speech = useReaderSpeech(article.paragraphs, settings.ttsRate);
+  const lookup = useWordLookup(article);
   const playing = !!speech.current;
 
   useEffect(() => {
@@ -229,7 +231,8 @@ export function Reader({ article, settings, setSettings, onBack, onBookmark, isB
               <span>约 {article.reading_minutes} 分钟</span>
             </p>
           </header>
-          <div id="article-body" ref={body} className="article-body" lang="en" tabIndex={-1}>
+          <div id="article-body" ref={body} className="article-body" lang="en" tabIndex={-1}
+            onClick={lookup.onClick} data-lookup-active={lookup.target ? "" : undefined}>
             {article.paragraphs.map(({ position, text }) => (
               <p key={position} tabIndex={-1} data-paragraph={position}>
                 {speech.current?.paragraph === position
@@ -257,6 +260,7 @@ export function Reader({ article, settings, setSettings, onBack, onBookmark, isB
           }} />
         </div>
       </main>
+      <WordPopover lookup={lookup} onClose={lookup.close} />
     </div>
   );
 }
