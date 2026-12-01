@@ -13,6 +13,7 @@ import gzip
 import hashlib
 import re
 import sqlite3
+import threading
 from dataclasses import dataclass, field
 from functools import lru_cache
 from pathlib import Path
@@ -112,11 +113,20 @@ class EcdictDictionary:
         self.path = Path(path).expanduser().resolve()
         if not self.path.is_file():
             raise FileNotFoundError(f"ECDICT database not found: {self.path}")
+        self._local = threading.local()
         self._validate()
 
     def _connect(self) -> sqlite3.Connection:
-        connection = sqlite3.connect(f"file:{self.path.as_posix()}?mode=ro", uri=True)
-        connection.row_factory = sqlite3.Row
+        """Keep one read-only connection per thread.
+
+        Annotating an article looks up hundreds of words; opening a fresh
+        connection for each of them dominated the cost of loading an article.
+        """
+        connection = getattr(self._local, "connection", None)
+        if connection is None:
+            connection = sqlite3.connect(f"file:{self.path.as_posix()}?mode=ro", uri=True)
+            connection.row_factory = sqlite3.Row
+            self._local.connection = connection
         return connection
 
     def _validate(self) -> None:

@@ -10,6 +10,7 @@ from sqlalchemy import and_, select
 from sqlalchemy.orm import Session
 
 from app.algorithms import lexidna
+from app.algorithms.text import STOPWORDS
 from app.models.learning import UserSenseMastery
 from app.models.lexicon import Lexeme, WordOccurrence, WordSense
 from app.providers.dictionary import DictionaryProvider, SenseRecord, get_dictionary_provider
@@ -64,6 +65,10 @@ def annotate_sentence(
     for match in _WORD.finditer(text):
         surface = match.group()
         lemma = lexidna.lemmatise(surface)
+        if lemma in STOPWORDS:
+            # Function words carry no sense worth learning; annotating them turns
+            # every paragraph into a wall of marks.
+            continue
         senses = active_provider.lookup(lemma)
         if not senses:
             continue
@@ -95,15 +100,19 @@ def persist_annotations(
     """Store resolved annotations as occurrences; ambiguous ones are skipped."""
     active_provider = provider or get_dictionary_provider()
     stored = 0
+    senses: dict[str, WordSense] = {}
     for annotation in annotations:
         if annotation.sense_key is None or annotation.sentence_id is None:
             continue
         if annotation.confidence < min_confidence:
             continue
-        record = active_provider.find(annotation.sense_key)
-        if record is None:
-            continue
-        sense = ensure_sense(session, record)
+        sense = senses.get(annotation.sense_key)
+        if sense is None:
+            record = active_provider.find(annotation.sense_key)
+            if record is None:
+                continue
+            sense = ensure_sense(session, record)
+            senses[annotation.sense_key] = sense
         record_occurrence(
             session,
             sense=sense,
@@ -113,8 +122,12 @@ def persist_annotations(
             start_offset=annotation.start_offset,
             end_offset=annotation.end_offset,
             confidence=annotation.confidence,
+            commit=False,
         )
         stored += 1
+    # One commit for the whole article: committing per occurrence turned a
+    # 500-mark article into 500 fsyncs and several seconds of waiting.
+    session.commit()
     return stored
 
 
@@ -203,6 +216,7 @@ def record_occurrence(
     start_offset: int,
     end_offset: int,
     confidence: float,
+    commit: bool = True,
 ) -> WordOccurrence:
     """Store one occurrence, reusing an identical row when it already exists."""
     existing = session.scalars(
@@ -226,7 +240,10 @@ def record_occurrence(
         confidence=confidence,
     )
     session.add(occurrence)
-    session.commit()
+    if commit:
+        session.commit()
+    else:
+        session.flush()
     return occurrence
 
 
@@ -243,7 +260,12 @@ def sense_marks(
     article_id: UUID,
     user_id: int,
 ) -> list[tuple[WordOccurrence, UserSenseMastery | None, WordSense]]:
-    """Return every recorded occurrence of an article with the user's level."""
+    """Return every recorded occurrence of an article with the user's level.
+
+    This is the raw view. What the reader draws comes from
+    ``reading_marks.marks_for_article``, which scans the text for words the
+    learner has actually engaged with rather than replaying every annotation.
+    """
     statement = (
         select(WordOccurrence, UserSenseMastery, WordSense)
         .join(WordSense, WordSense.id == WordOccurrence.word_sense_id)
