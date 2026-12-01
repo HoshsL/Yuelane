@@ -1,41 +1,192 @@
-import logo from "../../../design-system/logo.svg";
+import { useEffect, useRef, useState } from "react";
+import type { MouseEvent } from "react";
+import { flushSync } from "react-dom";
+import { Discovery, useLibrary } from "../features/library/Discovery";
+import { ImportDialog, SearchDialog } from "../features/library/LibraryDialogs";
+import { Reader, ReaderState } from "../features/reader/Reader";
+import { readPreferences, savePreferences } from "../features/reader/ReaderSettings";
+import type { Preferences } from "../features/reader/ReaderSettings";
+import { ApiError, articleHref, loadArticle, setBookmark } from "../lib/articles";
+import type { Article, ArticleSummary } from "../lib/articles";
+import { LibraryShell, MobileMenu, SectionPage } from "./Shell";
+import { readerId, sections, useNavigation } from "./navigation";
+
+function plainClick(event: MouseEvent) {
+  return !event.defaultPrevented && event.button === 0 && !(event.metaKey || event.ctrlKey || event.shiftKey || event.altKey);
+}
+
+const articleError = (reason: unknown) => reason instanceof ApiError && reason.status === 404 ? "missing" : "network";
 
 export function App() {
+  const [dialog, setDialog] = useState<"search" | "menu" | "import" | null>(null);
+  const [settings, setSettings] = useState(readPreferences);
+  const [revision, setRevision] = useState(0);
+  const [retry, setRetry] = useState(0);
+  const [readError, setReadError] = useState<{ id: number; kind: "missing" | "network" }>();
+  const [isBookmarking, setIsBookmarking] = useState(false);
+  const [bookmarkError, setBookmarkError] = useState("");
+  const bookmarking = useRef(false);
+  const opened = useRef(new Map<number, Article>());
+  const pending = useRef<AbortController | null>(null);
+  const currentDialog = useRef(dialog);
+  currentDialog.current = dialog;
+  const library = useLibrary(revision);
+
+  function cancelPending() {
+    pending.current?.abort();
+    pending.current = null;
+  }
+
+  function closeDialog() {
+    cancelPending();
+    setDialog(null);
+  }
+
+  const navigation = useNavigation({
+    onLeave: () => {
+      cancelPending();
+      if (currentDialog.current) flushSync(() => setDialog(null));
+      setBookmarkError("");
+    },
+    canAnimate: (path) => {
+      const id = readerId(path);
+      return id ? opened.current.has(id) : path !== "/" || !!library.edition;
+    },
+  });
+  const id = readerId(navigation.path);
+  const article = id ? opened.current.get(id) : undefined;
+  const readingError = readError?.id === id ? readError?.kind : undefined;
+  const focusPage = !!id || navigation.path === "/review";
+
+  useEffect(() => {
+    if (!id || article || readingError) return;
+    const controller = new AbortController();
+    loadArticle(id, controller.signal).then((loaded) => {
+      if (controller.signal.aborted) return;
+      const focusedHeading = document.activeElement === document.querySelector("#main-content h1");
+      opened.current.set(id, loaded);
+      flushSync(() => setRetry((count) => count + 1));
+      if (focusedHeading) document.querySelector<HTMLElement>("#main-content h1")?.focus({ preventScroll: true });
+    }).catch((error) => {
+      if (!controller.signal.aborted) setReadError({ id, kind: articleError(error) });
+    });
+    return () => controller.abort();
+  }, [id, article, readingError, retry]);
+
+  useEffect(() => {
+    if (focusPage) return;
+    function shortcut(event: KeyboardEvent) {
+      if (!currentDialog.current && (event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        setDialog("search");
+      }
+    }
+    window.addEventListener("keydown", shortcut);
+    return () => window.removeEventListener("keydown", shortcut);
+  }, [focusPage]);
+
+  useEffect(() => {
+    const title = article?.title ?? (id ? "阅读" : sections.find(({ href }) => href === navigation.path)?.label);
+    document.title = navigation.path === "/" ? "阅澜 Yuelane" : (title ?? "找不到页面") + " · 阅澜";
+    const reader = document.querySelector(".reader-shell[data-reading-theme]");
+    const color = getComputedStyle(reader ?? document.documentElement)
+      .getPropertyValue(reader ? "--yl-reader-bg" : "--yl-surface-canvas").trim();
+    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", color);
+  }, [article, id, navigation.path, settings.theme]);
+
+  function updateSettings(next: Preferences) {
+    setSettings(next);
+    savePreferences(next);
+  }
+
+  async function openArticle(articleId: number) {
+    cancelPending();
+    setReadError(undefined);
+    if (opened.current.has(articleId)) {
+      navigation.navigate(articleHref(articleId));
+      return;
+    }
+    const controller = new AbortController();
+    pending.current = controller;
+    const timeout = window.setTimeout(() => {
+      if (!controller.signal.aborted) navigation.navigate(articleHref(articleId));
+    }, 320);
+    try {
+      const loaded = await loadArticle(articleId, controller.signal);
+      if (controller.signal.aborted) return;
+      opened.current.set(articleId, loaded);
+      navigation.navigate(articleHref(articleId));
+    } catch (error) {
+      if (controller.signal.aborted) return;
+      setReadError({ id: articleId, kind: articleError(error) });
+      navigation.navigate(articleHref(articleId));
+    } finally {
+      window.clearTimeout(timeout);
+      if (pending.current === controller) pending.current = null;
+    }
+  }
+
+  function follow(event: MouseEvent<HTMLDivElement>) {
+    if (!plainClick(event) || !(event.target instanceof Element)) return;
+    const anchor = event.target.closest("a[href]");
+    if (!(anchor instanceof HTMLAnchorElement) || anchor.origin !== location.origin
+        || anchor.hash || anchor.search || anchor.target || anchor.hasAttribute("download")) return;
+    event.preventDefault();
+    if (anchor.pathname === navigation.path) {
+      closeDialog();
+      return;
+    }
+    const to = readerId(anchor.pathname);
+    if (to) void openArticle(to);
+    else navigation.navigate(anchor.pathname);
+  }
+
+  function back(event: MouseEvent<HTMLAnchorElement>) {
+    if (!plainClick(event)) return;
+    event.preventDefault();
+    navigation.back();
+  }
+
+  async function bookmark(chosen: ArticleSummary) {
+    if (bookmarking.current) return;
+    bookmarking.current = true;
+    setIsBookmarking(true);
+    setBookmarkError("");
+    try {
+      const reading = await setBookmark(chosen.id, !chosen.reading.bookmarked);
+      const cached = opened.current.get(chosen.id);
+      if (cached) opened.current.set(chosen.id, { ...cached, reading });
+      setRevision((count) => count + 1);
+    } catch {
+      setBookmarkError("收藏状态未保存，请再试一次。");
+    } finally {
+      bookmarking.current = false;
+      setIsBookmarking(false);
+    }
+  }
+
+  function afterImport(imported: Article) {
+    opened.current.set(imported.id, imported);
+    setRevision((count) => count + 1);
+    navigation.navigate(articleHref(imported.id));
+  }
+
+  const section = navigation.path === "/"
+    ? <Discovery library={library} onImport={() => setDialog("import")} onBookmark={bookmark}
+        isBookmarking={isBookmarking} bookmarkError={bookmarkError} />
+    : <SectionPage path={navigation.path} onBack={back} />;
+
   return (
-    <div className="site-shell min-h-screen antialiased">
-      <header className="masthead">
-        <div className="brand" aria-label="阅澜 Yuelane">
-          <img className="brand-mark" src={logo} alt="" />
-          <span className="brand-name">阅澜</span>
-        </div>
-        <span className="masthead-note" lang="en">
-          Read beyond the words.
-        </span>
-      </header>
-
-      <main className="main-content">
-        <div className="introduction">
-          <p className="introduction-label">为阅读留一段安静的时间</p>
-          <h1>
-            在文字之间，<br />
-            读见更广阔的世界。
-          </h1>
-          <p className="introduction-copy">
-            一篇文章，一种新的视角。
-            <br />
-            在阅读中理解，在理解中抵达更远的地方。
-          </p>
-        </div>
-        <div className="reading-note" aria-hidden="true" lang="en">
-          <span>Read slowly.</span>
-          <span>See more.</span>
-        </div>
-      </main>
-
-      <footer className="footer">
-        <span>阅澜</span>
-        <span lang="en">Read beyond the words.</span>
-      </footer>
+    <div onClick={follow} id="route-view">
+      {id ? article
+        ? <Reader key={id} article={article} settings={settings} setSettings={updateSettings} onBack={back}
+            onBookmark={() => void bookmark(article)} isBookmarking={isBookmarking} bookmarkError={bookmarkError} />
+        : <ReaderState onBack={back} error={readingError} onRetry={() => { setReadError(undefined); setRetry((count) => count + 1); }} />
+        : focusPage ? section
+          : <LibraryShell path={navigation.path} onSearch={() => setDialog("search")} onMenu={() => setDialog("menu")}>{section}</LibraryShell>}
+      {dialog === "search" && <SearchDialog onClose={closeDialog} />}
+      {dialog === "menu" && <MobileMenu path={navigation.path} close={closeDialog} />}
+      {dialog === "import" && <ImportDialog onClose={closeDialog} onImport={afterImport} />}
     </div>
   );
 }
