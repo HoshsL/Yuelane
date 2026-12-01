@@ -23,7 +23,7 @@
 LexiDNA、TideFade、TideMap、ContextEcho、SyntaxLab。验收：可操作、有持久化、有算法说明和测试。
 
 ## Phase 3 — Deployment and multi-user
-在共享核心业务上增量接入登录认证、前端管理员模块和服务端权限隔离；前端根据后端能力及认证状态决定登录入口；适配云端数据库和文件存储。AI Gateway 与异步任务按实际需求引入。验收应覆盖登录启用 / 禁用及状态获取失败，并验证服务端对管理员操作和用户私有数据的权限控制。
+用户档案已在共享核心中实现（本地多分区）。此阶段增量接入登录认证、前端管理员模块和服务端权限隔离；前端根据后端能力及认证状态决定登录入口；适配云端数据库和文件存储。AI Gateway 与异步任务按实际需求引入。验收应覆盖登录启用 / 禁用及状态获取失败，并验证服务端对管理员操作和用户私有数据的权限控制。
 
 ## Phase 4 — Advanced and evaluation
 MirrorRead、Perspective、Independence Index、用户测试、性能优化和演示材料。
