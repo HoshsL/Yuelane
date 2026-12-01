@@ -43,7 +43,14 @@ export type VocabularyWord = {
   lapse_count: number;
 };
 
-export type VocabularyPage = { items: VocabularyWord[]; total: number; sources: string[] };
+export type VocabularyCounts = { all: number; learning: number; mastered: number; due: number };
+
+export type VocabularyPage = {
+  items: VocabularyWord[];
+  total: number;
+  counts: VocabularyCounts;
+  sources: string[];
+};
 
 export type KeepWord = {
   sense_key?: string;
@@ -145,6 +152,13 @@ export const keepWord = (payload: KeepWord) => apiPost<VocabularyWord>("/vocabul
 
 export const dropWord = (wordSenseId: number) =>
   apiDelete<{ removed: boolean }>(`/vocabulary/${wordSenseId}`);
+
+export const setMasteryLevel = (wordSenseId: number, value: number) =>
+  apiPost<{ level: number; level_label: string; mastery: number }>("/mastery/events", {
+    word_sense_id: wordSenseId,
+    event_type: "manual_override",
+    value,
+  });
 
 export const loadReviewQueue = () => apiGet<ReviewQueue>("/review/queue");
 

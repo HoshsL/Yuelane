@@ -78,7 +78,7 @@ export function App() {
     },
   });
   const id = readerId(navigation.path);
-  const study = useLearningPreview(["/vocabulary", "/review", "/review/session", "/reports"].includes(navigation.path));
+  const study = useLearningPreview(["/review", "/review/session", "/reports"].includes(navigation.path));
   const library = useLibrary(navigation.path === "/", revision);
   const article = id ? opened.current.get(id) : undefined;
   const readingError = readError?.id === id ? readError?.kind : undefined;
@@ -191,7 +191,7 @@ export function App() {
   const pages = {
     "/": <Discovery library={library} onImport={() => setDialog("import")} onBookmark={bookmark}
       isBookmarking={isBookmarking} bookmarkError={bookmarkError} />,
-    "/vocabulary": <Vocabulary preview={study} />,
+    "/vocabulary": <Vocabulary active={navigation.path === "/vocabulary"} />,
     "/review": <Review preview={study} />,
     "/reports": <Reports data={study.data} loading={study.loading} theme={appearance.resolved} />,
   };
