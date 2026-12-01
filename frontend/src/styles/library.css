@@ -84,29 +84,15 @@
   --search-panel-width: var(--search-width);
   --search-height: var(--yl-input-height-md);
   --search-icon-slot: var(--yl-tap-target-min);
-  --search-trigger-fade: var(--yl-motion-hover) var(--yl-duration-fast);
   position: relative;
+  display: flex;
+  justify-content: flex-end;
 }
-.masthead-search[data-open] { --search-trigger-fade: var(--yl-duration-instant) var(--yl-ease-out); }
 .masthead .masthead-search-trigger {
+  width: var(--search-icon-slot);
   min-height: var(--search-height);
-  padding-inline: var(--yl-input-padding-x) var(--search-icon-slot);
-  border-color: var(--yl-border-default);
-  transition: background-color var(--yl-motion-hover), border-color var(--yl-motion-hover),
-    color var(--yl-motion-hover), opacity var(--search-trigger-fade);
 }
-.masthead-search[data-open] .masthead-search-trigger { opacity: 0; }
-.masthead-search-trigger kbd {
-  padding-inline: var(--yl-space-1);
-  border: 1px solid var(--yl-border-default);
-  border-radius: var(--yl-radius-sm);
-  background: var(--yl-surface-sunken);
-  color: var(--yl-text-secondary);
-  font-family: var(--yl-font-mono);
-  font-size: var(--yl-text-caption-size);
-  font-weight: var(--yl-weight-regular);
-  line-height: var(--yl-text-caption-lh);
-}
+.masthead-search[data-open] .masthead-search-trigger { visibility: hidden; }
 
 .masthead-search-surface,
 .masthead-search-panel {
@@ -461,21 +447,14 @@
 @media (max-width: 767px) {
   .masthead-inner { gap: var(--yl-space-2); }
   .brand img { width: var(--yl-space-8); }
-  .desktop-nav, .masthead-search-trigger .button-label > :is(span, kbd) { display: none; }
+  .desktop-nav { display: none; }
   .masthead .menu-trigger { display: inline-flex; }
   .masthead-actions { flex: 1; min-width: 0; }
   .masthead-search {
     --search-panel-width: min(100%, var(--search-width));
     --search-height: var(--yl-tap-target-min);
-    display: flex;
     flex: 1;
     min-width: 0;
-    justify-content: flex-end;
-  }
-  .masthead .masthead-search-trigger {
-    min-width: var(--yl-tap-target-min);
-    min-height: var(--yl-tap-target-min);
-    padding: 0;
   }
   .masthead-search-field { padding-inline-start: var(--yl-input-height-md); }
   .masthead-search-field .icon-button { min-width: var(--yl-tap-target-min); }
@@ -499,7 +478,6 @@
 
 @media (prefers-reduced-motion: reduce) {
   .active-indicator[data-slide] { transition: none; }
-  .masthead .masthead-search-trigger,
   .masthead-search-panel,
   .masthead-search-surface,
   .masthead-search-surface::before,

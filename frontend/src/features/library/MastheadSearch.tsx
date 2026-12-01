@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { ArrowRight, Search, X } from "lucide-react";
-import { Button, Icon, IconButton } from "../../components/Controls";
+import { Icon, IconButton } from "../../components/Controls";
 import { articleHref, listArticles } from "../../lib/articles";
 import type { ArticlePage } from "../../lib/articles";
 
@@ -14,7 +14,6 @@ export function MastheadSearch() {
   const restoreFocus = useRef(false);
   const panelId = useId();
   const inputId = useId();
-  const mac = /Mac|iPhone|iPad/.test(navigator.platform);
   const query = input.trim();
 
   const show = useCallback(() => {
@@ -100,11 +99,10 @@ export function MastheadSearch() {
         event.stopPropagation();
         clearOrClose();
       }}>
-      <Button ref={trigger} className="masthead-search-trigger" variant="ghost" aria-label="搜索文章"
-        aria-expanded={open} aria-controls={panelId} aria-keyshortcuts="Control+K Meta+K" inert={open} onClick={show}>
-        <span>搜索</span><kbd aria-hidden="true">{mac ? "⌘ K" : "Ctrl K"}</kbd>
-      </Button>
-      <div className="masthead-search-surface" aria-hidden="true"><Icon icon={Search} size={18} /></div>
+      <button ref={trigger} className="icon-button masthead-search-trigger" type="button" aria-label="搜索文章"
+        title="搜索文章" aria-expanded={open} aria-controls={panelId} aria-keyshortcuts="Control+K Meta+K"
+        inert={open} onClick={show} />
+      <div className="masthead-search-surface" aria-hidden="true"><Icon icon={Search} size={20} /></div>
       <div id={panelId} className="masthead-search-panel" inert={!open}>
         <form className="masthead-search-field" role="search" aria-label="文章"
           onSubmit={(event) => {
