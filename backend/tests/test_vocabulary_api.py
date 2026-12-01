@@ -103,6 +103,16 @@ def test_a_missing_identifier_is_rejected(client) -> None:
     assert response.status_code == 422
 
 
+def test_the_header_counts_ignore_the_active_filter(client) -> None:
+    keep(client)
+    client.post("/api/v1/vocabulary", json={"term": "harbour", "definition": "港口"})
+
+    filtered = client.get("/api/v1/vocabulary", params={"scope": "due", "q": "address"}).json()
+
+    assert filtered["total"] == 1
+    assert filtered["counts"] == {"all": 2, "learning": 2, "mastered": 0, "due": 2}
+
+
 def test_a_word_the_dictionary_lacks_can_be_kept_with_the_learners_own_definition(client) -> None:
     entry = client.post(
         "/api/v1/vocabulary",

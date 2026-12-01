@@ -11,7 +11,7 @@ from datetime import datetime
 from sqlalchemy import and_, func, select
 from sqlalchemy.orm import Session
 
-from app.core.time import utcnow
+from app.core.time import as_utc, utcnow
 from app.models.learning import UserSenseMastery
 from app.models.lexicon import Lexeme, WordSense
 from app.models.review import ReviewCard
@@ -117,6 +117,31 @@ def sources(session: Session, *, user_id: int) -> list[str]:
         .order_by(ReviewCard.source_title)
     )
     return [value for value in values if value]
+
+
+def counts(
+    session: Session, *, user_id: int, now: datetime | None = None
+) -> dict[str, int]:
+    """Totals for the notebook header, independent of the current filters."""
+    moment = now or utcnow()
+    rows = session.execute(
+        select(ReviewCard.due_at, UserSenseMastery.level)
+        .outerjoin(
+            UserSenseMastery,
+            and_(
+                UserSenseMastery.word_sense_id == ReviewCard.word_sense_id,
+                UserSenseMastery.user_id == user_id,
+            ),
+        )
+        .where(ReviewCard.user_id == user_id)
+    ).all()
+    mastered = sum(1 for _due, level in rows if (level or 0) >= MASTERED_LEVEL)
+    return {
+        "all": len(rows),
+        "learning": len(rows) - mastered,
+        "mastered": mastered,
+        "due": sum(1 for due_at, _level in rows if as_utc(due_at) <= as_utc(moment)),
+    }
 
 
 def add(

@@ -10,6 +10,7 @@ from app.db.session import get_db
 from app.models.lexicon import WordSense
 from app.providers.dictionary import get_dictionary_provider
 from app.schemas.vocabulary import (
+    VocabularyCounts,
     VocabularyCreate,
     VocabularyPage,
     VocabularyRemoved,
@@ -51,6 +52,7 @@ def list_notebook(
     return VocabularyPage(
         items=[VocabularyWordOut.from_row(row, now=moment) for row in rows],
         total=total,
+        counts=VocabularyCounts(**vocabulary_service.counts(session, user_id=LOCAL_USER_ID, now=moment)),
         sources=vocabulary_service.sources(session, user_id=LOCAL_USER_ID),
     )
 

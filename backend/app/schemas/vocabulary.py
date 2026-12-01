@@ -90,11 +90,21 @@ class VocabularyWordOut(BaseModel):
         )
 
 
+class VocabularyCounts(BaseModel):
+    """Header totals for the whole notebook, untouched by filters."""
+
+    all: int
+    learning: int
+    mastered: int
+    due: int
+
+
 class VocabularyPage(BaseModel):
     """One page of the notebook plus the filters the interface offers."""
 
     items: list[VocabularyWordOut]
     total: int
+    counts: VocabularyCounts
     sources: list[str]
 
 
