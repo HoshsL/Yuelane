@@ -2,6 +2,7 @@
 
 from enum import Enum
 from typing import Annotated
+from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
@@ -83,6 +84,7 @@ class ParagraphText(BaseModel):
 
 
 class ArticleDetail(ArticleSummary):
+    uid: UUID
     paragraphs: list[ParagraphText]
 
 

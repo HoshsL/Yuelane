@@ -31,7 +31,8 @@ from app.schemas.article import (
     ReadingState,
     Topic,
 )
-from app.services.articles import prepare_article
+from app.services import reading_integration
+from app.services.articles import prepare_article, reading_sentences
 from app.services.article_feeds import refresh_feeds
 
 router = APIRouter(prefix="/articles", tags=["articles"])
@@ -105,21 +106,35 @@ def list_articles(
 def import_article(data: ArticleImport, db: Database) -> Article:
     article = prepare_article(data)
     db.add(article)
+    db.flush()
+    reading_integration.index_article_sentences(
+        db, article_id=article.uid, sentences=reading_sentences(article)
+    )
     db.commit()
     return article
 
 
-@router.get("/{article_id}", response_model=ArticleDetail)
-def read_article(article_id: ArticleID, db: Database) -> Article:
+def load_article(db: Session, article_id: int) -> Article:
     article = db.get(Article, article_id)
     if article is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, detail="article_not_found")
     return article
 
 
+@router.get("/{article_id}", response_model=ArticleDetail)
+def read_article(article_id: ArticleID, db: Database) -> Article:
+    article = load_article(db, article_id)
+    if not reading_integration.has_annotations(db, article_id=article.uid):
+        sentences = reading_sentences(article)
+        reading_integration.index_article_sentences(db, article_id=article.uid, sentences=sentences)
+        reading_integration.annotate_article_sentences(db, article_id=article.uid, sentences=sentences)
+        db.commit()
+    return article
+
+
 @router.put("/{article_id}/group", response_model=ArticleSummary)
 def move_to_group(article_id: ArticleID, change: GroupChange, db: Database) -> Article:
-    article = read_article(article_id, db)
+    article = load_article(db, article_id)
     if article.origin != Origin.IMPORTED.value:
         raise HTTPException(422, detail="imported_articles_only")
     if change.group_id is not None and db.get(ArticleGroup, change.group_id) is None:

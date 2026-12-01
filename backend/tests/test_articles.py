@@ -1,14 +1,18 @@
 from pathlib import Path
 from types import SimpleNamespace
+from uuid import UUID
 
 import pytest
 from alembic import command
 from alembic.config import Config
 from fastapi.testclient import TestClient
+from sqlalchemy import func, select
 
 from app.core.config import get_settings
 from app.db.session import get_engine, get_session_factory
 from app.main import app
+from app.models.echo import EchoSentence
+from app.models.lexicon import WordOccurrence
 from app.repositories import articles as article_queries
 from app.services import article_feeds
 
@@ -20,6 +24,12 @@ def client(tmp_path, monkeypatch):
     database_url = f"sqlite:///{(tmp_path / 'library.db').as_posix()}"
     monkeypatch.setenv("YUELANE_DATABASE_URL", database_url)
     get_settings.cache_clear()
+    # An engine cached by another test module would point at a different
+    # database, leaving the migration and the app on two different files.
+    if get_engine.cache_info().currsize:
+        get_engine().dispose()
+    get_engine.cache_clear()
+    get_session_factory.cache_clear()
     migration_config = Config(str(Path(__file__).resolve().parents[1] / "alembic.ini"))
     command.upgrade(migration_config, "head")
     try:
@@ -164,3 +174,31 @@ def test_discovery_migration_keeps_existing_imports_and_progress(client):
     assert existing["origin"] == "imported" and existing["group_id"] is None
     assert existing["paragraphs"] == created["paragraphs"]
     assert existing["reading"] == {**position, "bookmarked": True}
+
+
+def test_import_indexes_sentences_and_opening_marks_senses(client):
+    created = client.post(BASE, json={
+        "title": "Address the problem",
+        "text": "We must address the problem quickly. The report is long.",
+    }).json()
+    article_uid = UUID(created["uid"])
+
+    with get_session_factory()() as session:
+        indexed = session.scalars(
+            select(EchoSentence).where(EchoSentence.article_id == article_uid)
+        ).all()
+        assert [row.text for row in indexed] == [
+            "We must address the problem quickly.",
+            "The report is long.",
+        ]
+        assert session.scalar(select(func.count()).select_from(WordOccurrence)) == 0
+
+    assert client.get(f'{BASE}/{created["id"]}').status_code == 200
+
+    with get_session_factory()() as session:
+        marks = session.scalar(select(func.count()).select_from(WordOccurrence))
+    assert marks >= 1
+
+    assert client.get(f'{BASE}/{created["id"]}').status_code == 200
+    with get_session_factory()() as session:
+        assert session.scalar(select(func.count()).select_from(WordOccurrence)) == marks

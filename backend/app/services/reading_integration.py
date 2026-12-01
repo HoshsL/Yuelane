@@ -4,8 +4,10 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from uuid import UUID
 
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.models.lexicon import WordOccurrence
 from app.services import echo as echo_service
 from app.services import lexicon as lexicon_service
 
@@ -37,6 +39,16 @@ def index_article_sentences(
             )
             for sentence in sentences
         ],
+    )
+
+
+def has_annotations(session: Session, *, article_id: UUID) -> bool:
+    """Report whether sense marks were already stored for an article."""
+    return (
+        session.scalar(
+            select(WordOccurrence.id).where(WordOccurrence.article_id == article_id).limit(1)
+        )
+        is not None
     )
 
 

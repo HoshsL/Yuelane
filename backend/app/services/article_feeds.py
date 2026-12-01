@@ -12,7 +12,8 @@ from sqlalchemy.orm import Session
 from app.core.config import OnlineFeed
 from app.models.article import Article
 from app.schemas.article import ArticleImport, Origin
-from app.services.articles import prepare_article
+from app.services import reading_integration
+from app.services.articles import prepare_article, reading_sentences
 
 ATOM = "{http://www.w3.org/2005/Atom}"
 RSS_CONTENT = "{http://purl.org/rss/1.0/modules/content/}"
@@ -126,6 +127,10 @@ def refresh_feeds(db: Session, feeds: list[OnlineFeed]) -> tuple[int, int]:
                 continue
             db.add(article)
             try:
+                db.flush()
+                reading_integration.index_article_sentences(
+                    db, article_id=article.uid, sentences=reading_sentences(article)
+                )
                 db.commit()
             except IntegrityError:
                 db.rollback()

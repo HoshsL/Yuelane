@@ -34,6 +34,9 @@ def client(monkeypatch):
 
     app.dependency_overrides[get_db] = override_get_db
     monkeypatch.setenv("YUELANE_ECDICT_PATH", "")
+    # The app creates tables on startup; keep that off so a test run never
+    # touches the database file the developer uses for the local edition.
+    monkeypatch.setenv("YUELANE_AUTO_CREATE_SCHEMA", "false")
     get_settings.cache_clear()
     get_dictionary_provider.cache_clear()
     try:

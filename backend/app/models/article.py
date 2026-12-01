@@ -1,8 +1,9 @@
 """Public article content and single-user local reading state."""
 
 from datetime import datetime
+from uuid import UUID, uuid4
 
-from sqlalchemy import DateTime, Float, ForeignKey, String, Text
+from sqlalchemy import DateTime, Float, ForeignKey, String, Text, UniqueConstraint, Uuid
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base
@@ -10,8 +11,10 @@ from app.db.base import Base
 
 class Article(Base):
     __tablename__ = "articles"
+    __table_args__ = (UniqueConstraint("uid", name="uq_articles_uid"),)
 
     id: Mapped[int] = mapped_column(primary_key=True)
+    uid: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), default=uuid4)
     title: Mapped[str] = mapped_column(String(180))
     source: Mapped[str | None] = mapped_column(String(120))
     author: Mapped[str | None] = mapped_column(String(120))
