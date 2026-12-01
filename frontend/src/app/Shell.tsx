@@ -1,5 +1,5 @@
 import type { PropsWithChildren } from "react";
-import { Menu, Monitor, Moon, Sun } from "lucide-react";
+import { FlaskConical, Menu, Monitor, Moon, Sun } from "lucide-react";
 import logo from "../../../design-system/logo.svg";
 import { ActiveIndicator } from "../components/ActiveIndicator";
 import { ActionLink, IconButton, Modal } from "../components/Controls";
@@ -31,6 +31,9 @@ export function Masthead({ path, onMenu, appearance }: { path: string; onMenu: (
         </nav>
         <div className="masthead-actions">
           <MastheadSearch key={path} />
+          <a className="icon-button" href="/labs" aria-label="学习实验室" title="学习实验室">
+            <FlaskConical size={18} />
+          </a>
           <IconButton className="theme-trigger" icon={appearances[appearance.mode].icon} iconSize={20}
             label={"当前：" + appearances[appearance.mode].label + "，切换到" + appearances[appearance.next].label}
             onClick={appearance.cycle} />
@@ -46,6 +49,9 @@ export function MobileMenu({ path, close }: { path: string; close: () => void })
   return (
     <Modal title="菜单" onClose={close} sheet>
       <nav className="mobile-nav" aria-label="主导航">
+        <a href="/labs">
+          <span>学习实验室</span><small>长难句、双层文章、多视角与独立指数</small>
+        </a>
         {sections.map(({ href, label, description }) => (
           <a key={href} href={href} aria-current={path === href ? "page" : undefined}>
             <span>{label}</span><small>{description}</small>

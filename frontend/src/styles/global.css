@@ -4,6 +4,7 @@
 @import "./reader.css";
 @import "./learning.css";
 @import "./transitions.css";
+@import "./labs.css";
 
 @tailwind base;
 @tailwind components;

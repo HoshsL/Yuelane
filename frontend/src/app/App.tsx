@@ -8,6 +8,7 @@ import { Reports } from "../features/learning/Reports";
 import { Review, ReviewSession } from "../features/learning/Review";
 import { Vocabulary } from "../features/learning/Vocabulary";
 import { ImportDialog } from "../features/library/LibraryDialogs";
+import { LabsWorkspace } from "../features/labs/LabsWorkspace";
 import { Reader, ReaderState } from "../features/reader/Reader";
 import { readPreferences, savePreferences } from "../features/reader/ReaderSettings";
 import type { Preferences } from "../features/reader/ReaderSettings";
@@ -98,8 +99,10 @@ export function App() {
   }, [id, article, readingError, retry]);
 
   useEffect(() => {
-    const title = article?.title ?? (id ? "阅读" : navigation.path === "/review/session" ? "复习会话"
-      : sections.find(({ href }) => href === navigation.path)?.label);
+    const title = navigation.path === "/labs"
+      ? "学习实验室"
+      : article?.title ?? (id ? "阅读" : navigation.path === "/review/session" ? "复习会话"
+        : sections.find(({ href }) => href === navigation.path)?.label);
     document.title = navigation.path === "/" ? "阅澜 Yuelane" : (title ?? "找不到页面") + " · 阅澜";
     const reader = document.querySelector(".reader-shell[data-reading-theme]");
     const color = getComputedStyle(reader ?? document.documentElement)
@@ -196,7 +199,7 @@ export function App() {
 
   return (
     <div onClick={follow} id="route-view">
-      {id ? article
+      {navigation.path === "/labs" ? <LabsWorkspace /> : id ? article
         ? <Reader key={id} article={article} settings={settings} setSettings={updateSettings} onBack={back}
             onBookmark={() => void bookmark(article)} isBookmarking={isBookmarking} bookmarkError={bookmarkError} />
         : <ReaderState onBack={back} error={readingError} onRetry={() => { setReadError(undefined); setRetry((count) => count + 1); }} />

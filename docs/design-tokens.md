@@ -221,7 +221,19 @@ Component  --yl-{component}-{prop}    --yl-btn-height-md
 | `--yl-chart-fill-top` | `rgba(66,105,90,0.14)` | 面积填充顶部 |
 | `--yl-chart-fill-bottom` | `rgba(66,105,90,0)` | 面积填充底部 |
 
-### 2.13 Semantic · Highlight（阅读标记）
+### 2.13 Semantic · Analysis（句子与证据）
+
+| Token | 值 | 用途 |
+| --- | --- | --- |
+| `--yl-syntax-main` | `#42695A` | 主干标记与结构主线 |
+| `--yl-syntax-modifier` | `#A87F52` | 从句与修饰标记 |
+| `--yl-syntax-connector` | `#68736D` | 连接与逻辑词 |
+| `--yl-analysis-generated-bg` | `#F3F7F3` | 生成内容标记底 |
+| `--yl-analysis-evidence-border` | `#CBD4C9` | 原文证据引用线 |
+
+组件层继续提供 `--yl-syntax-main-stroke`、`--yl-syntax-modifier-stroke`、`--yl-syntax-tree-line` 与 `--yl-evidence-quote-border`。前三色只承担结构区分，必须同时保留 `MAIN`、`RELATIVE`、`ADVERBIAL`、`PARALLEL` 等文字标签。
+
+### 2.14 Semantic · Highlight（阅读标记）
 
 | Token | 值 | 用途 |
 | --- | --- | --- |
@@ -232,7 +244,7 @@ Component  --yl-{component}-{prop}    --yl-btn-height-md
 | `--yl-hl-saved-underline-hover` | `#527966` | 已加入 hover |
 | `--yl-hl-active-bg` | `#E6EDE7` | 浮层打开中的词 |
 
-### 2.14 阅读主题（非应用主题）
+### 2.15 阅读主题（非应用主题）
 
 | Token | paper | white | night（预留） |
 | --- | --- | --- | --- |
@@ -241,7 +253,7 @@ Component  --yl-{component}-{prop}    --yl-btn-height-md
 | `--yl-reader-text-secondary` | `#68736D` | `#68736D` | `#9AA69E` |
 | `--yl-hl-saved-underline` | `#B5C9BB` | `#B5C9BB` | `#527966` |
 
-### 2.15 应用深色模式
+### 2.16 应用深色模式
 
 | Token | 值 |
 | --- | --- |
@@ -258,7 +270,7 @@ Component  --yl-{component}-{prop}    --yl-btn-height-md
 | `--yl-action-primary-fg` | `#12261F` |
 | `--yl-focus-ring` | `#B7B7B7` |
 
-### 2.16 高对比模式（无障碍兜底）
+### 2.17 高对比模式（无障碍兜底）
 
 `<html data-contrast="high">`
 
@@ -651,6 +663,11 @@ export default {
           ghost: "var(--yl-action-ghost-fg)",
           danger: "var(--yl-action-danger)",
         },
+        syntax: {
+          main: "var(--yl-syntax-main)",
+          modifier: "var(--yl-syntax-modifier)",
+          connector: "var(--yl-syntax-connector)",
+        },
       },
       fontFamily: {
         serif: "var(--yl-font-serif)",
@@ -765,12 +782,12 @@ rg -n -g '*.tsx' -- '\[[0-9]+px\]|\[#[0-9A-Fa-f]{6}\]|rounded-(3xl|\[[0-9]+px\])
 | 类别 | 数量 |
 | --- | --- |
 | Color Primitive | 38 |
-| Semantic（含 Border） | 73 |
+| Semantic（含 Border） | 78 |
 | Typography | 76 |
 | Spacing | 14 |
 | Radius | 7 |
 | Shadow | 6 |
 | Motion | 17 |
 | Layout / Z-index | 31 |
-| Component（含 Reader 与 Heatmap） | 61 |
-| **合计** | **323** |
+| Component（含 Reader、Heatmap 与 Analysis） | 65 |
+| **合计** | **330** |
