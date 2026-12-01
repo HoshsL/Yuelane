@@ -238,7 +238,7 @@
     transition: border-color 120ms var(--yl-ease-standard), box-shadow 120ms var(--yl-ease-standard);
   }
   .input:hover { border-color: var(--yl-action-secondary-border-hover); }
-  .input:focus-within { border-color: var(--yl-focus-ring); outline: var(--yl-focus-width) solid var(--yl-focus-ring); outline-offset: var(--yl-focus-offset); }
+  .input:focus-within { outline: var(--yl-focus-width) solid var(--yl-focus-ring); outline-offset: calc(-1 * var(--yl-focus-width)); }
   .input svg { width: 16px; height: 16px; color: var(--yl-text-secondary); flex: none; }
   .input input { border: 0; outline: 0; background: transparent; width: 100%; font: inherit; color: inherit; }
   .input input::placeholder { color: var(--yl-input-placeholder); }
@@ -1021,7 +1021,7 @@
       <div class="sec-head">
         <span class="idx">06 / INPUT</span>
         <h2>输入与选择</h2>
-        <p>控件默认使用 border-control。悬停加深描边，键盘焦点使用 2px 外环。可见控件边界在实际背景上应达到 3:1。</p>
+        <p>控件默认使用 border-control。按钮的键盘焦点使用中性灰外环，输入框聚焦时使用一道中性灰内描边。可见控件边界在实际背景上应达到 3:1。</p>
       </div>
 
       <div class="stage">

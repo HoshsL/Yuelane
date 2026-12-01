@@ -268,7 +268,7 @@ Primitive（原始色阶）  →  Semantic（语义）  →  Component（组件�
 | Default | `#244F43` | `#FFFFFF` | 无 | — |
 | Hover | `#1B3C33` | `#FFFFFF` | 无 | 120ms |
 | Active | `#12261F` | `#FFFFFF` | 无 | 无位移、无缩放 |
-| Focus-visible | `#244F43` | `#FFFFFF` | 2px `#527966`，offset 2px | 仅键盘触发 |
+| Focus-visible | `#244F43` | `#FFFFFF` | 2px `--yl-focus-ring`，offset 2px | 仅键盘触发 |
 | Disabled | `#DCE5DC` | `#8B958E` | 无 | `cursor: not-allowed`，不做透明度衰减 |
 | Loading | `#244F43` | 保留文案 | 无 | 左侧 14px 旋转图标 |
 
@@ -294,7 +294,7 @@ Primitive（原始色阶）  →  Semantic（语义）  →  Component（组件�
 | Tertiary `#8B958E` | Paper | 2.86:1 | ❌ 仅禁用/装饰 |
 | Border `#DDE3DC` | Paper | 1.21:1 | 仅装饰性分隔线 |
 | 默认 Control `#7E8C82` | White / Paper | 3.52:1 / 3.26:1 | ✅ 满足控件边界要求 |
-| 控件 Hover `#527966` | White / Paper / Fog | 4.90:1 / 4.53:1 / 4.11:1 | ✅ 满足控件边界要求 |
+| 控件悬停与焦点 `#737373` | White / Paper / Fog | 4.74:1 / 4.38:1 / 3.98:1 | ✅ 满足控件边界要求 |
 | 高对比 Control `#4C574F` | White / Paper | 7.54:1 / 6.97:1 | ✅ 增强描边 |
 
 对比度按 sRGB 相对亮度计算，表中数值四舍五入到两位。临界情况以未四舍五入的结果判定。默认控件边界在雾色底上约 2.96:1，此时使用控件 Hover 描边色。新背景和状态仍需验证实际相邻颜色。
@@ -483,7 +483,7 @@ Primitive（原始色阶）  →  Semantic（语义）  →  Component（组件�
 | Hairline | 1px `--yl-border-subtle` / `--yl-border-default` | 分隔线、卡片描边 |
 | Control | 1px `--yl-border-control` | 输入框、次按钮、可选控件 |
 | Accent | 1px / 1.5px `--yl-border-accent` | 强调下划线（沙金） |
-| Focus | 2px `--yl-focus-ring` + 2px offset | 键盘焦点 |
+| Focus | 2px `--yl-focus-ring` | 按钮与链接的键盘焦点使用 2px 外偏移，输入框使用内描边 |
 | Inverse | 1px rgba(255,255,255,.16) | 深色区块内分隔 |
 
 分隔线只在「留白不足以表达分组」时使用。列表项默认用 8px 垂直留白 + 1px hairline，不用斑马纹。
@@ -1484,7 +1484,8 @@ Tailwind 映射：`sm:480 md:768 lg:1024 xl:1280 2xl:1536`（需覆盖默认的 
 | 复习评价 | `1` `2` `3` `4` |
 | 抽屉 / 对话框 | 焦点陷阱，`Esc` 关闭，关闭后焦点回到触发元素 |
 
-- 所有 `:focus-visible` 必须可见：2px `--yl-focus-ring` + 2px offset（`--yl-focus-ring-offset`）。
+- 可操作控件的焦点使用至少 2px 的 `--yl-focus-ring`。按钮和链接使用 2px 外偏移，输入框使用一道内描边。
+- 页面切换和正文跳转可聚焦静态标题或段落。静态内容保留文本选择，插入光标用于可编辑字段。
 - 跳转链接：「跳到正文」为阅读页第一个可聚焦元素。
 
 ### 9.3 屏幕阅读器

@@ -55,7 +55,7 @@ Component  --yl-{component}-{prop}    --yl-btn-height-md
 | `--yl-sea-200` | `#CDDCD0` | 浅描边、热力格 1 |
 | `--yl-sea-300` | `#B5C9BB` | Sea Glass：次级描边、已保存下划线 |
 | `--yl-sea-400` | `#8AA795` | 图表次级、热力格 3 |
-| `--yl-sea-500` | `#527966` | Sea Green：焦点环、次要强调 |
+| `--yl-sea-500` | `#527966` | Sea Green：次要强调 |
 | `--yl-sea-600` | `#42695A` | 进度条、图表主线 |
 | `--yl-sea-700` | `#33584A` | 链接、ghost 按钮文字 |
 | `--yl-sea-800` | `#244F43` | Deep Sea：主按钮、品牌色 |
@@ -149,7 +149,7 @@ Component  --yl-{component}-{prop}    --yl-btn-height-md
 | `--yl-border-inverse` | `rgba(255,255,255,0.16)` | 深底分隔 |
 | `--yl-border-accent` | `#C59A68` | 强调下划线 |
 
-默认 `--yl-border-control` 在白色、纸色背景上分别约为 3.52:1、3.26:1。在雾色底上需要可辨认的边界时，使用 `--yl-action-secondary-border-hover`（约 4.11:1）。实际背景变化时需重新验证。
+默认 `--yl-border-control` 在白色、纸色背景上分别约为 3.52:1、3.26:1。在雾色底上需要可辨认的边界时，使用 `--yl-action-secondary-border-hover`（约 3.98:1）。实际背景变化时需重新验证。
 
 ### 2.8 Semantic · Action
 
@@ -163,7 +163,7 @@ Component  --yl-{component}-{prop}    --yl-btn-height-md
 | `--yl-action-secondary-bg` | `#FFFFFF` | 次按钮底 |
 | `--yl-action-secondary-bg-hover` | `#F3F7F3` | 次按钮 hover |
 | `--yl-action-secondary-border` | `#7E8C82` | 次按钮描边 |
-| `--yl-action-secondary-border-hover` | `#527966` | 次按钮 hover / active 描边、雾色底控件描边 |
+| `--yl-action-secondary-border-hover` | `#737373` | 次按钮 hover / active 描边、雾色底控件描边 |
 | `--yl-action-secondary-fg` | `#27332E` | 次按钮文字 |
 | `--yl-action-ghost-fg` | `#33584A` | 文字按钮 |
 | `--yl-action-ghost-bg-hover` | `rgba(36,79,67,0.06)` | 文字按钮 hover |
@@ -178,12 +178,12 @@ Component  --yl-{component}-{prop}    --yl-btn-height-md
 
 | Token | 值 |
 | --- | --- |
-| `--yl-focus-ring` | `#527966` |
-| `--yl-focus-ring-soft` | `#CDDCD0` |
+| `--yl-focus-ring` | `#737373` |
+| `--yl-focus-ring-soft` | `#DADADA` |
 | `--yl-focus-ring-offset` | `#F7F6F1` |
 | `--yl-focus-width` | `2px` |
 | `--yl-focus-offset` | `2px` |
-| `--yl-shadow-focus` | `0 0 0 2px #CDDCD0` |
+| `--yl-shadow-focus` | `0 0 0 2px #DADADA` |
 
 ### 2.10 Semantic · Status
 
@@ -256,7 +256,7 @@ Component  --yl-{component}-{prop}    --yl-btn-height-md
 | `--yl-border-control` | `#46524A` |
 | `--yl-action-primary` | `#B5C9BB` |
 | `--yl-action-primary-fg` | `#12261F` |
-| `--yl-focus-ring` | `#B5C9BB` |
+| `--yl-focus-ring` | `#B7B7B7` |
 
 ### 2.16 高对比模式（无障碍兜底）
 
@@ -267,7 +267,7 @@ Component  --yl-{component}-{prop}    --yl-btn-height-md
 | `--yl-text-secondary` | `#68736D` | `#4C574F` |
 | `--yl-border-default` | `#DDE3DC` | `#AEB9AE` |
 | `--yl-border-control` | `#7E8C82` | `#4C574F` |
-| `--yl-focus-ring` | `#527966` | `#244F43` |
+| `--yl-focus-ring` | `#737373` | `#3F3F3F` |
 | `--yl-focus-width` | `2px` | `3px` |
 | `--yl-hl-saved-underline` | `#B5C9BB` | `#33584A` |
 
@@ -397,7 +397,7 @@ Token 本身不随断点变化；页面在 `<768` 使用以下覆盖（Tailwind 
 | `--yl-border-inverse` | `1px solid rgba(255,255,255,0.16)` |
 | `--yl-border-accent` | `1px solid #C59A68` |
 
-焦点环：`outline: 2px solid var(--yl-focus-ring); outline-offset: 2px;`
+焦点环使用 `outline: 2px solid var(--yl-focus-ring)`，按钮和链接偏移 2px，输入框偏移 -2px。
 
 ---
 
@@ -410,7 +410,7 @@ Token 本身不随断点变化；页面在 `<768` 使用以下覆盖（Tailwind 
 | `--yl-shadow-2` | `0 2px 6px rgba(23,38,31,.05), 0 1px 2px rgba(23,38,31,.04)` | 复习卡片、sticky |
 | `--yl-shadow-3` | `0 8px 24px rgba(23,38,31,.07), 0 2px 6px rgba(23,38,31,.04)` | Popover / Toolbar / Dropdown |
 | `--yl-shadow-4` | `0 16px 48px rgba(23,38,31,.09), 0 4px 12px rgba(23,38,31,.05)` | Dialog / Drawer |
-| `--yl-shadow-focus` | `0 0 0 2px #CDDCD0` | 输入框聚焦外环 |
+| `--yl-shadow-focus` | `0 0 0 2px #DADADA` | 辅助焦点阴影 |
 
 **规则**：阴影色相固定为 `rgba(23,38,31,·)`（绿调近黑）；禁止 `0 25px 50px` 级别扩散；禁止彩色阴影。
 
@@ -560,7 +560,7 @@ shadcn/ui 组件依赖标准的 HSL 三元组变量（无 `hsl()` 包裹）。�
   /* 线与焦点 */
   --border: 111 11% 88%;             /* #DDE3DC */
   --input: 137 6% 52%;               /* #7E8C82 */
-  --ring: 151 19% 40%;               /* #527966 */
+  --ring: 0 0% 45%;                  /* #737373 */
 
   /* 圆角与图表 */
   --radius: 6px;

@@ -71,7 +71,8 @@
 }
 ```
 
-- 只在键盘操作时显示（`:focus-visible`），鼠标点击不显示。
+- 按钮与链接在键盘聚焦时显示中性灰外环。输入框聚焦时使用一道 2px 中性灰内描边。
+- 静态标题和正文保留程序化焦点与文本选择。插入光标用于可编辑字段。
 - 浮层内第一个可聚焦元素自动聚焦；关闭后焦点回到触发元素。
 - 禁止 `outline: none` 而不提供替代方案。
 
@@ -132,9 +133,9 @@ const button = cva("inline-flex items-center justify-center ...", {
 | 状态 | primary | secondary | ghost |
 | --- | --- | --- | --- |
 | Default | `#244F43` / 白字 | 白底 / `#7E8C82` 描边 | 透明 / `#33584A` |
-| Hover | `#1B3C33` | `#F3F7F3` 底 / `#527966` 描边 | `rgba(36,79,67,.06)` 底 |
-| Active | `#12261F` | `#EDF3EE` 底 / `#527966` 描边 | `rgba(36,79,67,.10)` 底 |
-| Focus | 2px `#527966` + 2px offset | 同左 | 同左 |
+| Hover | `#1B3C33` | `#F3F7F3` 底 / `--yl-action-secondary-border-hover` 描边 | `rgba(36,79,67,.06)` 底 |
+| Active | `#12261F` | `#EDF3EE` 底 / `--yl-action-secondary-border-hover` 描边 | `rgba(36,79,67,.10)` 底 |
+| Focus | 2px `--yl-focus-ring` + 2px offset | 同左 | 同左 |
 | Disabled | `#DCE5DC` 底 / `#8B958E` 字 | `#E9ECE7` 底 / `#8B958E` 字 / `#DDE3DC` 描边 | `#8B958E` 字 |
 | Loading | 保留背景，文字保留，左侧 14px 旋转图标，`pointer-events: none` | 同左 | 同左 |
 
@@ -201,8 +202,8 @@ const button = cva("inline-flex items-center justify-center ...", {
 | 状态 | 描边 | 背景 | 其他 |
 | --- | --- | --- | --- |
 | Default | `#7E8C82` | `#FFFFFF` | — |
-| Hover | `#527966` | `#FFFFFF` | — |
-| Focus | `#527966` | `#FFFFFF` | 外环 `0 0 0 3px rgba(205,220,208,.55)` |
+| Hover | `--yl-action-secondary-border-hover` | `#FFFFFF` | — |
+| Focus | 2px `--yl-focus-ring` | `#FFFFFF` | 内描边与控件边缘重合 |
 | Filled | `#7E8C82` | `#FFFFFF` | — |
 | Error | `#B96E60` | `#FFFFFF` | 下方 12px 处 12/18 `#8A4A3E` 说明 |
 | Disabled | `#DDE3DC` | `#E9ECE7` | 文字 `#8B958E` |
@@ -257,7 +258,7 @@ Input 的专用变体，用于全局搜索与列表筛选。
 
 | 状态 | 触发器 | 菜单项 |
 | --- | --- | --- |
-| Hover | 描边 `#527966` | 背景 `--yl-surface-hover` |
+| Hover | 描边 `--yl-action-secondary-border-hover` | 背景 `--yl-surface-hover` |
 | Active | 同 hover | 背景 `--yl-surface-active` |
 | Selected | 文字 `#27332E` | 600 字重 + 勾选 |
 | Disabled | `#E9ECE7` 底 / `#8B958E` 字 | — |
@@ -625,7 +626,7 @@ Input 的专用变体，用于全局搜索与列表筛选。
 
 - 阅读夜读主题的值和类型可以预留，但入口是否进入 v1 尚未确认，见[开放问题 Q2](./design-language.md#12-开放问题)。
 - 行间距 16，组标题 11/16 600 全大写 `#68736D`，与内容间距 8。
-- 色块选中：2px `#244F43` 外描边 + 2px offset。
+- 色块选中使用一道 2px `--yl-focus-ring` 内描边。
 - 所有修改即时生效，无「保存」按钮。
 - 字号步进到边界时禁用对应箭头。
 - 面板打开时背景不做模糊。
