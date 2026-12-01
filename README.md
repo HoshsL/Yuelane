@@ -40,7 +40,7 @@ npm --prefix frontend ci
 npm --prefix frontend run dev
 ```
 
-默认在 `http://localhost:5173` 启动。开发和测试模式自动注入 `frontend/mocks/` 的示例文章及封面，无需启动后端。预览中的导入和收藏保存在当前页面的内存中，重新加载页面时重置。正式构建的文件不包含 Mock 和样例素材。
+默认在 `http://localhost:5173` 启动。开发和测试模式自动注入 `frontend/mocks/` 的示例文章、词汇、复习卡和学习记录，无需启动后端。预览中的导入、收藏、生词编辑和复习评价保存在当前页面的内存中，重新加载页面时重置。正式构建不包含 Mock 和样例素材，生词本、复习和报告在真实学习数据接入前显示空态。
 
 ## Windows PowerShell 前后端联调
 

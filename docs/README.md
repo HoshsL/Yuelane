@@ -22,7 +22,7 @@
 - [tokens.css](../design-system/tokens.css)是现有 CSS 变量的实际取值，不代表每种组合都已通过无障碍验收。文档与实现不一致时，先记录两者和影响范围，按任务修复或报告；不要把任一方的存在当作已经通过验证。
 - [设计展示页](../design-system/index.html)是组件示例及反面示例的展示文档；其侧栏是文档目录，不是产品导航。它包含模拟数据、演示交互和用于说明的直接色值。[布局原型](../design-system/layouts.html)是低保真示意，不是生产页面或组件实现。不要直接复制展示页的外壳、反面示例或模拟行为到产品。
 - [DESIGN_SYSTEM.md](./DESIGN_SYSTEM.md)是早期视觉简要，用于保留背景；具体设计实施使用上述 v1 规范。它与小写连字符文件 `design-system.md` 是两个不同文件，注意大小写和命名。
-- 当前 [frontend](../frontend/) 实现了文章库和基础阅读器。示例读本只在本地开发和测试时通过内存 Mock 提供。生词本、复习和报告暂只提供导航及未开放状态。`frontend/tailwind.config.cjs` 映射部分 Token，[Token 规范中的完整映射](./design-tokens.md#11-tailwind-主题映射)为参考。Lucide 提供操作图标。
+- 当前 [frontend](../frontend/) 实现了文章库、基础阅读器和三个学习页界面。示例读本、生词、复习卡和学习统计只在本地开发和测试时通过内存 Mock 提供。`frontend/tailwind.config.cjs` 映射部分 Token，[Token 规范中的完整映射](./design-tokens.md#11-tailwind-主题映射)为参考。Lucide 提供操作图标。
 
 ## 已知问题与待确认事项
 
