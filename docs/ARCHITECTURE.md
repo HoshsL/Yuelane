@@ -12,7 +12,7 @@ Web 前后端分离 + Monorepo + 模块化单体。初期不拆微服务，通�
 - Tests：Pytest；前端可用 Vitest，关键流程后续用 Playwright。
 - Deployment：Docker Compose。
 - 计划集成：Trafilatura（文章提取）、spaCy（NLP）、textstat（可读性特征）、FSRS（复习）、浏览器 Web Speech API（TTS）。
-- 已集成：ECDICT 本地 SQLite Provider。词库文件通过脚本导入并由 `YUELANE_ECDICT_PATH` 配置，不提交到仓库；无词库时回退到种子词典。
+- 已集成：本地词典 Provider，三层叠加——手写种子义项、随仓库分发的两万高频词内置词典、可选的完整 ECDICT SQLite（`YUELANE_ECDICT_PATH`）。完整词库不提交到仓库，由脚本导入。
 - Redis、Celery/RQ、对象存储和 AI Provider 在确有需求的阶段再加入。初始骨架不要安装全部计划依赖。
 
 ## 逻辑模块

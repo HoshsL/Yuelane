@@ -22,7 +22,7 @@
 
 1. **主键类型**：`article_id`、`sentence_id` 使用 UUID；`paragraph_events` 以段号（`paragraph_index`）标识段落，因为阅读器按位置寻址，段落也没有独立表。API、ORM 和迁移保持一致。
 2. **索引与标注的触发方**：由阅读模块在服务端调用 `app.services.reading_integration.index_article_sentences` 和 `annotate_article_sentences`。前端只读取 `sense-marks` 与语境候选，不负责建立索引或批量标注。
-3. **词典来源**：接入 ECDICT SQLite。`YUELANE_ECDICT_PATH` 指向本地 ECDICT 数据库；测试和未下载词典的本地开发仍可回退到 17 条种子义项，保证空环境可启动。
+3. **词典来源**：`CompositeDictionary` 依序询问三个 Provider——手写种子义项、仓库内置的高频词表（`backend/app/resources/dictionary.csv.gz`）、可选的完整 ECDICT（`YUELANE_ECDICT_PATH`）。前两层保证克隆后立即可用，第三层把覆盖扩到约 77 万词条。
 
 ## 3. 调用时序
 
@@ -149,7 +149,7 @@
 
 ## 8. 已知限制
 
-- ECDICT 由 `EcdictDictionary` 读取本地 SQLite，不随仓库分发词库文件。运行 `python scripts/import_ecdict.py <stardict.csv> --target data/ecdict.db`，然后设置 `YUELANE_ECDICT_PATH`。词库的使用与分发应遵守上游 ECDICT 许可。
+- 完整 ECDICT 由 `EcdictDictionary` 读取本地 SQLite，不随仓库分发。下载 `ecdict.csv` 后运行 `python scripts/import_ecdict.py ecdict.csv --target data/ecdict.db`，再设置 `YUELANE_ECDICT_PATH`。内置词典子集由 `scripts/build_bundled_dictionary.py` 从同一份 CSV 生成，遵守上游 MIT 许可。
 - ECDICT 的英文释义被用作区分线索，属于近似匹配；当一个词有多个义项且上下文没有足够线索时仍返回歧义，不自动猜测。
 - TideMap 的切屏判断依赖停留时长上限的推断，不是 `Page Visibility API` 的真实事件。前端若能上报可见性，应改为显式标记。
 - 没有时间衰减：长期不复习的词掌握度不会自然下降，待接入 FSRS 复习记录后补充。
