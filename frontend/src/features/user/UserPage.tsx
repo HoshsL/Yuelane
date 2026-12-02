@@ -39,6 +39,8 @@ export function UserPage() {
   const [error, setError] = useState("");
 
   function refresh() {
+    setError("");
+    setNotice("");
     void Promise.all([readMe(), listProfiles(), listPresetFeeds(), loadReport()])
       .then(([identity, people, sources, history]) => {
         setMe(identity);
@@ -78,6 +80,9 @@ export function UserPage() {
 
   function switchTo(id: number) {
     if (id === currentUserId()) return;
+    // Remember where we were: reloading is what clears every cached hook's
+    // private data, but it must not throw the reader back to the first page.
+    sessionStorage.setItem("yuelane:return-path", window.location.pathname);
     setCurrentUserId(id);
     window.location.reload();
   }
@@ -148,7 +153,7 @@ export function UserPage() {
           {profiles.map((profile) => <li key={profile.id} data-current={profile.id === currentUserId() || undefined}>
             <span className="profile-avatar"><Icon icon={UserRound} size={18} /></span>
             <span className="profile-name"><strong>{profile.name}</strong>
-              <small>{profile.onboarded_at ? "已完成引导" : "还没完成引导"}</small></span>
+              <small>本机档案 · {profile.created_at.slice(0, 10)}</small></span>
             {profile.id === currentUserId()
               ? <span className="profile-current"><Icon icon={Check} size={15} />当前</span>
               : <Button variant="ghost" onClick={() => switchTo(profile.id)}>切换</Button>}

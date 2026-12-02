@@ -160,3 +160,12 @@ def test_a_fresh_install_has_no_profile_until_welcome(monkeypatch) -> None:
     finally:
         app.dependency_overrides.clear()
         engine.dispose()
+
+
+def test_new_profiles_are_ready_to_use(client) -> None:
+    created = client.post("/api/v1/users", json={"name": "另一个人"}).json()
+
+    assert created["onboarded_at"]
+    assert "引导" not in "".join(
+        str(value) for value in client.get("/api/v1/users").json()[1].items()
+    )

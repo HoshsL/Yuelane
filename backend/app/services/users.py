@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 
 from app.core.config import OnlineFeed, get_settings
 from app.core.identity import DEFAULT_USER_ID
+from app.core.config import OnlineFeed, get_settings
 from app.core.time import utcnow
 from app.models.user import User
 
@@ -20,7 +21,9 @@ def list_users(session: Session) -> list[User]:
 
 
 def create_user(session: Session, *, name: str) -> User:
-    user = User(name=name.strip())
+    # Secondary profiles are created from inside an already onboarded app;
+    # there is no second welcome flow to complete.
+    user = User(name=name.strip(), onboarded_at=utcnow())
     session.add(user)
     session.commit()
     session.refresh(user)

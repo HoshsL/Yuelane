@@ -264,3 +264,5 @@
 .welcome-source-copy strong { font-size: var(--yl-text-body-size); font-weight: var(--yl-weight-medium); }
 .welcome-source-copy small { color: var(--yl-text-secondary); font-size: var(--yl-text-caption-size); }
 .welcome-source-action { color: var(--yl-text-link); font-size: var(--yl-text-caption-size); white-space: nowrap; }
+
+.app-boot { min-height: 100dvh; }
