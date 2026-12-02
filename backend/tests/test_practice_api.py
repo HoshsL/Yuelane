@@ -48,6 +48,19 @@ def test_factual_reading_records_source_evidence_once(client):
     assert client.get(PRACTICE + "/history", headers=headers).json() == []
 
 
+def test_reading_can_use_explicit_reasons_without_numerical_facts(client):
+    add_article(client, "The shoreline", (
+        "The small boats could not enter because the harbour gates were closed. "
+        "The volunteers returned to shore because the evening weather was worsening."
+    ))
+    exercise = start(client, "reading")
+    first, second = exercise["questions"]
+    assert first["context"].endswith("because […]")
+    answers = (first["options"].index("the harbour gates were closed"),
+               second["options"].index("the evening weather was worsening"))
+    assert send(client, exercise, *answers).raise_for_status().json()["correct"] == 2
+
+
 def test_verified_context_and_delayed_retests_update_same_sense(client, monkeypatch):
     initial = utcnow()
     monkeypatch.setattr(practice, "utcnow", lambda: initial)

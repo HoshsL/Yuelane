@@ -1062,15 +1062,6 @@
   margin: 0;
 }
 
-.labs-workspace .metric-field input[type="range"] {
-  min-height: 28px;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  accent-color: var(--yl-chart-1);
-  box-shadow: none;
-}
-
 .labs-workspace .independence-output {
   min-width: 0;
 }

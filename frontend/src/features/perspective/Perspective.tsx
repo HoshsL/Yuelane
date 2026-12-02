@@ -1,10 +1,6 @@
 import { Button } from "../../components/Controls";
 import { useState } from "react";
 import type { FormEvent } from "react";
-import {
-  PERSPECTIVE_EVENT,
-  PERSPECTIVE_REPORTS,
-} from "../../data/demo";
 import { apiPost } from "../../lib/api";
 import type {
   Evidence,
@@ -37,12 +33,19 @@ function EvidenceList({ evidence }: { evidence: Evidence[] }) {
   );
 }
 
+function emptyReport(index: number): PerspectiveReport {
+  return { id: `report-${index}`, source: "", title: "", text: "", url: null };
+}
+
 export function Perspective() {
-  const [event, setEvent] = useState(PERSPECTIVE_EVENT);
-  const [reports, setReports] = useState<PerspectiveReport[]>(PERSPECTIVE_REPORTS);
+  const [event, setEvent] = useState("");
+  const [reports, setReports] = useState(() => [emptyReport(1), emptyReport(2)]);
   const [analysis, setAnalysis] = useState<PerspectiveAnalysis | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const ready = event.trim().length >= 4 && reports.every(
+    (report) => report.source.trim() && report.title.trim() && report.text.trim().length >= 40,
+  );
 
   const updateReport = (
     id: string,
@@ -88,6 +91,8 @@ export function Perspective() {
             value={event}
             onChange={(inputEvent) => setEvent(inputEvent.target.value)}
             maxLength={300}
+            minLength={4}
+            required
           />
         </div>
         <div className="report-grid">
@@ -99,6 +104,8 @@ export function Perspective() {
                 <input className="input"
                   id={`${report.id}-source`}
                   value={report.source}
+                  maxLength={120}
+                  required
                   onChange={(inputEvent) =>
                     updateReport(report.id, "source", inputEvent.target.value)
                   }
@@ -109,6 +116,8 @@ export function Perspective() {
                 <input className="input"
                   id={`${report.id}-title`}
                   value={report.title}
+                  maxLength={300}
+                  required
                   onChange={(inputEvent) =>
                     updateReport(report.id, "title", inputEvent.target.value)
                   }
@@ -120,6 +129,9 @@ export function Perspective() {
                   id={`${report.id}-text`}
                   value={report.text}
                   rows={7}
+                  minLength={40}
+                  maxLength={20000}
+                  required
                   onChange={(inputEvent) =>
                     updateReport(report.id, "text", inputEvent.target.value)
                   }
@@ -129,18 +141,12 @@ export function Perspective() {
           ))}
         </div>
         <div className="form-actions">
-          <Button variant="secondary"
-            type="button"
-            onClick={() => {
-              setEvent(PERSPECTIVE_EVENT);
-              setReports(PERSPECTIVE_REPORTS);
-              setAnalysis(null);
-            }}
-          >
-            恢复示例报道
-          </Button>
-          <Button variant="primary" type="submit" busy={loading}>
-            {loading ? "正在比对" : "比较三篇报道"}
+          {reports.length > 2 && <Button type="button" variant="ghost" disabled={loading}
+            onClick={() => setReports((current) => current.slice(0, -1))}>移除末篇</Button>}
+          {reports.length < 8 && <Button type="button" disabled={loading}
+            onClick={() => setReports((current) => [...current, emptyReport(current.length + 1)])}>添加一篇报道</Button>}
+          <Button variant="primary" type="submit" busy={loading} disabled={loading || !ready}>
+            {loading ? "正在比对" : "比较报道"}
           </Button>
         </div>
       </form>

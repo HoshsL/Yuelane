@@ -1,7 +1,6 @@
-import { Button } from "../../components/Controls";
+import { Button, SelectControl } from "../../components/Controls";
 import { useMemo, useState } from "react";
 import type { FormEvent } from "react";
-import { MIRROR_SAMPLE } from "../../data/demo";
 import { apiPost } from "../../lib/api";
 import type { MirrorAnalysis } from "../../types/labs";
 import {
@@ -23,8 +22,8 @@ function Paragraphs({ text }: { text: string }) {
 }
 
 export function MirrorRead() {
-  const [title, setTitle] = useState(MIRROR_SAMPLE.title);
-  const [text, setText] = useState(MIRROR_SAMPLE.text);
+  const [title, setTitle] = useState("");
+  const [text, setText] = useState("");
   const [level, setLevel] = useState<"A2" | "B1" | "B2">("B1");
   const [view, setView] = useState<ViewMode>("simplified");
   const [analysis, setAnalysis] = useState<MirrorAnalysis | null>(null);
@@ -71,11 +70,12 @@ export function MirrorRead() {
               value={title}
               onChange={(event) => setTitle(event.target.value)}
               maxLength={300}
+              required
             />
           </div>
           <div className="field">
             <label htmlFor="mirror-level">简化级别</label>
-            <select className="input"
+            <SelectControl
               id="mirror-level"
               value={level}
               onChange={(event) =>
@@ -85,7 +85,7 @@ export function MirrorRead() {
               <option value="A2">A2 · 基础句</option>
               <option value="B1">B1 · 中等</option>
               <option value="B2">B2 · 接近原文</option>
-            </select>
+            </SelectControl>
           </div>
         </div>
         <div className="field">
@@ -98,20 +98,15 @@ export function MirrorRead() {
             value={text}
             onChange={(event) => setText(event.target.value)}
             rows={7}
+            minLength={40}
             maxLength={20000}
+            placeholder="粘贴要对照阅读的英文正文"
+            required
           />
         </div>
         <div className="form-actions">
-          <Button
-            variant="secondary"
-            onClick={() => {
-              setTitle(MIRROR_SAMPLE.title);
-              setText(MIRROR_SAMPLE.text);
-            setAnalysis(null);
-          }}>
-            载入示例
-          </Button>
-          <Button variant="primary" type="submit" busy={loading}>
+          <Button variant="primary" type="submit" busy={loading}
+            disabled={loading || !title.trim() || text.trim().length < 40}>
             {loading ? "正在生成" : "生成双层文章"}
           </Button>
         </div>

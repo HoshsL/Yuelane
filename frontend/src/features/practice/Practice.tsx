@@ -16,7 +16,7 @@ const description: Record<PracticeKind, string> = {
 };
 
 const empty: Record<PracticeKind, string> = {
-  reading: "目前没有适合出题的未读短文。尝试添加一篇包含明确数值事实的英文文章。",
+  reading: "目前没有适合出题的未读短文。尝试添加一篇包含明确事实或原因的英文文章。",
   transfer: "暂时找不到符合条件的新句子。收进更多词义，或增加语料后再试。",
   retention: "当前没有可用的复测题。请先完成陌生语境练习，并等到复测日。",
 };

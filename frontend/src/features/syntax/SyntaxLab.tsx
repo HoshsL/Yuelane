@@ -1,7 +1,6 @@
 import { Button } from "../../components/Controls";
 import { useMemo, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
-import { SYNTAX_SAMPLE } from "../../data/demo";
 import { apiPost } from "../../lib/api";
 import type {
   DependencyNode,
@@ -106,7 +105,7 @@ function DependencyTree({ nodes, depth = 0 }: { nodes: DependencyNode[]; depth?:
 }
 
 export function SyntaxLab() {
-  const [sentence, setSentence] = useState(SYNTAX_SAMPLE);
+  const [sentence, setSentence] = useState("");
   const [analysis, setAnalysis] = useState<SyntaxAnalysis | null>(null);
   const [foldedIds, setFoldedIds] = useState<Set<string>>(new Set());
   const [loading, setLoading] = useState(false);
@@ -163,18 +162,12 @@ export function SyntaxLab() {
           onChange={(event) => setSentence(event.target.value)}
           rows={4}
           maxLength={3000}
+          minLength={8}
+          placeholder="粘贴要拆解的英文句子"
+          required
         />
         <div className="form-actions">
-          <Button variant="secondary"
-            type="button"
-            onClick={() => {
-              setSentence(SYNTAX_SAMPLE);
-              setAnalysis(null);
-            }}
-          >
-            载入示例
-          </Button>
-          <Button variant="primary" type="submit" busy={loading}>
+          <Button variant="primary" type="submit" busy={loading} disabled={loading || sentence.trim().length < 8}>
             {loading ? "解析中" : "拆解句子"}
           </Button>
         </div>

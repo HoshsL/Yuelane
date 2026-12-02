@@ -1,7 +1,7 @@
 """Dictionary provider boundary with seed and ECDICT implementations.
 
 The differentiation module needs stable sense records rather than only word
-definitions. The seed provider supplies hand-curated context cues for demos;
+definitions. The seed provider supplies hand-curated context cues for common homographs;
 the ECDICT provider supplies broad vocabulary coverage from a local SQLite
 copy. ECDICT is an adapter, not a second mastery store.
 """

@@ -1,7 +1,6 @@
 import { Button } from "../../components/Controls";
 import { useEffect, useMemo, useState } from "react";
 import type { FormEvent } from "react";
-import { INDEPENDENCE_DEFAULTS } from "../../data/demo";
 import { apiGet, apiPost } from "../../lib/api";
 import type {
   IndependenceMetrics,
@@ -18,7 +17,6 @@ const METRIC_FIELDS: Array<{
   label: string;
   min: number;
   max: number;
-  step: number;
   unit: string;
 }> = [
   {
@@ -26,7 +24,6 @@ const METRIC_FIELDS: Array<{
     label: "无辅助理解正确率",
     min: 0,
     max: 100,
-    step: 1,
     unit: "%",
   },
   {
@@ -34,7 +31,6 @@ const METRIC_FIELDS: Array<{
     label: "词汇覆盖率",
     min: 0,
     max: 100,
-    step: 1,
     unit: "%",
   },
   {
@@ -42,7 +38,6 @@ const METRIC_FIELDS: Array<{
     label: "阅读速度",
     min: 0,
     max: 400,
-    step: 5,
     unit: "词/分",
   },
   {
@@ -50,7 +45,6 @@ const METRIC_FIELDS: Array<{
     label: "陌生语境迁移正确率",
     min: 0,
     max: 100,
-    step: 1,
     unit: "%",
   },
   {
@@ -58,7 +52,6 @@ const METRIC_FIELDS: Array<{
     label: "辅助依赖程度",
     min: 0,
     max: 100,
-    step: 1,
     unit: "%",
   },
 ];
@@ -179,9 +172,8 @@ function TrendChart({ items }: { items: IndependenceResult[] }) {
 }
 
 export function IndependenceIndex() {
-  const [metrics, setMetrics] = useState<IndependenceMetrics>(
-    INDEPENDENCE_DEFAULTS,
-  );
+  const [values, setValues] = useState<Partial<Record<keyof IndependenceMetrics, string>>>({});
+  const hasValues = METRIC_FIELDS.every(({ key }) => values[key]?.trim());
   const [note, setNote] = useState("");
   const [result, setResult] = useState<IndependenceResult | null>(null);
   const [history, setHistory] = useState<IndependenceResult[]>([]);
@@ -203,6 +195,14 @@ export function IndependenceIndex() {
 
   const assess = async (event: FormEvent) => {
     event.preventDefault();
+    if (!hasValues || loading) return;
+    const metrics: IndependenceMetrics = {
+      unaided_accuracy: Number(values.unaided_accuracy),
+      vocabulary_coverage: Number(values.vocabulary_coverage),
+      reading_speed_wpm: Number(values.reading_speed_wpm),
+      transfer_accuracy: Number(values.transfer_accuracy),
+      assistance_dependency: Number(values.assistance_dependency),
+    };
     setLoading(true);
     setError("");
     try {
@@ -243,24 +243,20 @@ export function IndependenceIndex() {
             请填写最近一次真实阅读或测试中的观测值。权重固定、计算可解释。
           </p>
           {METRIC_FIELDS.map((field) => (
-            <div className="metric-field" key={field.key}>
-              <div className="label-row">
-                <label htmlFor={`metric-${field.key}`}>{field.label}</label>
-                <output htmlFor={`metric-${field.key}`}>
-                  {metrics[field.key]} {field.unit}
-                </output>
-              </div>
-              <input
+            <div className="field metric-field" key={field.key}>
+              <label htmlFor={`metric-${field.key}`}>{field.label}（{field.unit}）</label>
+              <input className="input"
                 id={`metric-${field.key}`}
-                type="range"
+                type="number"
                 min={field.min}
                 max={field.max}
-                step={field.step}
-                value={metrics[field.key]}
+                step="any"
+                required
+                value={values[field.key] ?? ""}
                 onChange={(event) =>
-                  setMetrics((current) => ({
+                  setValues((current) => ({
                     ...current,
-                    [field.key]: Number(event.target.value),
+                    [field.key]: event.target.value,
                   }))
                 }
               />
@@ -276,7 +272,7 @@ export function IndependenceIndex() {
               maxLength={500}
             />
           </div>
-          <Button variant="primary" type="submit" busy={loading}>
+          <Button variant="primary" type="submit" busy={loading} disabled={loading || !hasValues}>
             {loading ? "正在计算" : "记录本次评估"}
           </Button>
         </form>
@@ -314,7 +310,6 @@ export function IndependenceIndex() {
           ) : (
             <div className="availability-note">
               <p>提交本次观测值后显示能力画像。</p>
-              <span>新评估不会使用虚构的演示数据生成趋势。</span>
             </div>
           )}
           {error ? <StatusMessage tone="error">{error}</StatusMessage> : null}
