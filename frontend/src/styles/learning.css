@@ -294,24 +294,27 @@
 }
 .activity-detail a { color: var(--yl-text-link); text-decoration: underline; }
 .ability-radar {
-  position: relative;
   inline-size: min(100%, 420px);
-  min-block-size: 220px;
-  aspect-ratio: 1.45;
   margin: var(--yl-space-4) auto 0;
 }
+.radar-plot { position: relative; inline-size: 100%; min-block-size: 220px; aspect-ratio: 1.45; }
 .ability-radar canvas, .radar-axes { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; }
 .radar-axes { font-size: var(--yl-text-caption-size); text-align: center; }
 .radar-axes > div { position: absolute; }
 .radar-axes dt { color: var(--yl-text-secondary); }
 .radar-axes dd { font-weight: var(--yl-weight-semibold); font-variant-numeric: tabular-nums; }
-.radar-axes > :is(:first-child, :nth-child(4)) { inset-inline-start: 50%; translate: -50% 0; }
-.radar-axes > :first-child { inset-block-start: 0; }
-.radar-axes > :nth-child(4) { inset-block-end: 0; }
-.radar-axes > :is(:nth-child(2), :nth-child(3)) { inset-inline-end: 0; }
-.radar-axes > :is(:nth-child(5), :nth-child(6)) { inset-inline-start: 0; }
-.radar-axes > :is(:nth-child(2), :nth-child(6)) { inset-block-start: 25%; }
-.radar-axes > :is(:nth-child(3), :nth-child(5)) { inset-block-end: 25%; }
+/* Four axes: top, right, bottom, left — same order as the canvas points. */
+.radar-axes > :nth-child(1) { inset-inline-start: 50%; inset-block-start: 0; translate: -50% 0; }
+.radar-axes > :nth-child(2) { inset-inline-end: 0; inset-block-start: 50%; translate: 0 -50%; }
+.radar-axes > :nth-child(3) { inset-inline-start: 50%; inset-block-end: 0; translate: -50% 0; }
+.radar-axes > :nth-child(4) { inset-inline-start: 0; inset-block-start: 50%; translate: 0 -50%; }
+.radar-empty {
+  margin-block-start: var(--yl-space-3);
+  color: var(--yl-text-secondary);
+  font-size: var(--yl-text-caption-size);
+  line-height: var(--yl-text-caption-lh);
+  text-align: center;
+}
 .reading-trend { display: block; width: 100%; height: 220px; margin-top: var(--yl-space-3); }
 .report-recent { margin-top: var(--yl-space-4); }
 .report-recent li + li { border-top: 1px solid var(--yl-border-default); }
