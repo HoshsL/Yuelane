@@ -19,10 +19,8 @@ import { LibraryShell, MobileMenu, SectionPage } from "./Shell";
 import { useAppearance } from "./appearance";
 import { readerId, sections, useNavigation } from "./navigation";
 import { UserPage } from "../features/user/UserPage";
-import { Onboarding } from "../features/user/Onboarding";
 import { Welcome } from "../features/user/Welcome";
-import { listProfiles, readMe } from "../lib/users";
-import type { Me } from "../lib/users";
+import { listProfiles } from "../lib/users";
 
 function plainClick(event: MouseEvent) {
   return !event.defaultPrevented && event.button === 0 && !(event.metaKey || event.ctrlKey || event.shiftKey || event.altKey);
@@ -39,8 +37,6 @@ export function App() {
   const [readError, setReadError] = useState<{ id: number; kind: "missing" | "network" }>();
   const [isBookmarking, setIsBookmarking] = useState(false);
   const [bookmarkError, setBookmarkError] = useState("");
-  const [me, setMe] = useState<Me | null>(null);
-  const [meLoaded, setMeLoaded] = useState(false);
   const [needsWelcome, setNeedsWelcome] = useState(false);
   const bookmarking = useRef(false);
   const opened = useRef(new Map<number, Article>());
@@ -76,22 +72,11 @@ export function App() {
 
   useEffect(() => {
     let live = true;
-    // A fresh install has no profiles at all. Do not call readMe in that case:
-    // the welcome page owns the first write, and every other endpoint needs a
-    // profile before it can answer.
+    // A fresh install has no profile. The welcome page owns the first write;
+    // every other endpoint needs a profile before it can answer.
     listProfiles()
-      .then((people) => {
-        if (!live) return;
-        if (!people.length) {
-          setNeedsWelcome(true);
-          setMeLoaded(true);
-          return;
-        }
-        return readMe()
-          .then((value) => { if (live) setMe(value); })
-          .finally(() => { if (live) setMeLoaded(true); });
-      })
-      .catch(() => { if (live) { setMe(null); setMeLoaded(true); } });
+      .then((people) => { if (live && !people.length) setNeedsWelcome(true); })
+      .catch(() => { /* Discovery will surface its own load error. */ });
     return () => { live = false; };
   }, []);
 
@@ -219,11 +204,6 @@ export function App() {
 
   function afterWelcome() {
     setNeedsWelcome(false);
-    setMeLoaded(false);
-    readMe()
-      .then(setMe)
-      .catch(() => setMe(null))
-      .finally(() => setMeLoaded(true));
   }
 
   const pages = {
@@ -238,8 +218,7 @@ export function App() {
 
   if (needsWelcome) return <Welcome onDone={afterWelcome} />;
 
-  return (<>
-    {meLoaded && me && !me.profile.onboarded_at && <Onboarding me={me} onDone={setMe} />}
+  return (
     <div onClick={follow} id="route-view">
       {navigation.path === "/labs" ? <LabsWorkspace /> : id ? article
         ? <Reader key={id} article={article} settings={settings} setSettings={updateSettings} onBack={back}
@@ -250,5 +229,5 @@ export function App() {
       {dialog === "menu" && <MobileMenu path={navigation.path} close={closeDialog} />}
       {dialog === "import" && <ImportDialog onClose={closeDialog} onImport={afterImport} />}
     </div>
-  </>);
+  );
 }

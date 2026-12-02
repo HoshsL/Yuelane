@@ -43,6 +43,7 @@ def create_first_profile(payload: FirstUserIn, session: Session = Depends(get_db
     user = User(
         id=DEFAULT_USER_ID,
         name=name,
+        onboarded_at=utcnow(),
         settings={"survey": payload.survey, "feeds": payload.feeds},
     )
     session.add(user)

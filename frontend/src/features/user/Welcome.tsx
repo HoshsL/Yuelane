@@ -3,7 +3,7 @@ import { ArrowLeft, ArrowRight } from "lucide-react";
 import { Button, Icon } from "../../components/Controls";
 import { ApiError } from "../../lib/api";
 import { setCurrentUserId } from "../../lib/currentUser";
-import { createFirstUser, listPresetFeeds } from "../../lib/users";
+import { createFirstUser, listDictionaryEntries, listPresetFeeds, seedBaseline } from "../../lib/users";
 import type { FeedSetting, Profile } from "../../lib/users";
 
 const QUESTIONS = [
@@ -38,6 +38,37 @@ const REASONS: Record<string, string> = {
   "KFF Health News": "健康政策，叙述清楚",
   "Open Culture": "文化短篇，篇幅轻，容易读完",
 };
+
+/**
+ * Seed TideFade from the stated level, without a second questionnaire.
+ * The bundled dictionary is frequency-ranked, so a higher level samples
+ * further down the list and starts with less assistance.
+ */
+async function seedLevel(levelIndex: number) {
+  const entries = await listDictionaryEntries();
+  const usable = entries.filter(
+    (entry) => /^[A-Za-z]+$/.test(entry.lemma) && entry.definition_zh.length <= 40,
+  );
+  const bands = [0, 40, 85, 140];
+  const pool = usable.slice(bands[Math.min(levelIndex, bands.length - 1)]);
+  const source = pool.length >= 12 ? pool : usable;
+  const step = Math.max(1, Math.floor(source.length / 12));
+  const chosen: typeof entries = [];
+  for (let index = 0; index < source.length && chosen.length < 12; index += step) {
+    chosen.push(source[index]);
+  }
+  if (!chosen.length) return;
+  const level = Math.min(3, Math.max(0, levelIndex));
+  const summary = {
+    known: level === 3 ? chosen.length : 0,
+    partial: level === 1 || level === 2 ? chosen.length : 0,
+    unknown: level === 0 ? chosen.length : 0,
+  };
+  await seedBaseline({
+    assessments: chosen.map((entry) => ({ sense_key: entry.sense_key, level })),
+    summary: { ...summary, self_level: level },
+  });
+}
 
 /** The opening spread: an editorial poster and a short, skippable interview. */
 export function Welcome({ onDone }: { onDone: (id: number) => void }) {
@@ -104,6 +135,14 @@ export function Welcome({ onDone }: { onDone: (id: number) => void }) {
         feeds,
       });
       setCurrentUserId(profile.id);
+      const levelIndex = Number(answers.level_index);
+      if (Number.isInteger(levelIndex) && levelIndex >= 0 && levelIndex <= 3) {
+        try {
+          await seedLevel(levelIndex);
+        } catch {
+          // The profile is usable without a calibrated baseline.
+        }
+      }
       onDone(profile.id);
     } catch (reason) {
       setError(reason instanceof ApiError ? reason.message : "档案没能建立，请再试一次。");

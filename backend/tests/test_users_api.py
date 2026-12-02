@@ -145,6 +145,7 @@ def test_a_fresh_install_has_no_profile_until_welcome(monkeypatch) -> None:
             )
             assert created.status_code == 201
             assert created.json()["name"] == "小林"
+            assert created.json()["onboarded_at"]
 
             me = client.get("/api/v1/users/me").json()
             assert me["profile"]["name"] == "小林"

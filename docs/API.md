@@ -423,7 +423,7 @@
 }
 ```
 
-调查答案原样存入该档案的 `settings.survey`；`goal` 用来在引导末尾推荐来源，`level_index` 决定词形自测取词段位，两者都服务于 TideFade 的初始化。`feeds` 是用户一键添加的订阅源，之后「更新外刊」只抓这些。本机已有档案时返回 `409 already_bootstrapped`；后续档案用 `POST /users` 创建。
+调查答案原样存入该档案的 `settings.survey`；`goal` 用来在引导末尾推荐来源，`level_index` 决定从词典哪一段取词写入 `POST /users/me/baseline`，两者都服务于 TideFade 的初始化。首个档案建档即视为已完成引导，应用不会再显示第二层引导。`feeds` 是用户一键添加的订阅源，之后「更新外刊」只抓这些。本机已有档案时返回 `409 already_bootstrapped`；后续档案用 `POST /users` 创建。
 
 ### `GET /users/presets`
 
