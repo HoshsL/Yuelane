@@ -99,8 +99,8 @@ export function MastheadSearch() {
         event.stopPropagation();
         clearOrClose();
       }}>
-      <button ref={trigger} className="icon-button masthead-search-trigger" type="button" aria-label="搜索文章"
-        title="搜索文章" aria-expanded={open} aria-controls={panelId} aria-keyshortcuts="Control+K Meta+K"
+      <IconButton ref={trigger} className="masthead-search-trigger" icon={Search} label="搜索文章"
+        aria-expanded={open} aria-controls={panelId} aria-keyshortcuts="Control+K Meta+K"
         inert={open} onClick={show} />
       <div className="masthead-search-surface" aria-hidden="true"><Icon icon={Search} size={20} /></div>
       <div id={panelId} className="masthead-search-panel" inert={!open}>

@@ -266,7 +266,7 @@ export function IndependenceIndex() {
           ))}
           <div className="field">
             <label htmlFor="independence-note">备注（可选）</label>
-            <input
+            <input className="input"
               id="independence-note"
               value={note}
               onChange={(event) => setNote(event.target.value)}

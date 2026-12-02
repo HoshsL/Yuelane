@@ -1,7 +1,7 @@
+import { Tabs } from "../../components/Tabs";
 import { useEffect, useId, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { ArrowUpRight, ChevronDown, Plus } from "lucide-react";
-import { ActiveIndicator } from "../../components/ActiveIndicator";
 import { ActionLink, Button, Icon, Modal, SearchInput, SelectControl } from "../../components/Controls";
 import { ResultsMotion } from "../../components/ResultsMotion";
 import { articleHref } from "../../lib/articles";
@@ -171,13 +171,9 @@ export function Vocabulary({ active }: { active: boolean }) {
         <a href="/review">今日待复习 <strong>{counts.due}</strong></a>
       </div>
       <div className="word-controls">
-        <div className="theme-tabs" role="group" aria-label="掌握状态">
-          {filters.map((value) => <button type="button" key={value} aria-pressed={filter === value}
-            onClick={() => { setFilter(value); setLimit(6); }}>
-            <span data-indicator-label>{value}</span>
-          </button>)}
-          <ActiveIndicator selection={filter} activeSelector='[aria-pressed="true"]' />
-        </div>
+        <Tabs label="掌握状态" value={filter}
+          items={filters.map((value) => ({ id: value, label: value }))}
+          onChange={(next) => { setFilter(next as typeof filter); setLimit(6); }} />
         <div className="word-controls-fields">
           <SearchInput withIcon ref={search} className="word-search" aria-label="搜索生词" placeholder="搜索生词或语境" value={query}
             onChange={(event) => { setQuery(event.target.value); setLimit(6); }} />

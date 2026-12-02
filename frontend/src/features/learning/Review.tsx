@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowRight, X } from "lucide-react";
-import { ActionLink, Button, Icon } from "../../components/Controls";
+import { ActionLink, Button, Icon, IconLink } from "../../components/Controls";
 import { ApiError } from "../../lib/api";
 import { gradeCard, loadEchoCandidates, loadForecast, loadReviewQueue, recordEchoAttempt } from "../../lib/learning";
 import type { EchoCandidate, ReviewCard } from "../../lib/learning";
@@ -187,7 +187,7 @@ function ReviewDeck({ cards, echo }: { cards: ReviewCard[]; echo: Map<number, Ec
   return <div className="review-session" onKeyDown={onKey}>
     <header className="review-session-bar">
       <div className="shell-width">
-        <a href="/review" className="icon-button" aria-label="退出复习" ref={close}><Icon icon={X} size={20} /></a>
+        <IconLink href="/review" icon={X} label="退出复习" ref={close} />
         <div className="review-progress">
           <progress className="study-progress" value={index} max={cards.length || 1} aria-label="已完成复习" />
           <span aria-live="polite">{index} / {cards.length}</span>

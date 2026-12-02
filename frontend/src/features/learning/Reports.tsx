@@ -1,6 +1,6 @@
+import { Tabs } from "../../components/Tabs";
 import { useMemo, useState } from "react";
 import { ArrowUpRight, BookOpen } from "lucide-react";
-import { ActiveIndicator } from "../../components/ActiveIndicator";
 import { Icon } from "../../components/Controls";
 import { articleHref } from "../../lib/articles";
 import type { StudyReport } from "./types";
@@ -31,10 +31,9 @@ function ReportBody({ data, period, setPeriod, theme }: {
   const reviewed = shown.reduce((sum, day) => sum + day.reviewed, 0);
   const retained = shown.reduce((sum, day) => sum + day.retained, 0);
   return <StudyPage title="学习报告"
-    aside={<div className="theme-tabs" role="group" aria-label="报告周期">
-      {ranges.map(({ label }, index) => <button key={label} type="button" aria-pressed={period === index} onClick={() => setPeriod(index)}><span data-indicator-label>{label}</span></button>)}
-      <ActiveIndicator selection={String(period)} activeSelector='[aria-pressed="true"]' />
-    </div>}>
+    aside={<Tabs label="报告周期" value={String(period)}
+      items={ranges.map(({ label }, index) => ({ id: String(index), label }))}
+      onChange={(id) => setPeriod(Number(id))} />}>
     <dl className="report-metrics">
       <div><dt>阅读时长</dt><dd>{minutes >= 60 && <>{Math.floor(minutes / 60)}<small> 小时 </small></>}{minutes % 60}<small> 分钟</small></dd></div>
       <div><dt>阅读文章</dt><dd>{knownArticles}<small> 篇</small></dd></div>

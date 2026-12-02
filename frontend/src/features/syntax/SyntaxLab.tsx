@@ -157,7 +157,7 @@ export function SyntaxLab() {
       />
       <form className="lab-input-panel" onSubmit={analyze}>
         <label htmlFor="syntax-input">英文句子</label>
-        <textarea
+        <textarea className="input"
           id="syntax-input"
           value={sentence}
           onChange={(event) => setSentence(event.target.value)}

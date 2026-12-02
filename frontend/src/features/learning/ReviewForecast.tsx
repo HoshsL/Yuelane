@@ -1,6 +1,6 @@
+import { Tabs } from "../../components/Tabs";
 import { useState } from "react";
 import type { CSSProperties } from "react";
-import { ActiveIndicator } from "../../components/ActiveIndicator";
 
 type Period = 7 | 30;
 type Bucket = { label: string; detail: string; count: number };
@@ -44,11 +44,12 @@ export function ReviewForecast({ forecast, due }: { forecast?: number[]; due: nu
   return <section className="review-forecast" aria-labelledby="forecast-heading">
     <div className="review-forecast-heading">
       <h2 className="section-title" id="forecast-heading">未来复习安排</h2>
-      {values && <div className="theme-tabs" role="group" aria-label="预测周期">
-        {([7, 30] as const).map((option) => <button key={option} type="button" aria-pressed={period === option}
-          onClick={() => { if (option !== period) { setPeriod(option); setSelected(undefined); setHasSwitched(true); } }}><span data-indicator-label>近 {option} 天</span></button>)}
-        <ActiveIndicator selection={String(period)} activeSelector='[aria-pressed="true"]' />
-      </div>}
+      {values && <Tabs label="预测周期" value={String(period)}
+        items={([7, 30] as const).map((option) => ({ id: String(option), label: `近 ${option} 天` }))}
+        onChange={(id) => {
+          const next = Number(id);
+          if (next !== period) { setPeriod(next as 7 | 30); setSelected(undefined); setHasSwitched(true); }
+        }} />}
     </div>
     {values ? <>
       <div key={period} className="review-chart" data-animate={hasSwitched || undefined} role="group" aria-label={period === 7 ? "未来 7 天的每日复习安排" : "未来 30 天按周汇总的复习安排"}>

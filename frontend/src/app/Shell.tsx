@@ -2,6 +2,7 @@ import type { PropsWithChildren } from "react";
 import { FlaskConical, Menu, Monitor, Moon, Sun } from "lucide-react";
 import logo from "../../../design-system/logo.svg";
 import { ActiveIndicator } from "../components/ActiveIndicator";
+import { IconLink } from "../components/Controls";
 import { ActionLink, IconButton, Modal } from "../components/Controls";
 import { MastheadSearch } from "../features/library/MastheadSearch";
 import { sections } from "./navigation";
@@ -31,9 +32,7 @@ export function Masthead({ path, onMenu, appearance }: { path: string; onMenu: (
         </nav>
         <div className="masthead-actions">
           <MastheadSearch key={path} />
-          <a className="icon-button" href="/labs" aria-label="学习实验室" title="学习实验室">
-            <FlaskConical size={18} />
-          </a>
+          <IconLink icon={FlaskConical} label="学习实验室" href="/labs" />
           <IconButton className="theme-trigger" icon={appearances[appearance.mode].icon} iconSize={20}
             label={"当前：" + appearances[appearance.mode].label + "，切换到" + appearances[appearance.next].label}
             onClick={appearance.cycle} />

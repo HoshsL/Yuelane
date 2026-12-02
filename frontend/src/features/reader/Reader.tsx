@@ -46,13 +46,12 @@ export function ReaderState({ error, onBack, onRetry }: {
 
 function ReaderControl({ text, icon, ...props }: ComponentProps<typeof IconButton> & { text: string }) {
   return (
-    <button type="button" className="reader-control icon-button" id={props.id} aria-label={props.label} title={props.label}
+    <IconButton className="reader-control" icon={icon} label={props.label} id={props.id}
       data-reader-popover-trigger={props["aria-expanded"] !== undefined ? "" : undefined}
       onClick={props.onClick} disabled={props.disabled} aria-disabled={props["aria-disabled"]}
       aria-pressed={props["aria-pressed"]} aria-controls={props["aria-controls"]} aria-expanded={props["aria-expanded"]}>
-      <Icon icon={icon} size={18} />
       <span>{text}</span>
-    </button>
+    </IconButton>
   );
 }
 

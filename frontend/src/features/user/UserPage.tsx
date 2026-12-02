@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Check, Plus, Trash2, UserRound } from "lucide-react";
 import { FeedPicker } from "./FeedPicker";
-import { ActiveIndicator } from "../../components/ActiveIndicator";
+import { Tabs } from "../../components/Tabs";
 import { Button, Icon, IconButton } from "../../components/Controls";
 import { ApiError } from "../../lib/api";
 import { currentUserId, setCurrentUserId, USER_CHANGED } from "../../lib/currentUser";
@@ -124,25 +124,8 @@ export function UserPage() {
 
   return <StudyPage title="用户">
     <div className="user-page">
-      <div className="theme-tabs" role="tablist" aria-label="用户设置"
-        onKeyDown={(event) => {
-          const index = TABS.findIndex((item) => item.id === tab);
-          let next = index;
-          if (event.key === "ArrowRight") next = (index + 1) % TABS.length;
-          else if (event.key === "ArrowLeft") next = (index - 1 + TABS.length) % TABS.length;
-          else if (event.key === "Home") next = 0;
-          else if (event.key === "End") next = TABS.length - 1;
-          else return;
-          event.preventDefault();
-          setTab(TABS[next].id);
-          (event.currentTarget.querySelectorAll<HTMLElement>('[role="tab"]')[next])?.focus();
-        }}>
-        {TABS.map((item) => <button key={item.id} type="button" role="tab"
-          aria-selected={tab === item.id} tabIndex={tab === item.id ? 0 : -1}
-          onClick={() => setTab(item.id)}>
-          <span data-indicator-label>{item.label}</span></button>)}
-        <ActiveIndicator selection={tab} activeSelector='[aria-selected="true"]' />
-      </div>
+      <Tabs role="tablist" label="用户设置" value={tab} items={TABS}
+        onChange={(id) => setTab(id as Tab)} />
       {error && <p className="error-text" role="alert">{error}</p>}
       {notice && <p className="user-notice" role="status">{notice}</p>}
 
