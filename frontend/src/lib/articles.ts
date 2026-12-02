@@ -38,13 +38,19 @@ export type ArticleSummary = {
   reading: ReadingState;
   origin: Origin;
   difficulty: Difficulty | null;
+  difficulty_score?: number | null;
   original_url: string | null;
   group_id: number | null;
   has_history: boolean;
 };
 
 export type Article = ArticleSummary & { uid?: string; paragraphs: { position: number; text: string }[] };
-export type DiscoveryReading = { recommended: ArticleSummary | null; continuation: ArticleSummary | null; feeds_configured: boolean };
+export type DiscoveryReading = {
+  recommended: ArticleSummary | null;
+  continuation: ArticleSummary | null;
+  recommendation_reason?: string | null;
+  feeds_configured: boolean;
+};
 export type ArticleGroup = { id: number; name: string };
 export type ArticlePage = { items: ArticleSummary[]; has_more: boolean };
 export type ImportFields = { title: string; source: string; author: string; topic: Topic; text: string };

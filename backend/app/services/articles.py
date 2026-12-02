@@ -4,6 +4,7 @@ import re
 from math import ceil
 from uuid import UUID, uuid5
 
+from app.algorithms.readability import difficulty_band, difficulty_score
 from app.algorithms.text import split_sentences
 from app.models.article import Article, Paragraph
 from app.schemas.article import ArticleImport
@@ -25,12 +26,15 @@ def prepare_article(data: ArticleImport) -> Article:
         Paragraph(position=index, text=re.sub(r"[ \t]*\n[ \t]*", " ", part))
         for index, part in enumerate(blocks)
     ]
+    score = difficulty_score(paragraph.text for paragraph in paragraphs)
     return Article(
         title=data.title,
         source=data.source or None,
         author=data.author or None,
         topic=data.topic.value,
         reading_minutes=max(1, ceil(len(WORD.findall(text)) / 220)),
+        difficulty=difficulty_band(score) if score is not None else None,
+        difficulty_score=score,
         paragraphs=paragraphs,
     )
 
@@ -46,6 +50,7 @@ def reading_sentences(article: Article) -> list[ReadingSentence]:
                         SENTENCE_NAMESPACE, f"{article.uid}:{paragraph.position}:{index}"
                     ),
                     text=text,
+                    difficulty_score=article.difficulty_score if article.difficulty_score is not None else 50,
                 )
             )
     return sentences

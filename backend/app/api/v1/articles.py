@@ -34,7 +34,7 @@ from app.schemas.article import (
     Topic,
 )
 from app.schemas.lexicon import ArticleMarksOut, ParagraphMarkOut
-from app.services import reading_integration, reading_marks
+from app.services import reading_integration, reading_marks, recommendations
 from app.services.articles import prepare_article, reading_sentences
 from app.services import users as user_service
 from app.services.article_feeds import refresh_feeds
@@ -54,13 +54,17 @@ def get_edition(db: Database, user_id: int = Depends(current_user_id)) -> Editor
 
 @router.get("/discovery", response_model=DiscoveryReading)
 def get_discovery(db: Database, user_id: int = Depends(current_user_id)) -> DiscoveryReading:
-    recommendation, continuation = articles.discovery_reading(db, user_id=user_id)
-    found = [item for item in (recommendation, continuation) if item is not None]
+    user = db.get(User, user_id)
+    recommendation = recommendations.next_reading(db, user=user)
+    continuation = articles.last_unfinished(db, user_id=user_id)
+    recommended = recommendation.article if recommendation else None
+    found = [item for item in (recommended, continuation) if item is not None]
     articles.attach_reading(db, user_id=user_id, articles=found)
     return DiscoveryReading(
-        recommended=ArticleSummary.model_validate(recommendation) if recommendation else None,
+        recommended=ArticleSummary.model_validate(recommended) if recommended else None,
         continuation=ArticleSummary.model_validate(continuation) if continuation else None,
-        feeds_configured=bool(user_service.effective_feeds(db, user=db.get(User, user_id))),
+        recommendation_reason=recommendation.reason if recommendation else None,
+        feeds_configured=bool(user_service.effective_feeds(db, user=user)),
     )
 
 

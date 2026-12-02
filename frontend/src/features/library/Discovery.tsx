@@ -30,6 +30,7 @@ export function Discovery({ library, onImport, onBookmark, isBookmarking, bookma
   }, [refreshStatus]);
   const recommended = library.reading.data?.recommended;
   const continuation = library.reading.data?.continuation;
+  const recommendationReason = library.reading.data?.recommendation_reason;
   const feature = continuation ?? recommended;
 
   async function refresh() {
@@ -63,6 +64,7 @@ export function Discovery({ library, onImport, onBookmark, isBookmarking, bookma
             </h3>
             {feature.intro && <p className="hero-intro" lang="en">{feature.intro}</p>}
             <ArticleMeta article={feature} history={Boolean(continuation)} />
+            {!continuation && recommendationReason && <p className="discovery-note">{recommendationReason}</p>}
             {continuation && <progress className="resume-progress" value={continuation.reading.fraction} max={1}
               aria-label="文章阅读进度" />}
             <div className="hero-actions">
@@ -75,7 +77,9 @@ export function Discovery({ library, onImport, onBookmark, isBookmarking, bookma
             {bookmarkError && <p className="error-text" role="alert">{bookmarkError}</p>}
           </> : library.reading.failed
             ? <div className="list-message"><p role="alert">今日推荐暂时无法载入。</p><Button onClick={library.reload}>重试</Button></div>
-            : <p role="status" className="discovery-note">{library.reading.data ? "文章库还没有文章。点「更新外刊」抓取订阅源，或用「导入文章」粘贴英文原文。" : "正在载入推荐…"}</p>}
+            : <p role="status" className="discovery-note">{library.reading.data
+              ? "暂无待开始的推荐。可从分类浏览选篇文章，或导入英文原文。"
+              : "正在载入推荐…"}</p>}
         </div>
         {feature?.cover && <img className="article-cover" src={feature.cover.src}
           srcSet={feature.cover.srcSet} sizes="(max-width: 767px) 90vw, 548px" width={1104} height={736}

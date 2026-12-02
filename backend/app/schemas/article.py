@@ -71,6 +71,7 @@ class ArticleSummary(BaseModel):
     reading: ReadingState
     origin: Origin = Origin.IMPORTED
     difficulty: Difficulty | None = None
+    difficulty_score: int | None = None
     original_url: str | None = None
     group_id: int | None = None
     has_history: bool = False
@@ -101,6 +102,7 @@ class EditorialEdition(BaseModel):
 class DiscoveryReading(BaseModel):
     recommended: ArticleSummary | None
     continuation: ArticleSummary | None
+    recommendation_reason: str | None = None
     feeds_configured: bool
 
 

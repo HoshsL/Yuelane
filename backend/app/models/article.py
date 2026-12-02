@@ -26,6 +26,7 @@ class Article(Base):
     reading_minutes: Mapped[int]
     origin: Mapped[str] = mapped_column(String(16), default="imported")
     difficulty: Mapped[str | None] = mapped_column(String(16))
+    difficulty_score: Mapped[int | None]
     original_url: Mapped[str | None] = mapped_column(String(2048), unique=True)
     group_id: Mapped[int | None] = mapped_column(ForeignKey("article_groups.id"))
 

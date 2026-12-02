@@ -1,7 +1,5 @@
 """Queries for the local article library."""
 
-from datetime import datetime, timezone
-
 from sqlalchemy import and_, or_, select
 from sqlalchemy.orm import Session
 
@@ -54,8 +52,8 @@ def editorial_articles(db: Session) -> list[Article]:
     return list(db.scalars(statement.limit(4)))
 
 
-def discovery_reading(db: Session, *, user_id: int) -> tuple[Article | None, Article | None]:
-    continuation = db.scalar(
+def last_unfinished(db: Session, *, user_id: int) -> Article | None:
+    return db.scalar(
         select(Article)
         .join(
             LocalReadingState,
@@ -68,14 +66,16 @@ def discovery_reading(db: Session, *, user_id: int) -> tuple[Article | None, Art
         .order_by(LocalReadingState.last_read_at.desc().nulls_last(), Article.id.desc())
         .limit(1)
     )
-    recommendation = select(Article).where(
-        Article.origin == Origin.ONLINE.value,
-    ).order_by(Article.edition_rank.asc().nulls_last(), Article.id.desc())
-    if continuation is not None:
-        recommendation = recommendation.where(Article.id != continuation.id)
-    pool = list(db.scalars(recommendation.limit(7)))
-    day = datetime.now(timezone.utc).date().toordinal()
-    return (pool[day % len(pool)] if pool else None), continuation
+
+
+def unread_candidates(db: Session, *, user_id: int, limit: int) -> list[Article]:
+    statement = select(Article).outerjoin(
+        LocalReadingState,
+        and_(LocalReadingState.article_id == Article.id, LocalReadingState.user_id == user_id),
+    ).where(
+        or_(LocalReadingState.article_id.is_(None), LocalReadingState.fraction == 0),
+    ).order_by(Article.id.desc()).limit(limit)
+    return list(db.scalars(statement))
 
 
 def has_paragraph(db: Session, article_id: int, index: int) -> bool:

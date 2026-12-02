@@ -6,7 +6,7 @@
 
 | 任务 | 优先查阅 | 重点 |
 | --- | --- | --- |
-| 产品范围或阶段 | [产品概要](./PRODUCT_BRIEF.md)、[功能规划](./FEATURES.md)、[路线图](./ROADMAP.md)、[决策记录](./DECISIONS.md) | 区分已实现、规划中和待确认事项。 |
+| 产品范围或阶段 | [产品概要](./PRODUCT_BRIEF.md)、[功能规划](./FEATURES.md)、[路线图](./ROADMAP.md)、[自适应阅读交付路线](./ADAPTIVE_READING.md)、[决策记录](./DECISIONS.md) | 区分已实现、规划中和待确认事项。 |
 | 架构、数据或 API | [技术架构](./ARCHITECTURE.md)、[核心数据模型](./DATA_MODEL.md)、[功能 API](./API.md)、[学习与差异化功能算法](./ALGORITHM.md)、[差异化模块对接说明](./INTEGRATION.md) | 保持本地优先、模块边界和私有数据隔离；核对证据、降级与指数口径，以及阅读模块与差异化模块的对接约定。 |
 | AI 参与项目协作 | [AI 辅助代码审查](./AI_COLLABORATION.md) | 每个 PR 只审一次；了解接口配置、发送范围和人工复核要求。 |
 | 页面布局、品牌或交互 | [设计语言](./design-language.md)的对应章节、[页面布局原型](../design-system/layouts.html) | 查看目标页面、断点、交互层级和设计红线。 |

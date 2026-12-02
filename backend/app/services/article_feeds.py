@@ -118,7 +118,8 @@ def _feed_articles(feed: OnlineFeed) -> list[Article]:
             title=title[:180], text=text, topic=feed.topic, source=feed.source, author=author[:120],
         ))
         article.origin = Origin.ONLINE.value
-        article.difficulty = feed.difficulty.value if feed.difficulty else None
+        if feed.difficulty:
+            article.difficulty = feed.difficulty.value
         article.original_url = original
         article.intro = article.paragraphs[0].text[:170].strip()
         found.append(article)
