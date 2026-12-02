@@ -95,8 +95,8 @@ class SenseMarksOut(BaseModel):
 class ParagraphMarkOut(BaseModel):
     """One marked word placed in its paragraph, with its assistance level."""
 
-    word_sense_id: int
-    sense_key: str
+    word_sense_id: int | None
+    sense_key: str | None
     lemma: str
     surface: str
     paragraph_index: int

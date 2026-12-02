@@ -54,6 +54,8 @@ def test_profiles_do_not_share_reading_progress(client) -> None:
     headers = {"X-Yuelane-User": str(other)}
 
     assert client.get(f"/api/v1/articles/{article['id']}", headers=headers).json()["reading"]["fraction"] == 0
+    assert client.get("/api/v1/insights/report").json()["articles"][0]["progress"] == 60
+    assert client.get("/api/v1/insights/report", headers=headers).json()["articles"] == []
 
 
 def test_onboarding_settings_are_saved_per_profile(client) -> None:

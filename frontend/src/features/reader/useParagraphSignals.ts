@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import type { RefObject } from "react";
 import { loadTideMap, reportParagraphEvent } from "../../lib/learning";
 import type { ParagraphSignal } from "../../lib/learning";
@@ -8,20 +8,14 @@ type Payload = Parameters<typeof reportParagraphEvent>[1];
 /**
  * Watch which paragraph the reader is actually in and report the behaviour.
  *
- * Two rules keep the signal honest: a paragraph is "current" only while it holds
- * the largest share of the viewport, and re-entering a paragraph already seen
- * this session is reported as a repeat read rather than a fresh look. The server
- * still drops implausible dwell times, so this side does not have to guess.
+ * Count the most visible paragraph while the page is in the foreground.
  */
 export function useParagraphSignals(
   articleUid: string | undefined,
   body: RefObject<HTMLDivElement | null>,
 ) {
   const [signals, setSignals] = useState<ParagraphSignal[]>([]);
-  const [current, setCurrent] = useState<number | null>(null);
-  const currentRef = useRef<number | null>(null);
-  const enteredAt = useRef(0);
-  const seen = useRef(new Set<number>());
+  const [revision, setRevision] = useState(0);
 
   useEffect(() => {
     if (!articleUid) return;
@@ -30,64 +24,88 @@ export function useParagraphSignals(
       .then((map) => { if (live) setSignals(map.paragraphs); })
       .catch(() => { if (live) setSignals([]); });
     return () => { live = false; };
-  }, [articleUid, current]);
+  }, [articleUid, revision]);
 
   useEffect(() => {
     const node = body.current;
     if (!articleUid || !node) return;
+    const uid = articleUid;
+    const seen = new Set<number>();
+    let current: number | null = null;
+    let suspended: number | null = null;
+    let enteredAt = 0;
+    let active = true;
 
     function send(payload: Payload) {
-      void reportParagraphEvent(articleUid as string, payload).catch(() => {});
+      void reportParagraphEvent(uid, payload).then(() => {
+        if (active && payload.event_type !== "paragraph_enter") setRevision((value) => value + 1);
+      }).catch(() => {});
     }
 
     function leave() {
-      if (currentRef.current === null) return;
-      const dwell = Math.max(0, (Date.now() - enteredAt.current) / 1000);
-      send({ paragraph_index: currentRef.current, event_type: "paragraph_exit", dwell_seconds: dwell });
-      currentRef.current = null;
+      if (current === null) return;
+      const dwell = Math.max(0, (performance.now() - enteredAt) / 1000);
+      send({ paragraph_index: current, event_type: "paragraph_exit", dwell_seconds: dwell });
+      current = null;
     }
 
-    function enter(index: number) {
-      if (seen.current.has(index)) send({ paragraph_index: index, event_type: "repeat_read" });
-      seen.current.add(index);
+    function enter(index: number, resumed: boolean) {
+      if (seen.has(index) && !resumed) send({ paragraph_index: index, event_type: "repeat_read" });
+      seen.add(index);
       send({ paragraph_index: index, event_type: "paragraph_enter" });
-      currentRef.current = index;
-      enteredAt.current = Date.now();
-      setCurrent(index);
+      current = index;
+      enteredAt = performance.now();
     }
 
     const ratios = new Map<number, number>();
-    const observer = new IntersectionObserver((entries) => {
-      for (const entry of entries) {
-        const index = Number((entry.target as HTMLElement).dataset.paragraph);
-        if (Number.isFinite(index)) ratios.set(index, entry.intersectionRatio);
-      }
+    function updateCurrent() {
+      if (document.hidden) return;
       let best: number | null = null;
       let top = 0;
       for (const [index, ratio] of ratios) {
         if (ratio > top) { top = ratio; best = index; }
       }
-      if (best !== null && best !== currentRef.current) {
+      if (best === current) return;
+      leave();
+      if (best !== null) enter(best, best === suspended);
+      suspended = null;
+    }
+
+    function onVisibility() {
+      if (document.hidden) {
+        suspended = current;
         leave();
-        enter(best);
+      } else {
+        updateCurrent();
       }
+    }
+
+    const observer = new IntersectionObserver((entries) => {
+      for (const entry of entries) {
+        const index = Number((entry.target as HTMLElement).dataset.paragraph);
+        if (Number.isFinite(index)) ratios.set(index, entry.intersectionRatio);
+      }
+      updateCurrent();
     }, { threshold: [0, 0.2, 0.5, 0.8, 1] });
 
     node.querySelectorAll<HTMLElement>("p[data-paragraph]").forEach((paragraph) => observer.observe(paragraph));
+    document.addEventListener("visibilitychange", onVisibility);
     return () => {
+      active = false;
+      document.removeEventListener("visibilitychange", onVisibility);
       observer.disconnect();
       leave();
     };
   }, [articleUid, body]);
 
-  function reportLookup(wordSenseId: number) {
-    if (!articleUid || currentRef.current === null) return;
+  function reportLookup(paragraphIndex: number, wordSenseId: number | null) {
+    if (!articleUid) return;
     void reportParagraphEvent(articleUid, {
-      paragraph_index: currentRef.current,
+      paragraph_index: paragraphIndex,
       event_type: "lookup",
-      word_sense_id: wordSenseId,
-    }).catch(() => {});
+      word_sense_id: wordSenseId ?? undefined,
+    }).then(() => setRevision((value) => value + 1)).catch(() => {});
   }
 
-  return { signals, current, reportLookup };
+  return { signals, reportLookup };
 }

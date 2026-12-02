@@ -349,7 +349,6 @@
 .sense-mark[data-kept] { border-bottom-color: var(--yl-sea-300); }
 .sense-mark[data-level="1"] { border-bottom-color: color-mix(in srgb, var(--yl-sea-600) 48%, transparent); }
 .sense-mark[data-level="2"] { border-bottom-color: color-mix(in srgb, var(--yl-sea-600) 22%, transparent); }
-.sense-mark[data-level="3"] { border-bottom-color: transparent; }
 .sense-mark:hover { border-bottom-color: var(--yl-sea-700); background: var(--yl-surface-selected); }
 .word-popover-actions { display: flex; flex-wrap: wrap; gap: var(--yl-space-2); align-items: center; }
 .word-popover-level { color: var(--yl-text-tertiary); font-size: var(--yl-text-caption-size); }

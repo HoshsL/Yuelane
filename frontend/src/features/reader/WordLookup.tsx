@@ -58,6 +58,7 @@ function caretAt(x: number, y: number): { node: Text; offset: number } | null {
 type Target = {
   surface: string;
   sentence: string;
+  paragraphIndex: number;
   left: number;
   top: number;
 };
@@ -71,7 +72,7 @@ export type WordLookup = ReturnType<typeof useWordLookup>;
 
 type LookupOptions = {
   onMarksChanged?: () => void;
-  onLookup?: (wordSenseId: number) => void;
+  onLookup?: (paragraphIndex: number, wordSenseId: number | null) => void;
 };
 
 export function useWordLookup(article: Article, options: LookupOptions = {}) {
@@ -82,14 +83,14 @@ export function useWordLookup(article: Article, options: LookupOptions = {}) {
   const [keptAs, setKeptAs] = useState<number | null>(null);
   const [notice, setNotice] = useState("");
 
-  const open = useCallback((surface: string, sentence: string, x: number, y: number) => {
+  const open = useCallback((surface: string, sentence: string, paragraphIndex: number, x: number, y: number) => {
     const width = Math.min(POPOVER_WIDTH, window.innerWidth - 24);
     const left = Math.min(Math.max(12, x - width / 2), window.innerWidth - width - 12);
     const top = y + POPOVER_HEIGHT > window.innerHeight - 12 ? Math.max(12, y - POPOVER_HEIGHT - 16) : y + 16;
     setNotice("");
     setKeptAs(null);
     setState({ status: "loading" });
-    setTarget({ surface, sentence, left, top });
+    setTarget({ surface, sentence, paragraphIndex, left, top });
   }, []);
 
   const close = useCallback(() => {
@@ -102,13 +103,16 @@ export function useWordLookup(article: Article, options: LookupOptions = {}) {
     if (window.getSelection()?.toString().trim()) return;
     const hit = caretAt(event.clientX, event.clientY);
     if (!hit) return;
-    const paragraph = hit.node.parentElement?.closest("p[data-paragraph]");
-    if (!paragraph) return;
+    const paragraph = hit.node.parentElement?.closest<HTMLElement>("p[data-paragraph]");
+    if (!paragraph || !event.currentTarget.contains(paragraph)) return;
+    const leadingText = document.createRange();
+    leadingText.selectNodeContents(paragraph);
+    leadingText.setEnd(hit.node, hit.offset);
     const text = paragraph.textContent ?? "";
-    const word = wordAt(text, hit.offset);
+    const word = wordAt(text, leadingText.toString().length);
     if (!word) return;
     event.preventDefault();
-    open(word.word, sentenceAt(text, word.start), event.clientX, event.clientY);
+    open(word.word, sentenceAt(text, word.start), Number(paragraph.dataset.paragraph), event.clientX, event.clientY);
   }, [open]);
 
   useEffect(() => {
@@ -118,7 +122,7 @@ export function useWordLookup(article: Article, options: LookupOptions = {}) {
       .then((result) => {
         if (!active) return;
         setState({ status: "ready", result });
-        if (result.word_sense_id !== null) handlers.current.onLookup?.(result.word_sense_id);
+        handlers.current.onLookup?.(target.paragraphIndex, result.word_sense_id);
       })
       .catch((error: unknown) => {
         if (!active) return;
@@ -260,6 +264,7 @@ function PopoverBody({ result, kept, onKeep, mark, onMarksChanged }: {
 }
 
 async function restore(mark: ArticleMark, onMarksChanged: () => void) {
+  if (mark.word_sense_id === null) return;
   try {
     await setMasteryLevel(mark.word_sense_id, 0);
     onMarksChanged();

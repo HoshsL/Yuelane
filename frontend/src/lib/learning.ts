@@ -129,8 +129,8 @@ export type StudyReport = {
 };
 
 export type ArticleMark = {
-  word_sense_id: number;
-  sense_key: string;
+  word_sense_id: number | null;
+  sense_key: string | null;
   lemma: string;
   surface: string;
   paragraph_index: number;

@@ -1,15 +1,4 @@
-"""Place the learner's vocabulary onto paragraph offsets.
-
-The reader draws paragraphs; the differentiation module speaks in sentences and
-sense ids. This module owns the mapping between the two, because it owns
-paragraphs and knows how it split them into sentences.
-
-Marks are found by scanning the text for words the learner has already engaged
-with, not by replaying stored occurrences. A word can be ambiguous when the
-article is annotated — no sense chosen, no occurrence stored — and still be kept
-afterwards; scanning means such a word is underlined as soon as it enters the
-notebook, wherever it appears.
-"""
+"""Resolve familiar spellings in context before placing hints in a paragraph."""
 
 import re
 from dataclasses import dataclass
@@ -19,11 +8,12 @@ from sqlalchemy import and_, select
 from sqlalchemy.orm import Session
 
 from app.algorithms import lexidna, tidefade
-from app.algorithms.text import split_sentences
+from app.algorithms.text import sentence_spans, split_sentences
 from app.models.article import Article
 from app.models.learning import UserSenseMastery
 from app.models.lexicon import Lexeme, WordSense
 from app.models.review import ReviewCard
+from app.providers.dictionary import get_dictionary_provider
 from app.services.articles import SENTENCE_NAMESPACE
 
 WORD = re.compile(r"[A-Za-z][A-Za-z'\u2019-]*")
@@ -33,8 +23,8 @@ WORD = re.compile(r"[A-Za-z][A-Za-z'\u2019-]*")
 class ParagraphMark:
     """A marked word with an offset usable against the rendered paragraph."""
 
-    word_sense_id: int
-    sense_key: str
+    word_sense_id: int | None
+    sense_key: str | None
     lemma: str
     surface: str
     paragraph_index: int
@@ -53,12 +43,13 @@ class VocabularyEntry:
     sense_key: str
     lemma: str
     definition: str
+    custom: bool
     level: int
     kept: bool
 
 
-def learner_vocabulary(session: Session, *, user_id: int) -> dict[str, VocabularyEntry]:
-    """Map each lemma the learner has touched to its least assisted sense."""
+def learner_vocabulary(session: Session, *, user_id: int) -> dict[str, dict[str, VocabularyEntry]]:
+    """Group encountered senses by lemma without merging their mastery."""
     rows = session.execute(
         select(WordSense, Lexeme, UserSenseMastery)
         .join(Lexeme, Lexeme.id == WordSense.lexeme_id)
@@ -78,21 +69,18 @@ def learner_vocabulary(session: Session, *, user_id: int) -> dict[str, Vocabular
             select(ReviewCard.word_sense_id).where(ReviewCard.user_id == user_id)
         )
     )
-    vocabulary: dict[str, VocabularyEntry] = {}
+    vocabulary: dict[str, dict[str, VocabularyEntry]] = {}
     for sense, lexeme, mastery in rows:
         entry = VocabularyEntry(
             word_sense_id=sense.id,
             sense_key=sense.sense_key,
             lemma=lexeme.lemma,
             definition=sense.definition_zh,
+            custom=sense.source == "user",
             level=mastery.level,
             kept=sense.id in kept,
         )
-        current = vocabulary.get(entry.lemma)
-        # A lemma may have several engaged senses; the least assisted one
-        # decides how the word looks in the text.
-        if current is None or entry.level > current.level:
-            vocabulary[entry.lemma] = entry
+        vocabulary.setdefault(entry.lemma, {})[entry.sense_key] = entry
     return vocabulary
 
 
@@ -104,27 +92,42 @@ def marks_for_article(
     if not vocabulary:
         return []
 
+    dictionary = get_dictionary_provider()
+    candidates = {lemma: dictionary.lookup(lemma) for lemma in vocabulary}
     marks: list[ParagraphMark] = []
     for paragraph in article.paragraphs:
-        for match in WORD.finditer(paragraph.text):
-            surface = match.group()
-            entry = vocabulary.get(lexidna.lemmatise(surface))
-            if entry is None:
-                continue
-            marks.append(
-                ParagraphMark(
-                    word_sense_id=entry.word_sense_id,
-                    sense_key=entry.sense_key,
-                    lemma=entry.lemma,
-                    surface=surface,
-                    paragraph_index=paragraph.position,
-                    start=match.start(),
-                    end=match.end(),
-                    level=entry.level,
-                    hint=entry.definition if entry.level <= tidefade.LEVEL_HINT else None,
-                    kept=entry.kept,
+        text = paragraph.text
+        for start, end in sentence_spans(text):
+            sentence = text[start:end]
+            for match in WORD.finditer(text, start, end):
+                surface = match.group()
+                lemma = lexidna.lemmatise(surface)
+                entries = vocabulary.get(lemma)
+                if not entries:
+                    continue
+                senses = candidates[lemma]
+                chosen = lexidna.resolve(sentence, surface, senses).chosen
+                entry = entries.get(chosen.sense_key) if chosen else None
+                if not chosen and len(entries) == 1:
+                    only = next(iter(entries.values()))
+                    if only.custom:
+                        entry = only
+                level = entry.level if entry else tidefade.LEVEL_FULL_GLOSS
+                hint = entry.definition if entry else chosen.definition_zh if chosen else None
+                marks.append(
+                    ParagraphMark(
+                        word_sense_id=entry.word_sense_id if entry else None,
+                        sense_key=entry.sense_key if entry else chosen.sense_key if chosen else None,
+                        lemma=lemma,
+                        surface=surface,
+                        paragraph_index=paragraph.position,
+                        start=match.start(),
+                        end=match.end(),
+                        level=level,
+                        hint=hint if level <= tidefade.LEVEL_HINT else None,
+                        kept=entry.kept if entry else False,
+                    )
                 )
-            )
     return marks
 
 

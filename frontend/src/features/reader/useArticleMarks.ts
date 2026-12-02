@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { loadArticleMarks } from "../../lib/learning";
 import type { ArticleMark } from "../../lib/learning";
 
@@ -24,14 +24,17 @@ export function useArticleMarks(articleId: number) {
     setVersion((count) => count + 1);
   }
 
-  const byParagraph = new Map<number, ArticleMark[]>();
-  const bySense = new Map<number, ArticleMark>();
-  for (const mark of marks) {
-    const group = byParagraph.get(mark.paragraph_index);
-    if (group) group.push(mark);
-    else byParagraph.set(mark.paragraph_index, [mark]);
-    if (!bySense.has(mark.word_sense_id)) bySense.set(mark.word_sense_id, mark);
-  }
+  const { byParagraph, bySense } = useMemo(() => {
+    const byParagraph = new Map<number, ArticleMark[]>();
+    const bySense = new Map<number, ArticleMark>();
+    for (const mark of marks) {
+      const group = byParagraph.get(mark.paragraph_index);
+      if (group) group.push(mark);
+      else byParagraph.set(mark.paragraph_index, [mark]);
+      if (mark.word_sense_id !== null) bySense.set(mark.word_sense_id, mark);
+    }
+    return { byParagraph, bySense };
+  }, [marks]);
 
   return { marks, byParagraph, bySense, refresh };
 }

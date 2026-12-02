@@ -83,6 +83,24 @@ def test_marks_follow_the_assistance_level(client) -> None:
     assert faded["hint"] is None
 
 
+def test_a_homograph_never_inherits_another_senses_fade(client) -> None:
+    article = client.post("/api/v1/articles", json={
+        "title": "Two meanings",
+        "text": "We addressed the problem. Please confirm your postal address. The address changed.",
+    }).json()
+    stored = client.post("/api/v1/vocabulary", json={"sense_key": "address#v#deal_with"}).json()
+    client.post(
+        "/api/v1/mastery/events",
+        json={"word_sense_id": stored["word_sense_id"], "event_type": "manual_override", "value": 0.95},
+    ).raise_for_status()
+
+    resolved, unfamiliar, ambiguous = marks(client, article["id"])["marks"]
+    assert (resolved["sense_key"], resolved["level"]) == ("address#v#deal_with", 3)
+    assert (unfamiliar["sense_key"], unfamiliar["level"]) == ("address#n#location", 0)
+    assert unfamiliar["word_sense_id"] is None
+    assert ambiguous["sense_key"] is None and ambiguous["hint"] is None
+
+
 def test_a_word_the_dictionary_lacks_is_marked_once_kept(client) -> None:
     article = import_article(client)
     open_article(client, article["id"])

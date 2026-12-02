@@ -121,7 +121,7 @@ def build_report(
     due_today = sum(1 for card in cards if as_utc(card.due_at) <= as_utc(moment))
     return Report(
         days=ordered,
-        articles=_recent_articles(session, limit=RECENT_ARTICLES),
+        articles=_recent_articles(session, user_id=user_id, limit=RECENT_ARTICLES),
         skills=_skills(session, user_id=user_id, days=ordered),
         forecast=_forecast(session, user_id=user_id, now=moment),
         total_cards=total_cards,
@@ -129,11 +129,11 @@ def build_report(
     )
 
 
-def _recent_articles(session: Session, *, limit: int) -> list[RecentArticle]:
+def _recent_articles(session: Session, *, user_id: int, limit: int) -> list[RecentArticle]:
     rows = session.execute(
         select(Article, LocalReadingState)
         .join(LocalReadingState, LocalReadingState.article_id == Article.id)
-        .where(LocalReadingState.last_read_at.is_not(None))
+        .where(LocalReadingState.user_id == user_id, LocalReadingState.last_read_at.is_not(None))
         .order_by(LocalReadingState.last_read_at.desc())
         .limit(limit)
     ).all()
