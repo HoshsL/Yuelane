@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, Check, Compass, Sparkles } from "lucide-react";
 import { Button, Icon } from "../../components/Controls";
+import { FeedPicker } from "./FeedPicker";
 import { ApiError } from "../../lib/api";
 import { listDictionaryEntries, seedBaseline, updateMe } from "../../lib/users";
 import type { DictionaryEntry, FeedSetting, Me } from "../../lib/users";
@@ -10,21 +11,6 @@ const CHOICES = [
   { level: 2, label: "有一点印象", hint: "需要一点提示" },
   { level: 0, label: "不认识", hint: "想看到完整释义" },
 ] as const;
-
-const TOPIC_LABEL: Record<string, string> = {
-  science: "科学",
-  economy: "经济",
-  culture: "文化",
-  society: "社会",
-  technology: "技术",
-  uncategorized: "未分类",
-};
-
-const DIFFICULTY_LABEL: Record<string, string> = {
-  easy: "入门",
-  intermediate: "中级",
-  advanced: "进阶",
-};
 
 function pickWords(entries: DictionaryEntry[]): DictionaryEntry[] {
   const usable = entries.filter(
@@ -45,7 +31,12 @@ export function Onboarding({ me, onDone }: { me: Me; onDone: (me: Me) => void })
   const [feeds, setFeeds] = useState<FeedSetting[]>(me.feeds);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const firstAction = useRef<HTMLButtonElement>(null);
   const words = useMemo(() => pickWords(entries), [entries]);
+
+  useEffect(() => {
+    firstAction.current?.focus({ preventScroll: true });
+  }, []);
 
   useEffect(() => {
     let live = true;
@@ -77,12 +68,6 @@ export function Onboarding({ me, onDone }: { me: Me; onDone: (me: Me) => void })
       setError(reason instanceof ApiError ? reason.message : "设置没能保存，请再试一次。");
       setBusy(false);
     }
-  }
-
-  function toggleFeed(feed: FeedSetting) {
-    setFeeds((current) => current.some((item) => item.url === feed.url)
-      ? current.filter((item) => item.url !== feed.url)
-      : [...current, feed]);
   }
 
   return (
@@ -135,18 +120,10 @@ export function Onboarding({ me, onDone }: { me: Me; onDone: (me: Me) => void })
 
           {step === 2 && <>
             <p className="onboarding-lede">这些来源的订阅都带全文，可以随时在用户页改。</p>
-            <ul className="onboarding-feeds">
-              {me.feeds.map((feed) => {
-                const selected = feeds.some((item) => item.url === feed.url);
-                return <li key={feed.url}>
-                  <button type="button" aria-pressed={selected} onClick={() => toggleFeed(feed)}>
-                    <span className="onboarding-check" data-on={selected || undefined}><Icon icon={Check} size={14} /></span>
-                    <span className="onboarding-feed-name"><strong>{feed.source}</strong>
-                      <small>{TOPIC_LABEL[feed.topic ?? ""] ?? "未分类"} · {DIFFICULTY_LABEL[feed.difficulty ?? ""] ?? "不限难度"}</small></span>
-                  </button>
-                </li>;
-              })}
-            </ul>
+            <FeedPicker feeds={me.feeds} selected={feeds.map((feed) => feed.url)}
+              onToggle={(url) => setFeeds((current) => current.some((item) => item.url === url)
+                ? current.filter((item) => item.url !== url)
+                : [...current, ...me.feeds.filter((feed) => feed.url === url)])} />
           </>}
 
           {step === 3 && <>
@@ -166,10 +143,10 @@ export function Onboarding({ me, onDone }: { me: Me; onDone: (me: Me) => void })
           {step > 0 && <Button variant="ghost" onClick={() => setStep((value) => value - 1)}>
             <Icon icon={ArrowLeft} size={16} />上一步</Button>}
           {step < 3
-            ? <Button variant="primary" onClick={() => setStep((value) => value + 1)}
+            ? <Button variant="primary" ref={firstAction} onClick={() => setStep((value) => value + 1)}
                 disabled={step === 1 && words.length > 0 && Object.keys(answers).length === 0}>
               下一步<Icon icon={ArrowRight} size={16} /></Button>
-            : <Button variant="primary" busy={busy} onClick={() => void finish()}>
+            : <Button variant="primary" ref={firstAction} busy={busy} onClick={() => void finish()}>
               开始阅读<Icon icon={ArrowRight} size={16} /></Button>}
         </footer>
       </div>

@@ -340,19 +340,17 @@
 .word-popover-senses em { margin-inline-end: var(--yl-space-1); font-style: normal; color: var(--yl-text-secondary); }
 .word-popover-field { display: block; }
 
+/* WordHighlight: a border-bottom layer, never text-decoration or a filled chip. */
 .sense-mark {
-  text-decoration-line: underline;
-  text-decoration-style: dotted;
-  text-decoration-thickness: 1px;
-  text-underline-offset: 0.22em;
-  text-decoration-color: var(--yl-sea-600);
-  transition: text-decoration-color var(--yl-motion-hover);
+  border-bottom: 1px solid var(--yl-sea-600);
+  padding-bottom: 1px;
+  transition: border-color var(--yl-motion-hover), background-color var(--yl-motion-hover);
 }
-.sense-mark[data-level="1"] { text-decoration-color: color-mix(in srgb, var(--yl-sea-600) 48%, transparent); }
-.sense-mark[data-level="2"] { text-decoration-color: color-mix(in srgb, var(--yl-sea-600) 22%, transparent); }
-.sense-mark[data-level="3"] { text-decoration-line: none; }
-.sense-mark[data-kept] { font-weight: 500; }
-.sense-mark:hover { text-decoration-color: var(--yl-sea-700); }
+.sense-mark[data-kept] { border-bottom-color: var(--yl-sea-300); }
+.sense-mark[data-level="1"] { border-bottom-color: color-mix(in srgb, var(--yl-sea-600) 48%, transparent); }
+.sense-mark[data-level="2"] { border-bottom-color: color-mix(in srgb, var(--yl-sea-600) 22%, transparent); }
+.sense-mark[data-level="3"] { border-bottom-color: transparent; }
+.sense-mark:hover { border-bottom-color: var(--yl-sea-700); background: var(--yl-surface-selected); }
 .word-popover-actions { display: flex; flex-wrap: wrap; gap: var(--yl-space-2); align-items: center; }
 .word-popover-level { color: var(--yl-text-tertiary); font-size: var(--yl-text-caption-size); }
 
