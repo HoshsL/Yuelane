@@ -5,7 +5,7 @@ from sqlalchemy.orm import Session
 
 from app.api.errors import raise_api_error
 from app.core.config import DEFAULT_FEEDS, get_settings
-from app.core.identity import DEFAULT_USER_ID, current_user_id, require_local_mode
+from app.core.identity import current_user_id, require_local_mode
 from app.core.time import utcnow
 from app.db.session import get_db
 from app.models.user import User
@@ -41,7 +41,6 @@ def create_first_profile(payload: FirstUserIn, session: Session = Depends(get_db
         raise_api_error(409, "already_bootstrapped", "本机已有档案")
     name = payload.name.strip()
     user = User(
-        id=DEFAULT_USER_ID if session.get(User, DEFAULT_USER_ID) is None else None,
         name=name,
         onboarded_at=utcnow(),
         settings={"survey": payload.survey, "feeds": payload.feeds},
