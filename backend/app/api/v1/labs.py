@@ -10,6 +10,7 @@ from app.algorithms.independence import assess_independence
 from app.algorithms.mirror import generate_mirror
 from app.algorithms.perspective import compare_perspective
 from app.algorithms.syntax import analyze_syntax
+from app.core.config import get_settings
 from app.db.session import get_db
 from app.core.identity import current_user_id
 from app.models.user import User
@@ -56,7 +57,7 @@ def syntax_analyze(
     request: SyntaxRequest, db: Session = Depends(get_db),
     user_id: int = Depends(current_user_id),
 ) -> dict:
-    if request.local_only:
+    if request.local_only or get_settings().auth_required:
         return analyze_syntax(request.sentence)
     cached = _cached_syntax(request.sentence, db)
     if cached:
@@ -93,6 +94,8 @@ def mirror_read(
     request: MirrorRequest, db: Session = Depends(get_db),
     user_id: int = Depends(current_user_id),
 ) -> dict:
+    if get_settings().auth_required:
+        return generate_mirror(request.title, request.text, request.target_level)
     payload = request.model_dump()
     digest = content_hash(payload)
     cached = find_analysis(db, "mirror", digest)
@@ -179,7 +182,7 @@ def capabilities(
     db: Session = Depends(get_db), user_id: int = Depends(current_user_id),
 ) -> Capabilities:
     profile = db.get(User, user_id)
-    ai_configured = get_ai_provider((profile.settings or {}).get("ai")).configured
+    ai_configured = not get_settings().auth_required and get_ai_provider((profile.settings or {}).get("ai")).configured
     return Capabilities(
         syntax="available",
         mirror="available",

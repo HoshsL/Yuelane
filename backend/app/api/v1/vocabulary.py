@@ -4,6 +4,7 @@ from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
 
 from app.api.errors import raise_api_error
+from app.api.article_access import require_hosted_article
 from app.core.identity import current_user_id
 from app.core.time import utcnow
 from app.db.session import get_db
@@ -64,7 +65,10 @@ def keep_word(
     user_id: int = Depends(current_user_id),
 ) -> VocabularyWordOut:
     """Keep a sense in the notebook. Repeating the call is harmless."""
-    sense = _resolve_sense(session, payload)
+    for reference in (payload.article_ref, payload.article_id):
+        if reference is not None:
+            require_hosted_article(session, user_id=user_id, reference=reference)
+    sense = _resolve_sense(session, payload, user_id=user_id)
     card, _created = vocabulary_service.add(
         session,
         user_id=user_id,
@@ -96,12 +100,12 @@ def drop_word(
     return VocabularyRemoved(removed=removed)
 
 
-def _resolve_sense(session: Session, payload: VocabularyCreate) -> WordSense:
+def _resolve_sense(session: Session, payload: VocabularyCreate, *, user_id: int) -> WordSense:
     if payload.word_sense_id is not None:
-        sense = session.get(WordSense, payload.word_sense_id)
-        if sense is None:
+        try:
+            return lexicon_service.sense_detail(session, payload.word_sense_id, user_id=user_id)
+        except lexicon_service.SenseNotFoundError:
             raise_api_error(404, "word_sense_not_found", "词义不存在")
-        return sense
 
     if payload.sense_key:
         record = get_dictionary_provider().find(payload.sense_key)

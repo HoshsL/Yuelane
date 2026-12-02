@@ -19,7 +19,7 @@
 LexiDNA、TideFade、TideMap、ContextEcho、SyntaxLab。验收：可操作、有持久化、有算法说明和测试。
 
 ## Phase 3 — Deployment and multi-user
-用户档案已在共享核心中实现（本地多分区）。此阶段增量接入登录认证、前端管理员模块和服务端权限隔离；前端根据后端能力及认证状态决定登录入口；适配云端数据库和文件存储。AI Gateway 与异步任务按实际需求引入。验收应覆盖登录启用 / 禁用及状态获取失败，并验证服务端对管理员操作和用户私有数据的权限控制。
+本地多档案和托管账户共用核心业务。托管模式已接入登录、退出、账户管理与服务端所有权检查，前端从部署状态接口决定入口。PostgreSQL 可作为托管数据库。部署代理、数据库实例和公网发布由部署方配置。见[部署说明](./DEPLOYMENT.md)。
 
 ## Phase 4 — Advanced and evaluation
 MirrorRead、Perspective、Independence Index、用户测试、性能优化和演示材料。

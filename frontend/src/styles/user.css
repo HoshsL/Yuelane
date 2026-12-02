@@ -34,6 +34,22 @@
   padding-block-start: var(--yl-space-4);
 }
 .source-preview-form .field { inline-size: 100%; }
+.account-entry {
+  inline-size: min(var(--yl-measure-narrow), calc(100% - 2 * var(--page-gutter)));
+  margin-inline: auto;
+  padding-block: var(--yl-space-12);
+  display: grid;
+  gap: var(--yl-space-5);
+  justify-items: start;
+}
+.account-form {
+  display: grid;
+  gap: var(--yl-space-4);
+  inline-size: 100%;
+  justify-items: start;
+}
+.account-form .field { inline-size: 100%; }
+.account-create { border-block-start: 1px solid var(--yl-border-default); padding-block-start: var(--yl-space-6); }
 .history-list li a { display: flex; justify-content: space-between; gap: var(--yl-space-3); padding: var(--yl-space-3); border-bottom: 1px solid var(--yl-border-subtle); }
 .history-list li small { color: var(--yl-text-secondary); white-space: nowrap; }
 

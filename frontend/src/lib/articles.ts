@@ -1,4 +1,5 @@
-import { userHeaders } from "./currentUser";
+import { requestJson } from "./api";
+export { ApiError } from "./api";
 
 export const TOPICS = {
   science: "科学",
@@ -55,19 +56,8 @@ export type ArticleGroup = { id: number; name: string };
 export type ArticlePage = { items: ArticleSummary[]; has_more: boolean };
 export type ImportFields = { title: string; source: string; author: string; topic: Topic; text: string };
 
-export class ApiError extends Error {
-  constructor(readonly status: number) {
-    super("The library request failed.");
-  }
-}
-
-async function request<T>(path: string, options?: RequestInit): Promise<T> {
-  const response = await fetch("/api/v1/articles" + path, {
-    ...options,
-    headers: { ...userHeaders(), ...options?.headers },
-  });
-  if (!response.ok) throw new ApiError(response.status);
-  return response.json() as Promise<T>;
+function request<T>(path: string, options?: RequestInit): Promise<T> {
+  return requestJson<T>("/articles" + path, options);
 }
 
 function json(method: string, value: object): RequestInit {

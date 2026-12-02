@@ -8,6 +8,7 @@
 | --- | --- | --- |
 | 产品范围或阶段 | [产品概要](./PRODUCT_BRIEF.md)、[功能规划](./FEATURES.md)、[路线图](./ROADMAP.md)、[自适应阅读交付路线](./ADAPTIVE_READING.md)、[决策记录](./DECISIONS.md) | 区分已实现、规划中和待确认事项。 |
 | 架构、数据或 API | [技术架构](./ARCHITECTURE.md)、[核心数据模型](./DATA_MODEL.md)、[功能 API](./API.md)、[学习与差异化功能算法](./ALGORITHM.md)、[差异化模块对接说明](./INTEGRATION.md) | 保持本地优先、模块边界和私有数据隔离；核对证据、降级与指数口径，以及阅读模块与差异化模块的对接约定。 |
+| 本地与托管部署 | [部署说明](./DEPLOYMENT.md) | 环境变量、迁移、账户管理、数据库与 HTTPS。 |
 | AI 参与项目协作 | [AI 辅助代码审查](./AI_COLLABORATION.md) | 每个 PR 只审一次；了解接口配置、发送范围和人工复核要求。 |
 | 页面布局、品牌或交互 | [设计语言](./design-language.md)的对应章节、[页面布局原型](../design-system/layouts.html) | 查看目标页面、断点、交互层级和设计红线。 |
 | 色彩、字号、间距或其他 Token | [Token 规范](./design-tokens.md)、[tokens.css](../design-system/tokens.css) | 文档说明语义与用途；CSS 是当前实际生效的变量定义。 |

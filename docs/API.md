@@ -1,5 +1,11 @@
 # 功能 API
 
+## 部署状态与账户
+
+- `GET /api/v1/deployment` 提供登录要求、已验证的账户以及管理权限。
+- `POST /api/v1/auth/session` 接受 `{handle,password}`，登录成功后写入 HttpOnly 会话 Cookie。 `DELETE /api/v1/auth/session` 撤销当前会话。
+- `GET/POST /api/v1/admin/accounts` 查询和创建读者账户。 `PATCH /api/v1/admin/accounts/{user_id}` 接受 `{active}`，用于启用或停用。三个操作均由服务端验证管理员权限。
+
 ## 外部能力契约
 
 下列新增路由在连接相应服务前返回 `501` 和结构化 `detail.code`、`detail.message`。URL 参数接受 HTTP 或 HTTPS。现有纯文本导入与本地起步流程仍使用原 API。

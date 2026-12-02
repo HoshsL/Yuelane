@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import type { MouseEvent } from "react";
 import { flushSync } from "react-dom";
+import { Button } from "../components/Controls";
+import { AdminPage } from "../features/account/AdminPage";
+import { LoginPage } from "../features/account/LoginPage";
 import { Discovery } from "../features/library/Discovery";
 import { useLibrary } from "../features/library/useDiscovery";
 import { useReport } from "../features/learning/useReport";
@@ -23,6 +26,9 @@ import { UserPage } from "../features/user/UserPage";
 import { Welcome } from "../features/user/Welcome";
 import { listProfiles } from "../lib/users";
 import { currentUserId, setCurrentUserId } from "../lib/currentUser";
+import { loadDeployment } from "../lib/accounts";
+import type { Deployment } from "../lib/accounts";
+import { SESSION_EXPIRED } from "../lib/api";
 
 function plainClick(event: MouseEvent) {
   return !event.defaultPrevented && event.button === 0 && !(event.metaKey || event.ctrlKey || event.shiftKey || event.altKey);
@@ -41,6 +47,9 @@ export function App() {
   const [bookmarkError, setBookmarkError] = useState("");
   const [needsWelcome, setNeedsWelcome] = useState(false);
   const [ready, setReady] = useState(false);
+  const [deployment, setDeployment] = useState<Deployment | null>(null);
+  const [bootstrapError, setBootstrapError] = useState(false);
+  const [bootstrapAttempt, setBootstrapAttempt] = useState(0);
   const bookmarking = useRef(false);
   const opened = useRef(new Map<number, Article>());
   const pending = useRef<AbortController | null>(null);
@@ -75,10 +84,15 @@ export function App() {
 
   useEffect(() => {
     let live = true;
-    // A fresh install has no profile. The welcome page owns the first write;
-    // every other endpoint needs a profile before it can answer.
-    listProfiles()
-      .then((people) => {
+    loadDeployment()
+      .then(async (mode) => {
+        if (!live) return;
+        setDeployment(mode);
+        if (mode.authentication_required) {
+          setReady(mode.authenticated);
+          return;
+        }
+        const people = await listProfiles();
         if (!live) return;
         if (!people.length) {
           setNeedsWelcome(true);
@@ -92,8 +106,22 @@ export function App() {
         }
         setReady(true);
       })
-      .catch(() => { /* Discovery will surface its own load error. */ });
+      .catch(() => { if (live) setBootstrapError(true); });
     return () => { live = false; };
+  }, [bootstrapAttempt]);
+
+  useEffect(() => {
+    function onSessionExpired() {
+      opened.current.clear();
+      pending.current?.abort();
+      setDialog(null);
+      setReady(false);
+      setDeployment((mode) => mode?.authentication_required
+        ? { ...mode, authenticated: false, can_administer: false, account: null }
+        : mode);
+    }
+    window.addEventListener(SESSION_EXPIRED, onSessionExpired);
+    return () => window.removeEventListener(SESSION_EXPIRED, onSessionExpired);
   }, []);
 
   const navigation = useNavigation({
@@ -115,13 +143,14 @@ export function App() {
   }, []);
 
   const id = readerId(navigation.path);
-  const report = useReport(navigation.path === "/reports");
-  const library = useLibrary(navigation.path === "/", revision);
+  const canLoad = ready && !needsWelcome;
+  const report = useReport(canLoad && navigation.path === "/reports");
+  const library = useLibrary(canLoad && navigation.path === "/", revision);
   const article = id ? opened.current.get(id) : undefined;
   const readingError = readError?.id === id ? readError?.kind : undefined;
 
   useEffect(() => {
-    if (!id || article || readingError) return;
+    if (!canLoad || !id || article || readingError) return;
     const controller = new AbortController();
     loadArticle(id, controller.signal).then((loaded) => {
       if (controller.signal.aborted) return;
@@ -133,11 +162,12 @@ export function App() {
       if (!controller.signal.aborted) setReadError({ id, kind: articleError(error) });
     });
     return () => controller.abort();
-  }, [id, article, readingError, retry]);
+  }, [canLoad, id, article, readingError, retry]);
 
   useEffect(() => {
-    const title = navigation.path === "/labs"
-      ? "学习实验室"
+    const extraTitles: Record<string, string> = { "/labs": "学习实验室", "/practice": "阅读练习", "/admin": "账户管理" };
+    const title = extraTitles[navigation.path]
+      ? extraTitles[navigation.path]
       : article?.title ?? (id ? "阅读" : navigation.path === "/review/session" ? "复习会话"
         : sections.find(({ href }) => href === navigation.path)?.label);
     document.title = navigation.path === "/" ? "阅澜 Yuelane" : (title ?? "找不到页面") + " · 阅澜";
@@ -237,12 +267,24 @@ export function App() {
     "/review": <Review active={navigation.path === "/review"} />,
     "/practice": <Practice />,
     "/reports": <Reports data={report.data} loading={report.loading} theme={appearance.resolved} />,
-    "/user": <UserPage />,
+    "/user": <UserPage deployment={deployment} />,
+    "/admin": deployment?.can_administer && deployment.account
+      ? <AdminPage currentId={deployment.account.user_id} />
+      : <SectionPage />,
   };
   const section = pages[navigation.path as keyof typeof pages] ?? <SectionPage />;
 
+  if (bootstrapError) return <main id="main-content" className="account-entry">
+    <h1 className="page-title">阅澜暂时无法打开</h1>
+    <p role="alert">应用状态未能载入。确认服务已启动后再试。</p>
+    <Button variant="primary" onClick={() => {
+      setBootstrapError(false);
+      setBootstrapAttempt((value) => value + 1);
+    }}>重新载入</Button>
+  </main>;
+  if (deployment?.authentication_required && !deployment.authenticated) return <LoginPage />;
   if (needsWelcome) return <Welcome onDone={afterWelcome} />;
-  if (!ready) return <div className="app-boot" aria-hidden="true" />;
+  if (!ready) return <div className="app-boot" role="status"><span className="sr-only">正在打开阅澜…</span></div>;
 
   return (
     <div onClick={follow} id="route-view">

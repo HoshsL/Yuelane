@@ -21,9 +21,12 @@ from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from app.algorithms import lexidna
+from app.core.config import get_settings
 from app.core.time import utcnow
+from app.models.article import Article
 from app.models.echo import EchoLemma, EchoSeen, EchoSentence
 from app.models.lexicon import Lexeme, WordSense
+from app.repositories.articles import article_scope
 from app.providers.dictionary import get_dictionary_provider
 from app.services.lexicon import SenseNotFoundError
 
@@ -121,6 +124,12 @@ def candidates(
         query = query.where(EchoSentence.article_id.not_in(exclude_articles))
     if exclude_sentences:
         query = query.where(EchoSentence.id.not_in(exclude_sentences))
+    if get_settings().auth_required:
+        query = query.join(Article, Article.uid == EchoSentence.article_id).where(article_scope(user_id))
+    else:
+        query = query.where(EchoSentence.article_id.not_in(
+            select(Article.uid).where(Article.owner_id.is_not(None)),
+        ))
     pool = session.scalars(query.order_by(EchoSentence.id.desc()).limit(MAX_CANDIDATES_SCANNED)).all()
 
     record = _dictionary_senses(sense.sense_key)

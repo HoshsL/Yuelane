@@ -4,8 +4,8 @@ from fastapi import APIRouter, Depends, status
 from sqlalchemy.orm import Session
 
 from app.api.errors import raise_api_error
-from app.core.config import DEFAULT_FEEDS
-from app.core.identity import DEFAULT_USER_ID, current_user_id
+from app.core.config import DEFAULT_FEEDS, get_settings
+from app.core.identity import DEFAULT_USER_ID, current_user_id, require_local_mode
 from app.core.time import utcnow
 from app.db.session import get_db
 from app.models.user import User
@@ -30,7 +30,7 @@ def _out(user) -> UserOut:
     return UserOut.model_validate(user)
 
 
-@router.post("/first", response_model=UserOut, status_code=status.HTTP_201_CREATED)
+@router.post("/first", response_model=UserOut, status_code=status.HTTP_201_CREATED, dependencies=[Depends(require_local_mode)])
 def create_first_profile(payload: FirstUserIn, session: Session = Depends(get_db)) -> UserOut:
     """Create the first profile on a fresh install.
 
@@ -41,7 +41,7 @@ def create_first_profile(payload: FirstUserIn, session: Session = Depends(get_db
         raise_api_error(409, "already_bootstrapped", "本机已有档案")
     name = payload.name.strip()
     user = User(
-        id=DEFAULT_USER_ID,
+        id=DEFAULT_USER_ID if session.get(User, DEFAULT_USER_ID) is None else None,
         name=name,
         onboarded_at=utcnow(),
         settings={"survey": payload.survey, "feeds": payload.feeds},
@@ -58,13 +58,13 @@ def list_preset_feeds() -> list[dict]:
     return [feed.model_dump(mode="json") for feed in DEFAULT_FEEDS]
 
 
-@router.get("", response_model=list[UserOut])
+@router.get("", response_model=list[UserOut], dependencies=[Depends(require_local_mode)])
 def list_profiles(session: Session = Depends(get_db)) -> list[UserOut]:
     """List profiles available on this machine."""
     return [_out(user) for user in user_service.list_users(session)]
 
 
-@router.post("", response_model=UserOut, status_code=status.HTTP_201_CREATED)
+@router.post("", response_model=UserOut, status_code=status.HTTP_201_CREATED, dependencies=[Depends(require_local_mode)])
 def create_profile(payload: UserCreate, session: Session = Depends(get_db)) -> UserOut:
     name = payload.name.strip()
     if any(user.name == name for user in user_service.list_users(session)):
@@ -79,9 +79,12 @@ def read_me(
     """The acting profile, its settings and the feeds it will refresh."""
     user = session.get(User, user_id)
     feeds = user_service.effective_feeds(session, user=user)
+    configuration = dict(user.settings or {})
+    if get_settings().auth_required:
+        configuration.pop("ai", None)
     return UserMeOut(
         profile=_out(user),
-        settings=dict(user.settings or {}),
+        settings=configuration,
         feeds=[feed.model_dump(mode="json") for feed in feeds],
         feeds_from_profile=bool((user.settings or {}).get("feeds")),
     )
@@ -94,6 +97,8 @@ def update_me(
     user_id: int = Depends(current_user_id),
 ) -> UserMeOut:
     """Persist onboarding answers and profile settings."""
+    if get_settings().auth_required and (payload.feeds is not None or payload.ai is not None):
+        raise_api_error(403, "external_settings_unavailable", "托管版外部服务由部署方接入")
     user = session.get(User, user_id)
     user_service.update_settings(
         session,
@@ -148,7 +153,7 @@ def seed_baseline(
     return BaselineOut(applied=applied)
 
 
-@router.delete("/{user_id}")
+@router.delete("/{user_id}", dependencies=[Depends(require_local_mode)])
 def remove_profile(
     user_id: int, session: Session = Depends(get_db)
 ) -> dict:

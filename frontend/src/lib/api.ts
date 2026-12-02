@@ -1,5 +1,7 @@
 import { userHeaders } from "./currentUser";
 
+export const SESSION_EXPIRED = "yuelane:session-expired";
+
 export class ApiError extends Error {
   constructor(
     message: string,
@@ -31,7 +33,7 @@ async function parseError(response: Response): Promise<ApiError> {
   return new ApiError(`请求失败（${response.status}）`, response.status);
 }
 
-async function requestJson<T>(path: string, init?: RequestInit): Promise<T> {
+export async function requestJson<T>(path: string, init?: RequestInit): Promise<T> {
   let response: Response;
   try {
     response = await fetch(`/api/v1${path}`, {
@@ -42,11 +44,14 @@ async function requestJson<T>(path: string, init?: RequestInit): Promise<T> {
         ...init?.headers,
       },
     });
-  } catch {
+  } catch (error) {
+    if (init?.signal?.aborted) throw error;
     throw new ApiError("无法连接本地服务，请确认后端已启动。", 0);
   }
   if (!response.ok) {
-    throw await parseError(response);
+    const error = await parseError(response);
+    if (error.code === "authentication_required") window.dispatchEvent(new Event(SESSION_EXPIRED));
+    throw error;
   }
   if (response.status === 204) {
     return undefined as T;

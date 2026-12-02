@@ -8,7 +8,9 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.core.identity import current_user_id
+from app.api.article_access import visible_article
+from app.core.config import get_settings
+from app.core.identity import current_user_id, require_local_mode
 from app.db.session import get_db
 from app.algorithms import tidefade
 from app.models.article import Article, ArticleGroup, LocalReadingState
@@ -64,11 +66,11 @@ def get_discovery(db: Database, user_id: int = Depends(current_user_id)) -> Disc
         recommended=ArticleSummary.model_validate(recommended) if recommended else None,
         continuation=ArticleSummary.model_validate(continuation) if continuation else None,
         recommendation_reason=recommendation.reason if recommendation else None,
-        feeds_configured=bool(user_service.effective_feeds(db, user=user)),
+        feeds_configured=not get_settings().auth_required and bool(user_service.effective_feeds(db, user=user)),
     )
 
 
-@router.post("/online/refresh", response_model=FeedRefresh)
+@router.post("/online/refresh", response_model=FeedRefresh, dependencies=[Depends(require_local_mode)])
 def refresh_online_articles(
     db: Database, user_id: int = Depends(current_user_id)
 ) -> FeedRefresh:
@@ -78,13 +80,15 @@ def refresh_online_articles(
 
 
 @router.get("/groups", response_model=list[GroupSummary])
-def list_groups(db: Database) -> list[ArticleGroup]:
-    return list(db.scalars(select(ArticleGroup).order_by(ArticleGroup.id)))
+def list_groups(db: Database, user_id: int = Depends(current_user_id)) -> list[ArticleGroup]:
+    return list(db.scalars(select(ArticleGroup).where(
+        ArticleGroup.owner_id == articles.group_owner(user_id),
+    ).order_by(ArticleGroup.id)))
 
 
 @router.post("/groups", response_model=GroupSummary, status_code=status.HTTP_201_CREATED)
-def create_group(data: GroupCreate, db: Database) -> ArticleGroup:
-    group = ArticleGroup(name=data.name)
+def create_group(data: GroupCreate, db: Database, user_id: int = Depends(current_user_id)) -> ArticleGroup:
+    group = ArticleGroup(name=data.name, owner_id=articles.group_owner(user_id))
     db.add(group)
     try:
         db.commit()
@@ -126,6 +130,8 @@ def import_article(
     data: ArticleImport, db: Database, user_id: int = Depends(current_user_id)
 ) -> Article:
     article = prepare_article(data)
+    if get_settings().auth_required:
+        article.owner_id = user_id
     db.add(article)
     db.flush()
     reading_integration.index_article_sentences(
@@ -136,18 +142,11 @@ def import_article(
     return article
 
 
-def load_article(db: Session, article_id: int) -> Article:
-    article = db.get(Article, article_id)
-    if article is None:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, detail="article_not_found")
-    return article
-
-
 @router.get("/{article_id}", response_model=ArticleDetail)
 def read_article(
     article_id: ArticleID, db: Database, user_id: int = Depends(current_user_id)
 ) -> Article:
-    article = load_article(db, article_id)
+    article = visible_article(db, user_id=user_id, reference=article_id)
     articles.attach_reading(db, user_id=user_id, articles=[article])
     if not reading_integration.has_annotations(db, article_id=article.uid):
         sentences = reading_sentences(article)
@@ -166,7 +165,7 @@ def article_marks(
     The reader needs paragraph offsets to render fading in place; sentence
     offsets are translated here, in the module that owns paragraphs.
     """
-    article = load_article(db, article_id)
+    article = visible_article(db, user_id=user_id, reference=article_id)
     marks = reading_marks.marks_for_article(db, article=article, user_id=user_id)
     counts = reading_marks.level_counts(marks)
     return ArticleMarksOut(
@@ -196,11 +195,13 @@ def move_to_group(
     article_id: ArticleID, change: GroupChange, db: Database,
     user_id: int = Depends(current_user_id),
 ) -> Article:
-    article = load_article(db, article_id)
+    article = visible_article(db, user_id=user_id, reference=article_id)
     if article.origin != Origin.IMPORTED.value:
         raise HTTPException(422, detail="imported_articles_only")
-    if change.group_id is not None and db.get(ArticleGroup, change.group_id) is None:
-        raise HTTPException(404, detail="group_not_found")
+    if change.group_id is not None:
+        group = db.get(ArticleGroup, change.group_id)
+        if group is None or group.owner_id != articles.group_owner(user_id):
+            raise HTTPException(404, detail="group_not_found")
     article.group_id = change.group_id
     db.commit()
     articles.attach_reading(db, user_id=user_id, articles=[article])
@@ -208,8 +209,7 @@ def move_to_group(
 
 
 def get_reading_state(db: Session, article_id: int, user_id: int) -> LocalReadingState:
-    if db.get(Article, article_id) is None:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, detail="article_not_found")
+    visible_article(db, user_id=user_id, reference=article_id)
     return articles.ensure_reading_state(db, user_id=user_id, article_id=article_id)
 
 

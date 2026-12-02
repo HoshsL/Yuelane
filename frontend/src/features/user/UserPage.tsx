@@ -3,7 +3,9 @@ import { Check, Plus, Trash2, UserRound } from "lucide-react";
 import { FeedPicker } from "./FeedPicker";
 import { CustomSourceForm } from "./CustomSourceForm";
 import { Tabs } from "../../components/Tabs";
-import { Button, Icon, IconButton } from "../../components/Controls";
+import { ActionLink, Button, Icon, IconButton } from "../../components/Controls";
+import { signOut } from "../../lib/accounts";
+import type { Deployment } from "../../lib/accounts";
 import { ApiError } from "../../lib/api";
 import { currentUserId, setCurrentUserId, USER_CHANGED } from "../../lib/currentUser";
 import { loadReport } from "../../lib/learning";
@@ -27,7 +29,8 @@ const TABS: { id: Tab; label: string }[] = [
   { id: "history", label: "阅读历史" },
 ];
 
-export function UserPage() {
+export function UserPage({ deployment }: { deployment: Deployment | null }) {
+  const hosted = deployment?.authentication_required ?? false;
   const [tab, setTab] = useState<Tab>("profile");
   const [me, setMe] = useState<Me | null>(null);
   const [profiles, setProfiles] = useState<Profile[]>([]);
@@ -42,7 +45,12 @@ export function UserPage() {
   function refresh() {
     setError("");
     setNotice("");
-    void Promise.all([readMe(), listProfiles(), listPresetFeeds(), loadReport()])
+    void Promise.all([
+      readMe(),
+      hosted ? Promise.resolve([]) : listProfiles(),
+      hosted ? Promise.resolve([]) : listPresetFeeds(),
+      loadReport(),
+    ])
       .then(([identity, people, sources, history]) => {
         setMe(identity);
         setProfiles(people);
@@ -63,7 +71,7 @@ export function UserPage() {
     refresh();
     window.addEventListener(USER_CHANGED, refresh);
     return () => window.removeEventListener(USER_CHANGED, refresh);
-  }, []);
+  }, [hosted]);
 
   async function create() {
     if (!name.trim()) return;
@@ -121,14 +129,34 @@ export function UserPage() {
     }
   }
 
+  async function leave() {
+    setError("");
+    try {
+      await signOut();
+      window.location.reload();
+    } catch (reason) {
+      setError(reason instanceof ApiError ? reason.message : "未能退出账户，请重试。");
+    }
+  }
+
   return <StudyPage title="用户">
     <div className="user-page">
-      <Tabs role="tablist" label="用户设置" value={tab} items={TABS}
+      <Tabs role="tablist" label="用户设置" value={tab}
+        items={hosted ? TABS.filter((item) => item.id === "profile" || item.id === "history") : TABS}
         onChange={(id) => setTab(id as Tab)} />
       {error && <p className="error-text" role="alert">{error}</p>}
       {notice && <p className="user-notice" role="status">{notice}</p>}
 
-      {tab === "profile" && <section className="user-panel">
+      {tab === "profile" && hosted && <section className="user-panel">
+        <h2 className="section-title">我的账户</h2>
+        <p>{deployment?.account?.handle}</p>
+        <div className="hero-actions">
+          {deployment?.can_administer && <ActionLink href="/admin">账户管理</ActionLink>}
+          <Button onClick={() => void leave()}>退出登录</Button>
+        </div>
+      </section>}
+
+      {tab === "profile" && !hosted && <section className="user-panel">
         <h2 className="section-title">本机档案</h2>
         <p className="muted">每个人的生词本、阅读进度与复习记录彼此独立，文章库共用。</p>
         <ul className="profile-list">

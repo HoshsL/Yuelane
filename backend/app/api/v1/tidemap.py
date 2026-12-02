@@ -5,7 +5,9 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, status
 from sqlalchemy.orm import Session
 
+from app.api.article_access import require_hosted_article
 from app.api.errors import raise_api_error
+from app.core.config import get_settings
 from app.core.identity import current_user_id
 from app.db.session import get_db
 from app.models.tidemap import PARAGRAPH_EVENT_TYPES
@@ -17,6 +19,7 @@ from app.schemas.tidemap import (
     TopSenseOut,
 )
 from app.services import tidemap as tidemap_service
+from app.services.lexicon import SenseNotFoundError, sense_detail
 
 router = APIRouter(tags=["tidemap"])
 
@@ -35,10 +38,16 @@ def create_paragraph_event(
     user_id: int = Depends(current_user_id),
 ) -> ParagraphEventOut:
     """Record one paragraph-level reading signal."""
+    require_hosted_article(session, user_id=user_id, reference=article_id)
     if payload.event_type not in PARAGRAPH_EVENT_TYPES:
         raise_api_error(422, "paragraph_event_unknown", "未知的段落事件类型")
     if payload.event_type == "paragraph_exit" and payload.dwell_seconds is None:
         raise_api_error(422, "dwell_missing", "paragraph_exit 事件需要提供 dwell_seconds")
+    if get_settings().auth_required and payload.word_sense_id is not None:
+        try:
+            sense_detail(session, payload.word_sense_id, user_id=user_id)
+        except SenseNotFoundError:
+            raise_api_error(404, "word_sense_not_found", "词义不存在")
 
     event = tidemap_service.record_event(
         session,
@@ -65,6 +74,7 @@ def tide_map(
     user_id: int = Depends(current_user_id),
 ) -> TideMapOut:
     """Return the paragraph difficulty distribution of an article."""
+    require_hosted_article(session, user_id=user_id, reference=article_id)
     signals = tidemap_service.aggregate(session, article_id=article_id, user_id=user_id)
     return TideMapOut(
         article_id=article_id,

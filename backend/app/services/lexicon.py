@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 
 from app.algorithms import lexidna
 from app.algorithms.text import STOPWORDS
+from app.core.config import get_settings
 from app.models.learning import UserSenseMastery
 from app.models.lexicon import Lexeme, WordOccurrence, WordSense
 from app.providers.dictionary import DictionaryProvider, SenseRecord, get_dictionary_provider
@@ -247,10 +248,16 @@ def record_occurrence(
     return occurrence
 
 
-def sense_detail(session: Session, sense_id: int) -> WordSense:
-    sense = session.get(WordSense, sense_id)
+def sense_detail(session: Session, sense_id: int, *, user_id: int | None = None) -> WordSense:
+    sense = session.get(WordSense, sense_id) if 0 < sense_id < 2**31 else None
     if sense is None:
         raise SenseNotFoundError(sense_id)
+    if get_settings().auth_required and sense.source == "user":
+        known = session.scalar(select(UserSenseMastery.id).where(
+            UserSenseMastery.user_id == user_id, UserSenseMastery.word_sense_id == sense_id,
+        ))
+        if known is None:
+            raise SenseNotFoundError(sense_id)
     return sense
 
 
