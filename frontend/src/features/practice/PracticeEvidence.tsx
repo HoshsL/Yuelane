@@ -29,7 +29,7 @@ export function PracticeEvidence({ from }: { from?: string }) {
     {failed ? <p role="alert" className="muted">练习记录暂时无法载入。</p>
       : !records ? <p role="status" className="muted">正在载入练习记录…</p>
       : records.length === 0 ? <p className="muted">这段时间还没有可核对的练习记录。</p>
-      : <>
+      : <div className="practice-evidence-layout">
         <dl className="study-stat-strip">
           {kinds.map((kind) => {
             const scored = records.filter((item) => item.kind === kind);
@@ -49,6 +49,6 @@ export function PracticeEvidence({ from }: { from?: string }) {
           </li>)}
         </ul>
         {history?.length === 100 && <p className="muted">统计范围为最近 100 次练习。</p>}
-      </>}
+      </div>}
   </section>;
 }

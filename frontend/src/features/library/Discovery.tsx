@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Bookmark, RefreshCw, X } from "lucide-react";
+import { ArrowUpRight, Bookmark, FileText, RefreshCw, X } from "lucide-react";
 import { Tabs } from "../../components/Tabs";
 import { ActionLink, Button, Icon, IconButton, SelectControl } from "../../components/Controls";
 import { articleHref, DIFFICULTIES, refreshOnlineArticles, TOPICS } from "../../lib/articles";
@@ -55,7 +55,9 @@ export function Discovery({ library, onImport, onBookmark, isBookmarking, bookma
   return <main id="main-content" className="library-content page-content" tabIndex={-1}>
     <h1 className="sr-only" tabIndex={-1}>发现</h1>
     <div className="discovery-opening">
-      <section className="editorial-hero" data-cover={Boolean(feature?.cover) || undefined} aria-labelledby="recommend-title">
+      <section className="editorial-hero" data-cover={Boolean(feature?.cover) || undefined}
+        data-start={(!feature && Boolean(library.reading.data) && !library.reading.failed) || undefined}
+        aria-labelledby="recommend-title">
         <div className="hero-copy">
           <h2 className="editorial-kicker" id="recommend-title">{continuation ? "继续阅读" : "今日推荐"}</h2>
           {feature ? <>
@@ -64,7 +66,7 @@ export function Discovery({ library, onImport, onBookmark, isBookmarking, bookma
             </h3>
             {feature.intro && <p className="hero-intro" lang="en">{feature.intro}</p>}
             <ArticleMeta article={feature} history={Boolean(continuation)} />
-            {!continuation && recommendationReason && <p className="discovery-note">{recommendationReason}</p>}
+            {!continuation && recommendationReason && <p className="recommendation-note">{recommendationReason}</p>}
             {continuation && <progress className="resume-progress" value={continuation.reading.fraction} max={1}
               aria-label="文章阅读进度" />}
             <div className="hero-actions">
@@ -77,9 +79,16 @@ export function Discovery({ library, onImport, onBookmark, isBookmarking, bookma
             {bookmarkError && <p className="error-text" role="alert">{bookmarkError}</p>}
           </> : library.reading.failed
             ? <div className="list-message"><p role="alert">今日推荐暂时无法载入。</p><Button onClick={library.reload}>重试</Button></div>
-            : <p role="status" className="discovery-note">{library.reading.data
-              ? "暂无待开始的推荐。可从分类浏览选篇文章，或导入英文原文。"
-              : "正在载入推荐…"}</p>}
+            : library.reading.data ? <div className="discovery-start">
+              <div>
+                <h3 className="hero-title">从一篇英文原文开始</h3>
+                <p role="status" className="discovery-note">暂无待开始的推荐。选一篇已有文章，或把想读的英文原文带进来。</p>
+              </div>
+              <div className="discovery-start-actions">
+                <Button variant="primary" aria-haspopup="dialog" onClick={onImport}><Icon icon={FileText} />导入文章</Button>
+                <ActionLink href="#browse-title" variant="ghost">分类浏览<Icon icon={ArrowUpRight} /></ActionLink>
+              </div>
+            </div> : <p role="status" className="discovery-note">正在载入推荐…</p>}
         </div>
         {feature?.cover && <img className="article-cover" src={feature.cover.src}
           srcSet={feature.cover.srcSet} sizes="(max-width: 767px) 90vw, 548px" width={1104} height={736}

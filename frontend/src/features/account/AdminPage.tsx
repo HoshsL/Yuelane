@@ -49,7 +49,7 @@ export function AdminPage({ currentId }: { currentId: number }) {
 
   return <StudyPage title="账户管理">
     <section className="user-panel">
-      <h2 className="section-title">账户管理</h2>
+      <h2 className="section-title">账户列表</h2>
       {error && <p className="error-text" role="alert">{error}</p>}
       {message && <p className="user-notice" role="status">{message}</p>}
       {accounts ? <ul className="profile-list">
@@ -71,11 +71,12 @@ export function AdminPage({ currentId }: { currentId: number }) {
           <input className="input" name="handle" autoComplete="off" minLength={3} maxLength={48}
             pattern="[a-zA-Z0-9][a-zA-Z0-9_.\-]{2,47}" required />
         </label>
-        <label className="field">初始密码
-          <input className="input" name="password" type="password" autoComplete="new-password"
+        <div className="field">
+          <label htmlFor="initial-password">初始密码</label>
+          <input className="input" id="initial-password" name="password" type="password" autoComplete="new-password"
             minLength={12} maxLength={256} required aria-describedby="initial-password-help" />
           <small id="initial-password-help">使用至少 12 个字符。</small>
-        </label>
+        </div>
         <Button variant="primary" type="submit" busy={busy} disabled={busy}>创建账户</Button>
       </form>
     </section>

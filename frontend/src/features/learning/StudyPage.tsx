@@ -5,8 +5,10 @@ export function StudyPage({ title, children, aside }: PropsWithChildren<{
   title: string; aside?: ReactNode;
 }>) {
   return <main id="main-content" className="library-content page-content study-page" tabIndex={-1}>
-    <h1 className="sr-only" tabIndex={-1}>{title}</h1>
-    {aside && <div className="study-toolbar">{aside}</div>}
+    <header className="study-page-heading">
+      <h1 className="page-title" tabIndex={-1}>{title}</h1>
+      {aside && <div className="study-toolbar">{aside}</div>}
+    </header>
     {children}
   </main>;
 }

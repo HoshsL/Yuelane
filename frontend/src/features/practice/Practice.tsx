@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { ActionLink, Button } from "../../components/Controls";
+import { BookOpen, Check, CircleHelp, FileCheck2, ListChecks } from "lucide-react";
+import { ActionLink, Button, Icon } from "../../components/Controls";
 import { Tabs } from "../../components/Tabs";
 import { ApiError } from "../../lib/api";
 import { practiceLabels, startPractice, submitPractice } from "../../lib/practice";
@@ -13,6 +14,13 @@ const description: Record<PracticeKind, string> = {
   reading: "先读一篇英文原文，再凭记忆回答文中的细节。答完可以核对原句。",
   transfer: "在没读过的文章里，辨认已收词汇在句中的意思。",
   retention: "首次陌生语境练习后的第 1、7、30 天，用另一条新句子复测同一义项。",
+};
+
+const stages = [BookOpen, ListChecks, FileCheck2] as const;
+const steps: Record<PracticeKind, [string, string, string]> = {
+  reading: ["读完英文原文", "凭记忆回答文中细节", "对照原句核对答案"],
+  transfer: ["读一条未读文章中的句子", "选择这个词在句中的义项", "查看答案和句子来源"],
+  retention: ["打开已到期的复测", "在另一条句子里判断同一义项", "对照结果查看记忆是否保持"],
 };
 
 const empty: Record<PracticeKind, string> = {
@@ -79,12 +87,19 @@ export function Practice() {
 
   return <StudyPage title="阅读练习"
     aside={<Tabs label="练习方式" value={kind} items={items} onChange={changeKind} />}>
-    <section className="practice-sheet">
+    <section className="practice-sheet" data-stage={exercise ? (result ? "result" : "exercise") : "intro"}>
       {result && exercise ? <>
-        <h2 className="page-title" tabIndex={-1} ref={title}>答对 {result.correct} / {result.total} 题</h2>
+        <div className="practice-result-heading">
+          <p className="muted">{practiceLabels[result.kind]}</p>
+          <h2 className="page-title" tabIndex={-1} ref={title}>答对 {result.correct} / {result.total} 题</h2>
+          <progress className="study-progress" value={result.correct} max={result.total} aria-label="本次练习答对题数" />
+        </div>
         <ol className="practice-feedback">
           {result.feedback.map((item, index) => <li key={index}>
-            <p>{item.selected === item.answer ? "正确" : "需要复看"} · 答案 {exercise.questions[index].options[item.answer]}</p>
+            <p className="practice-feedback-label" data-correct={item.selected === item.answer || undefined}>
+              <Icon icon={item.selected === item.answer ? Check : CircleHelp} />
+              <span>{item.selected === item.answer ? "正确" : "需要复看"} · 答案 {exercise.questions[index].options[item.answer]}</span>
+            </p>
             <blockquote lang="en">{item.evidence}</blockquote>
           </li>)}
         </ol>
@@ -119,19 +134,27 @@ export function Practice() {
           </fieldset>)}
           <Button type="submit" variant="primary" busy={busy} disabled={busy || selections.includes(-1)}>提交答案</Button>
         </form>
-      </> : <>
-        <h2 className="page-title">{practiceLabels[kind]}</h2>
-        <p className="practice-description">{description[kind]}</p>
-        {message && <p role="status" className="practice-description muted">{message}</p>}
-        <div className="hero-actions">
-          <Button variant="primary" onClick={() => void begin()} busy={busy} disabled={busy}>
-            {message ? "再试一次" : "开始练习"}
-          </Button>
-          {message && kind !== "retention" && <ActionLink href={kind === "reading" ? "/" : "/vocabulary"} variant="secondary">
-            {kind === "reading" ? "去发现文章" : "查看生词本"}
-          </ActionLink>}
+      </> : <div className="practice-intro">
+        <div>
+          <h2 className="page-title">{practiceLabels[kind]}</h2>
+          <p className="practice-description">{description[kind]}</p>
+          {message && <p role="status" className="practice-description muted">{message}</p>}
+          <div className="hero-actions">
+            <Button variant="primary" onClick={() => void begin()} busy={busy} disabled={busy}>
+              {message ? "再试一次" : "开始练习"}
+            </Button>
+            {message && kind !== "retention" && <ActionLink href={kind === "reading" ? "/" : "/vocabulary"} variant="secondary">
+              {kind === "reading" ? "去发现文章" : "查看生词本"}
+            </ActionLink>}
+          </div>
         </div>
-      </>}
+        <ol className="practice-steps" aria-label="练习步骤" role="list">
+          {steps[kind].map((step, index) => <li key={step}>
+            <span className="practice-step-icon"><Icon icon={stages[index]} size={19} /></span>
+            <span>{step}</span>
+          </li>)}
+        </ol>
+      </div>}
       {error && <p className="error-text practice-description" role="alert">{error}</p>}
     </section>
   </StudyPage>;

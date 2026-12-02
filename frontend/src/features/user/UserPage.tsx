@@ -151,7 +151,7 @@ export function UserPage({ deployment }: { deployment: Deployment | null }) {
         <h2 className="section-title">我的账户</h2>
         <p>{deployment?.account?.handle}</p>
         <div className="hero-actions">
-          {deployment?.can_administer && <ActionLink href="/admin">账户管理</ActionLink>}
+          {deployment?.administration_enabled && deployment.can_administer && <ActionLink href="/admin">账户管理</ActionLink>}
           <Button onClick={() => void leave()}>退出登录</Button>
         </div>
       </section>}

@@ -41,6 +41,7 @@ function ReportBody({ data, period, setPeriod, theme }: {
       <div><dt>新增词汇</dt><dd>{newWords}<small> 个</small></dd></div>
       <div><dt>复习保持率</dt><dd>{reviewed ? Math.round(100 * retained / reviewed) + "%" : "—"}</dd></div>
     </dl>
+    <PracticeEvidence from={shown[0]?.date} />
     <div className="report-overview report-band">
       <StudyCalendar data={data} />
       <section className="report-panel" aria-labelledby="ability-heading">
@@ -49,7 +50,6 @@ function ReportBody({ data, period, setPeriod, theme }: {
       </section>
     </div>
     <ReadingTrend days={shown} theme={theme} />
-    <PracticeEvidence from={shown[0]?.date} />
     {data.articles.length > 0 && <section className="report-band" aria-labelledby="recent-heading"><h2 className="section-title" id="recent-heading">最近阅读</h2>
       <ul className="report-recent">{data.articles.slice(0, 5).map((article) => <li key={article.id}>
         <a href={articleHref(article.id)}>

@@ -44,8 +44,8 @@
   └─ GET  /articles/{article_id}/tide-map        困难段落与建议复习义项
 
 复习
-  ├─ GET  /echo/candidates/batch         按到期义项批量取陌生语境
-  └─ POST /echo/attempts                 作答结果回写掌握度与辅助等级
+  ├─ POST /practice/sessions           从已收义项准备陌生语境或延迟复测
+  └─ POST /practice/sessions/{id}/answers  服务端判分并回写掌握度与辅助等级
 ```
 
 标记必须一次取全，不要逐词请求：阅读页每划一次词打一次后端会把阅读体验打碎。
@@ -66,9 +66,8 @@
 | TideMap | POST | `/articles/{article_id}/paragraph-events` | 前端 | 阅读过程中 |
 | TideMap | GET | `/articles/{article_id}/tide-map` | 前端 | 阅读结束 |
 | ContextEcho | 内部服务 | `index_article_sentences()` | 阅读模块 | 文章入库后 |
-| ContextEcho | GET | `/echo/candidates` | 前端 | 复习单个义项 |
-| ContextEcho | GET | `/echo/candidates/batch` | 前端 | 复习多个到期义项 |
-| ContextEcho | POST | `/echo/attempts` | 前端 | 用户作答后 |
+| ContextEcho | POST | `/practice/sessions` | 前端 | 开始新语境或复测 |
+| ContextEcho | POST | `/practice/sessions/{id}/answers` | 前端 | 按选项提交待判分答案 |
 
 字段细节见 [API 契约](./API.md)，判定逻辑见 [差异化功能算法](./ALGORITHM.md)。
 

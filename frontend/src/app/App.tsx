@@ -268,7 +268,7 @@ export function App() {
     "/practice": <Practice />,
     "/reports": <Reports data={report.data} loading={report.loading} theme={appearance.resolved} />,
     "/user": <UserPage deployment={deployment} />,
-    "/admin": deployment?.can_administer && deployment.account
+    "/admin": deployment?.administration_enabled && deployment.can_administer && deployment.account
       ? <AdminPage currentId={deployment.account.user_id} />
       : <SectionPage />,
   };

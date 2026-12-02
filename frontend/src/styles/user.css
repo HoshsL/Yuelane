@@ -50,6 +50,37 @@
 }
 .account-form .field { inline-size: 100%; }
 .account-create { border-block-start: 1px solid var(--yl-border-default); padding-block-start: var(--yl-space-6); }
+.login-spread {
+  display: grid;
+  grid-template-columns: minmax(0, 1.14fr) minmax(0, 1fr);
+  min-block-size: 100dvh;
+  align-items: stretch;
+}
+.login-imprint, .login-fields {
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  gap: var(--yl-space-4);
+  padding: clamp(var(--yl-space-6), 7vw, var(--yl-space-16));
+}
+.login-imprint {
+  border-inline-end: 1px solid var(--yl-border-default);
+  background: var(--yl-surface-selected);
+}
+.login-motto {
+  margin-block: var(--yl-space-6) var(--yl-space-2);
+  font: var(--yl-text-display-l-weight) var(--yl-text-display-l-size) / var(--yl-text-display-l-lh) var(--yl-font-serif);
+  letter-spacing: var(--yl-text-display-l-ls);
+  color: var(--yl-text-link);
+}
+.login-fields .account-form { max-inline-size: var(--yl-measure-narrow); margin-block-start: var(--yl-space-4); }
+.login-imprint > p:last-child { max-inline-size: var(--yl-measure-narrow); color: var(--yl-text-secondary); }
+@media (max-width: 767px) {
+  .login-spread { grid-template-columns: minmax(0, 1fr); align-content: start; }
+  .login-imprint { border-inline-end: 0; border-block-end: 1px solid var(--yl-border-default); }
+  .login-motto { margin-block: var(--yl-space-2) 0; font-size: var(--yl-text-h1-size); line-height: var(--yl-text-h1-lh); }
+  .login-motto br { display: none; }
+}
 .history-list li a { display: flex; justify-content: space-between; gap: var(--yl-space-3); padding: var(--yl-space-3); border-bottom: 1px solid var(--yl-border-subtle); }
 .history-list li small { color: var(--yl-text-secondary); white-space: nowrap; }
 

@@ -1,8 +1,17 @@
 .study-page { padding-block-start: var(--yl-space-8); }
+.study-page-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--yl-space-4) var(--yl-space-8);
+  margin-block-end: var(--yl-space-6);
+  padding-block-end: var(--yl-space-4);
+  border-block-end: 1px solid var(--yl-border-default);
+}
 .study-toolbar {
   display: flex;
-  justify-content: flex-end;
-  margin-block-end: var(--yl-space-4);
+  min-inline-size: 0;
 }
 .study-empty { border-top: 1px solid var(--yl-border-default); }
 .study-stat-strip {
@@ -251,12 +260,23 @@
 .review-summary-metrics small { font-size: var(--yl-text-caption-size); }
 .review-summary .hero-actions { margin-top: 0; justify-content: center; }
 
-.report-metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); padding-block: var(--yl-space-5); border-block: 1px solid var(--yl-border-default); }
+.report-metrics {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) repeat(3, minmax(0, 1fr));
+  align-items: center;
+  padding: var(--yl-space-6);
+  border-block-start: 1px solid var(--yl-border-strong);
+  background: var(--yl-surface-selected);
+}
 .report-metrics > div { padding-inline: var(--yl-space-4); }
 .report-metrics > div:first-child { padding-inline-start: 0; }
 .report-metrics > div + div { border-inline-start: 1px solid var(--yl-border-default); }
 .report-metrics dt { color: var(--yl-text-secondary); font-size: var(--yl-text-caption-size); }
 .report-metrics dd { font: 500 28px/36px var(--yl-font-sans); font-variant-numeric: tabular-nums; }
+.report-metrics > div:first-child dd {
+  font: var(--yl-weight-semibold) var(--yl-text-h1-size) / var(--yl-text-h1-lh) var(--yl-font-serif);
+  color: var(--yl-text-link);
+}
 .report-metrics small { font-size: var(--yl-text-body-s-size); color: var(--yl-text-secondary); }
 .report-band { padding-block: var(--yl-space-8); border-bottom: 1px solid var(--yl-border-default); }
 .report-overview { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: var(--yl-space-12); }
@@ -355,6 +375,7 @@
   .review-keyboard { display: none; }
   .review-summary { padding-block: var(--yl-space-12); }
   .report-metrics { grid-template-columns: repeat(2, minmax(0,1fr)); row-gap: var(--yl-space-4); }
+  .report-metrics > div:first-child dd { font-size: var(--yl-text-h2-size); line-height: var(--yl-text-h2-lh); }
   .report-metrics > div:nth-child(odd) { border-inline-start: none; padding-inline-start: 0; }
   .report-metrics dd { font-size: 23px; }
   .reading-trend { height: 180px; }
