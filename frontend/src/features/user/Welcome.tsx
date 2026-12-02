@@ -30,28 +30,26 @@ const VALUES = [
   { n: "03", en: "beyond the page", zh: "读见更广阔的世界" },
 ];
 
-/**
- * Shown only when the machine has no profile at all.
- *
- * The visual language borrows the calm of contemporary AI product launch
- * screens — generous space, one display line, thin-rule choices, restrained
- * entry motion — while staying inside Yuelane's constitution: no full-bleed
- * gradients, no card wall, sans for interface, serif only for the brand line.
- */
+/** The opening spread: an editorial poster on the left, the conversation on the right. */
 export function Welcome({ onDone }: { onDone: (id: number) => void }) {
   const [step, setStep] = useState(0);
+  const [direction, setDirection] = useState<"forward" | "back">("forward");
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [name, setName] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const primary = useRef<HTMLButtonElement>(null);
-  const input = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     primary.current?.focus({ preventScroll: true });
   }, [step]);
 
   const question = QUESTIONS[step - 1];
+
+  function go(delta: number) {
+    setDirection(delta > 0 ? "forward" : "back");
+    setStep((value) => value + delta);
+  }
 
   async function finish() {
     if (!name.trim()) return;
@@ -73,79 +71,95 @@ export function Welcome({ onDone }: { onDone: (id: number) => void }) {
         if (event.key !== "Enter" || busy) return;
         if (step < 2 && !(event.target instanceof HTMLButtonElement)) {
           event.preventDefault();
-          setStep((value) => value + 1);
+          go(1);
         }
       }}>
-      <div className="welcome-wash" aria-hidden="true" />
-      <header className="welcome-brand">
-        <span className="welcome-wordmark">阅澜</span>
-        <span className="welcome-latin">YUELANE</span>
-      </header>
-
-      <div className="welcome-stage" key={step} style={{ animationDelay: "40ms" }}>
-        <div className="welcome-progress" aria-label={`第 ${step + 1} 步，共 3 步`}>
-          {[0, 1, 2].map((index) => <i key={index} data-active={index <= step || undefined} />)}
+      <section className="welcome-poster">
+        <div className="poster-art" aria-hidden="true">
+          <svg viewBox="0 0 420 300" className="poster-emblem" role="presentation">
+            <path className="emblem-page" d="M210 178 C168 146 112 142 62 158 L62 214 C120 200 172 206 210 236 Z" />
+            <path className="emblem-page" d="M210 178 C252 146 308 142 358 158 L358 214 C300 200 248 206 210 236 Z" />
+            <path className="emblem-spine" d="M210 178 L210 236" />
+            <path className="emblem-ray" d="M128 140 C148 116 170 104 194 100" />
+            <path className="emblem-ray" d="M292 140 C272 116 250 104 226 100" />
+            <path className="emblem-ray" d="M210 96 L210 72" />
+            <path className="emblem-wave" d="M28 256 C96 238 128 274 196 258 C264 242 300 276 392 250" />
+            <path className="emblem-star" d="M210 52 L214 64 L226 68 L214 72 L210 84 L206 72 L194 68 L206 64 Z" />
+          </svg>
         </div>
+        <div className="poster-copy">
+          <p className="poster-kicker">YUELANE · 阅读之外</p>
+          <p className="poster-wordmark">阅澜</p>
+          <span className="poster-rule" />
+          <p className="poster-line" lang="en">Read beyond<br />the words.</p>
+          <p className="poster-sub">在文字之间，读见更广阔的世界</p>
+        </div>
+        <p className="poster-foot">01 / 03 &nbsp;·&nbsp; 为阅读而设计</p>
+      </section>
 
-        {step === 0 && <>
-          <p className="welcome-eyebrow">在开始之前</p>
-          <h1 className="welcome-display">在文字之间，<br />读见更广阔的世界。</h1>
-          <p className="welcome-tagline" lang="en">Read beyond the words.</p>
-          <ul className="welcome-values">
-            {VALUES.map((value, index) => <li key={value.n} style={{ animationDelay: `${120 + index * 70}ms` }}>
-              <span className="welcome-index">{value.n}</span>
-              <span className="welcome-value"><strong lang="en">{value.en}</strong><small>{value.zh}</small></span>
-            </li>)}
-          </ul>
-          <p className="welcome-note">先花一分钟告诉我们你的阅读习惯。答案只用来调整提示与推荐，不存在正确答案。</p>
-        </>}
-
-        {step > 0 && step < 2 && question && <>
-          <p className="welcome-eyebrow">一个简单的了解</p>
-          <h1 className="welcome-question">{question.title}</h1>
-          <div className="welcome-options" role="group" aria-label={question.title}>
-            {question.options.map((option, index) => {
-              const chosen = answers[question.key] === option;
-              return <button key={option} type="button" aria-pressed={chosen}
-                style={{ animationDelay: `${100 + index * 60}ms` }}
-                onClick={() => {
-                  setAnswers((current) => ({ ...current, [question.key]: option }));
-                  window.setTimeout(() => setStep((value) => value + 1), 140);
-                }}>
-                <span>{option}</span>
-                <span className="welcome-option-mark" aria-hidden="true">{chosen ? "·" : ""}</span>
-              </button>;
-            })}
+      <section className="welcome-panel">
+        <div className="welcome-stage" key={`${step}-${direction}`} data-direction={direction}>
+          <div className="welcome-progress" aria-label={`第 ${step + 1} 步，共 3 步`}>
+            {[0, 1, 2].map((index) => <i key={index} data-active={index <= step || undefined} />)}
           </div>
-        </>}
 
-        {step === 2 && <>
-          <p className="welcome-eyebrow">最后一个问题</p>
-          <h1 className="welcome-question">怎么称呼你？</h1>
-          <p className="welcome-note">这个名字只留在这台设备上，之后可以在用户页修改。</p>
-          <input ref={input} className="welcome-name" value={name} maxLength={60}
-            autoComplete="nickname" placeholder="输入一个昵称"
-            aria-label="昵称"
-            onChange={(event) => setName(event.target.value)} />
-          <p className="welcome-counter">{name.length} / 60</p>
-        </>}
+          {step === 0 && <>
+            <p className="welcome-eyebrow">在开始之前</p>
+            <h1 className="welcome-display">在文字之间，<br />读见更广阔的世界。</h1>
+            <ul className="welcome-values">
+              {VALUES.map((value, index) => <li key={value.n} style={{ animationDelay: `${100 + index * 60}ms` }}>
+                <span className="welcome-index">{value.n}</span>
+                <span className="welcome-value"><strong lang="en">{value.en}</strong><small>{value.zh}</small></span>
+              </li>)}
+            </ul>
+            <p className="welcome-note">先花一分钟告诉我们你的阅读习惯。答案只用来调整提示与推荐，不存在正确答案。</p>
+          </>}
 
-        {error && <p className="error-text" role="alert">{error}</p>}
+          {step > 0 && step < 2 && question && <>
+            <p className="welcome-eyebrow">一个简单的了解</p>
+            <h1 className="welcome-question">{question.title}</h1>
+            <div className="welcome-options" role="group" aria-label={question.title}>
+              {question.options.map((option, index) => {
+                const chosen = answers[question.key] === option;
+                return <button key={option} type="button" aria-pressed={chosen}
+                  style={{ animationDelay: `${80 + index * 50}ms` }}
+                  onClick={() => {
+                    setAnswers((current) => ({ ...current, [question.key]: option }));
+                    window.setTimeout(() => go(1), 140);
+                  }}>
+                  <span>{option}</span>
+                  <span className="welcome-option-mark" aria-hidden="true">{chosen ? "·" : ""}</span>
+                </button>;
+              })}
+            </div>
+          </>}
 
-        <footer className="welcome-actions">
-          {step > 0 && <Button variant="ghost" ref={primary}
-            onClick={() => setStep((value) => value - 1)}>
-            <Icon icon={ArrowLeft} size={16} />上一步</Button>}
-          {step === 0
-            ? <Button variant="primary" ref={primary} onClick={() => setStep(1)}>
-              开始<Icon icon={ArrowRight} size={16} /></Button>
-            : step === 2
-              ? <Button variant="primary" ref={primary} busy={busy} disabled={!name.trim()}
-                  onClick={() => void finish()}>
-                进入阅澜<Icon icon={ArrowRight} size={16} /></Button>
-              : null}
-        </footer>
-      </div>
+          {step === 2 && <>
+            <p className="welcome-eyebrow">最后一个问题</p>
+            <h1 className="welcome-question">怎么称呼你？</h1>
+            <p className="welcome-note">这个名字只留在这台设备上，之后可以在用户页修改。</p>
+            <input className="welcome-name" value={name} maxLength={60}
+              autoComplete="nickname" placeholder="输入一个昵称"
+              aria-label="昵称" onChange={(event) => setName(event.target.value)} />
+            <p className="welcome-counter">{name.length} / 60</p>
+          </>}
+
+          {error && <p className="error-text" role="alert">{error}</p>}
+
+          <footer className="welcome-actions">
+            {step > 0 && <Button variant="ghost" ref={primary} onClick={() => go(-1)}>
+              <Icon icon={ArrowLeft} size={16} />上一步</Button>}
+            {step === 0
+              ? <Button variant="primary" ref={primary} onClick={() => go(1)}>
+                开始<Icon icon={ArrowRight} size={16} /></Button>
+              : step === 2
+                ? <Button variant="primary" ref={primary} busy={busy} disabled={!name.trim()}
+                    onClick={() => void finish()}>
+                  进入阅澜<Icon icon={ArrowRight} size={16} /></Button>
+                : null}
+          </footer>
+        </div>
+      </section>
     </main>
   );
 }
