@@ -297,7 +297,8 @@ export function Reader({ article, settings, setSettings, onBack, onBookmark, isB
           }} />
         </div>
       </main>
-      <WordPopover lookup={lookup} onClose={lookup.close} marks={sense.bySense} onMarksChanged={sense.refresh} />
+      <WordPopover lookup={lookup} onClose={lookup.close} marks={sense.bySense}
+        onMarksChanged={sense.refresh} onExplain={signals.reportExplanation} />
     </div>
   );
 }

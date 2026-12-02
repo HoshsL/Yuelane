@@ -4,27 +4,31 @@ export class ApiError extends Error {
   constructor(
     message: string,
     readonly status: number,
+    readonly code?: string,
   ) {
     super(message);
     this.name = "ApiError";
   }
 }
 
-async function parseError(response: Response): Promise<string> {
+async function parseError(response: Response): Promise<ApiError> {
   try {
     const body = (await response.json()) as {
-      detail?: string | Array<{ msg?: string }>;
+      detail?: string | Array<{ msg?: string }> | { message?: string; code?: string };
     };
     if (typeof body.detail === "string") {
-      return body.detail;
+      return new ApiError(body.detail, response.status);
     }
     if (Array.isArray(body.detail)) {
-      return body.detail.map((item) => item.msg).filter(Boolean).join("；");
+      return new ApiError(body.detail.map((item) => item.msg).filter(Boolean).join("；"), response.status);
+    }
+    if (body.detail?.message) {
+      return new ApiError(body.detail.message, response.status, body.detail.code);
     }
   } catch {
     // Fall through to the status-based message.
   }
-  return `请求失败（${response.status}）`;
+  return new ApiError(`请求失败（${response.status}）`, response.status);
 }
 
 async function requestJson<T>(path: string, init?: RequestInit): Promise<T> {
@@ -42,7 +46,7 @@ async function requestJson<T>(path: string, init?: RequestInit): Promise<T> {
     throw new ApiError("无法连接本地服务，请确认后端已启动。", 0);
   }
   if (!response.ok) {
-    throw new ApiError(await parseError(response), response.status);
+    throw await parseError(response);
   }
   if (response.status === 204) {
     return undefined as T;

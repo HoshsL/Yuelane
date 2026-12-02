@@ -352,6 +352,8 @@
 .sense-mark:hover { border-bottom-color: var(--yl-sea-700); background: var(--yl-surface-selected); }
 .word-popover-actions { display: flex; flex-wrap: wrap; gap: var(--yl-space-2); align-items: center; }
 .word-popover-level { color: var(--yl-text-tertiary); font-size: var(--yl-text-caption-size); }
+.word-help { border-block-start: 1px solid var(--yl-border-default); padding-block-start: var(--yl-space-2); }
+.word-help [id] > p + p { margin-block-start: var(--yl-space-2); }
 
 .tide-summary {
   margin-top: var(--yl-space-12);

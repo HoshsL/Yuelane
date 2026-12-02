@@ -289,6 +289,7 @@ body:has(dialog[open]) { overflow: hidden; }
 }
 .modal-heading { margin-bottom: var(--yl-space-6); }
 .import-form { display: grid; gap: var(--yl-space-4); }
+.import-form[hidden] { display: none; }
 .form-columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--yl-space-4); }
 .form-actions { display: flex; gap: var(--yl-space-3); margin-top: var(--yl-space-2); }
 .form-actions .import-submit { min-width: 120px; }

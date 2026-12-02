@@ -56,6 +56,8 @@ def syntax_analyze(
     request: SyntaxRequest, db: Session = Depends(get_db),
     user_id: int = Depends(current_user_id),
 ) -> dict:
+    if request.local_only:
+        return analyze_syntax(request.sentence)
     cached = _cached_syntax(request.sentence, db)
     if cached:
         return {**cached, "cached": True}

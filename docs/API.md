@@ -1,5 +1,17 @@
 # 功能 API
 
+## 外部能力契约
+
+下列新增路由在连接相应服务前返回 `501` 和结构化 `detail.code`、`detail.message`。URL 参数接受 HTTP 或 HTTPS。现有纯文本导入与本地起步流程仍使用原 API。
+
+| 路径（均为 `POST`） | 请求 | 接入后的成功响应 |
+| --- | --- | --- |
+| `/api/v1/integrations/articles/import-link` | `{url}` | 标准文章详情 |
+| `/api/v1/integrations/sources/preview` | `{url}` | `{url,source,topic,difficulty}` |
+| `/api/v1/integrations/ai/context-explanation` | `{sentence,surface,sense_key?}` | `{gloss,explanation,example?}` |
+
+阅读器内的句子结构使用 `POST /api/v1/labs/syntax/analyze`，传入 `local_only: true` 时直接运行本地规则。
+
 ## 阅读练习
 
 | 方法 | 路径 | 说明 |

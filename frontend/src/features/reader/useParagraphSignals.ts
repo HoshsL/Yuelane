@@ -98,14 +98,22 @@ export function useParagraphSignals(
     };
   }, [articleUid, body]);
 
-  function reportLookup(paragraphIndex: number, wordSenseId: number | null) {
+  function reportSignal(payload: Payload) {
     if (!articleUid) return;
-    void reportParagraphEvent(articleUid, {
+    void reportParagraphEvent(articleUid, payload).then(() => setRevision((value) => value + 1)).catch(() => {});
+  }
+
+  function reportLookup(paragraphIndex: number, wordSenseId: number | null) {
+    reportSignal({
       paragraph_index: paragraphIndex,
       event_type: "lookup",
       word_sense_id: wordSenseId ?? undefined,
-    }).then(() => setRevision((value) => value + 1)).catch(() => {});
+    });
   }
 
-  return { signals, reportLookup };
+  function reportExplanation(paragraphIndex: number) {
+    reportSignal({ paragraph_index: paragraphIndex, event_type: "explain_request" });
+  }
+
+  return { signals, reportLookup, reportExplanation };
 }

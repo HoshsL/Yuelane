@@ -6,6 +6,7 @@ import { ApiError } from "../../lib/api";
 import { keepWord, resolveWord, setMasteryLevel } from "../../lib/learning";
 import type { ArticleMark, ResolveResult } from "../../lib/learning";
 import type { Article } from "../../lib/articles";
+import { SentenceHelp } from "./SentenceHelp";
 
 const WORD = /[A-Za-z][A-Za-z'\u2019-]*/g;
 const SENTENCE = /[^.!?]*[.!?]+["'\u201d)]*\s*|[^.!?]+$/g;
@@ -153,11 +154,12 @@ export function useWordLookup(article: Article, options: LookupOptions = {}) {
   return { target, state, keptAs, notice, onClick, close, keep };
 }
 
-export function WordPopover({ lookup, onClose, marks, onMarksChanged }: {
+export function WordPopover({ lookup, onClose, marks, onMarksChanged, onExplain }: {
   lookup: WordLookup;
   onClose: () => void;
   marks: Map<number, ArticleMark>;
   onMarksChanged: () => void;
+  onExplain: (paragraphIndex: number) => void;
 }) {
   const node = useRef<HTMLDivElement>(null);
   const { target, state, keptAs, notice } = lookup;
@@ -199,6 +201,10 @@ export function WordPopover({ lookup, onClose, marks, onMarksChanged }: {
 
       {notice && <p className="word-popover-notice" role="status">{notice}</p>}
       {target.sentence && <blockquote className="word-popover-context" lang="en">{target.sentence}</blockquote>}
+      {state.status === "ready" && <SentenceHelp
+        key={target.sentence + target.surface}
+        sentence={target.sentence} surface={target.surface} senseKey={state.result.chosen_sense_key}
+        onExplain={() => onExplain(target.paragraphIndex)} />}
     </div>
   );
 }

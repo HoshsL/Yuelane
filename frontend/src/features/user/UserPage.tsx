@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { Check, Plus, Trash2, UserRound } from "lucide-react";
 import { FeedPicker } from "./FeedPicker";
+import { CustomSourceForm } from "./CustomSourceForm";
 import { Tabs } from "../../components/Tabs";
 import { Button, Icon, IconButton } from "../../components/Controls";
 import { ApiError } from "../../lib/api";
@@ -45,7 +46,7 @@ export function UserPage() {
       .then(([identity, people, sources, history]) => {
         setMe(identity);
         setProfiles(people);
-        setPresets(sources);
+        setPresets([...new Map([...sources, ...identity.feeds].map((feed) => [feed.url, feed])).values()]);
         setReport(history);
         setSelected(identity.feeds.map((feed) => feed.url));
         const saved = (identity.settings.ai ?? {}) as Record<string, string>;
@@ -63,8 +64,6 @@ export function UserPage() {
     window.addEventListener(USER_CHANGED, refresh);
     return () => window.removeEventListener(USER_CHANGED, refresh);
   }, []);
-
-  const active = useMemo(() => profiles.find((item) => item.id === currentUserId()), [profiles]);
 
   async function create() {
     if (!name.trim()) return;
@@ -103,9 +102,9 @@ export function UserPage() {
     setNotice("");
     try {
       const chosen = presets.filter((feed) => selected.includes(feed.url));
-      await updateMe({ feeds: chosen });
+      const updated = await updateMe({ feeds: chosen });
+      setSelected(updated.feeds.map((feed) => feed.url));
       setNotice("订阅源已保存，到发现页点「更新外刊」即可抓取。");
-      refresh();
     } catch (reason) {
       setError(reason instanceof ApiError ? reason.message : "保存失败。");
     }
@@ -159,11 +158,16 @@ export function UserPage() {
             ? current.filter((item) => item !== url)
             : [...current, url])} />
         <Button variant="primary" onClick={() => void saveFeeds()}>保存订阅源</Button>
+        <CustomSourceForm onPreview={(source) => {
+          setPresets((current) => current.some((feed) => feed.url === source.url) ? current : [...current, source]);
+          setSelected((current) => current.includes(source.url) ? current : [...current, source.url]);
+        }} />
       </section>}
 
       {tab === "ai" && <section className="user-panel">
         <h2 className="section-title">AI 接口</h2>
         <p className="muted">可选。密钥保存在本机当前档案里，不会写进浏览器之外的任何地方；查词与复习不依赖它。</p>
+        <p className="muted">阅读器的 AI 语境解释将通过单独的接口接入。目前可以使用本地句子结构和词典释义。</p>
         <div className="ai-form">
           <label className="field">接口地址<input className="input" value={ai.base_url}
             placeholder="https://api.example.com/v1" onChange={(event) => setAi({ ...ai, base_url: event.target.value })} /></label>

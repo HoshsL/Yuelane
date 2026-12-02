@@ -26,6 +26,14 @@
 .profile-create { display: flex; gap: var(--yl-space-2); }
 .profile-create .input { flex: 1; }
 .ai-form { display: grid; gap: var(--yl-space-3); }
+.source-preview-form {
+  display: grid;
+  gap: var(--yl-space-3);
+  justify-items: start;
+  border-block-start: 1px solid var(--yl-border-default);
+  padding-block-start: var(--yl-space-4);
+}
+.source-preview-form .field { inline-size: 100%; }
 .history-list li a { display: flex; justify-content: space-between; gap: var(--yl-space-3); padding: var(--yl-space-3); border-bottom: 1px solid var(--yl-border-subtle); }
 .history-list li small { color: var(--yl-text-secondary); white-space: nowrap; }
 
