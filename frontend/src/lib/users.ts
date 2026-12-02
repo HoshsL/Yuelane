@@ -57,3 +57,7 @@ export type DictionaryEntry = {
 export const listDictionaryEntries = () => apiGet<DictionaryEntry[]>("/lexicon/entries?limit=120");
 
 export const listPresetFeeds = () => apiGet<FeedSetting[]>("/users/presets");
+
+export function createFirstUser(payload: { name: string; survey: Record<string, string> }) {
+  return apiPost<Profile>("/users/first", payload);
+}

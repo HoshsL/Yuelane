@@ -403,6 +403,32 @@
 
 段落按 `difficulty_signal` 降序排列。`difficulty_signal` 是行为代理值，不是理解成绩。
 
+## 本机档案
+
+档案是本机数据分区，不是登录凭据。全新安装的 `users` 表为空，此时只有下表两个接口可用；其余接口需要先建立档案，并在请求头带上 `X-Yuelane-User`。
+
+### `GET /users`
+
+返回档案列表。空库返回 `[]`，不会隐式建档。
+
+### `POST /users/first`
+
+首次安装专用的一次性建档接口，无需请求头：
+
+```json
+{ "name": "小林", "survey": { "goal": "读懂专业资料", "frequency": "几乎每天", "focus": "词汇记不牢" } }
+```
+
+调查答案原样存入该档案的 `settings.survey`。本机已有档案时返回 `409 already_bootstrapped`；后续档案用 `POST /users` 创建。
+
+### `GET /users/presets`
+
+返回项目预置的订阅源，供引导与用户页共用。
+
+### `GET|PATCH /users/me`
+
+返回或更新当前档案的设置（`level_baseline`、`feeds`、`ai`）。`POST /users/me/baseline` 把自测结果写成真实的掌握度等级，用于初始化 TideFade。
+
 ## 语境重逢
 
 ### `POST /echo/sentences`

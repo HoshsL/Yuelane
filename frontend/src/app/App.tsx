@@ -20,7 +20,8 @@ import { useAppearance } from "./appearance";
 import { readerId, sections, useNavigation } from "./navigation";
 import { UserPage } from "../features/user/UserPage";
 import { Onboarding } from "../features/user/Onboarding";
-import { readMe } from "../lib/users";
+import { Welcome } from "../features/user/Welcome";
+import { listProfiles, readMe } from "../lib/users";
 import type { Me } from "../lib/users";
 
 function plainClick(event: MouseEvent) {
@@ -40,6 +41,7 @@ export function App() {
   const [bookmarkError, setBookmarkError] = useState("");
   const [me, setMe] = useState<Me | null>(null);
   const [meLoaded, setMeLoaded] = useState(false);
+  const [needsWelcome, setNeedsWelcome] = useState(false);
   const bookmarking = useRef(false);
   const opened = useRef(new Map<number, Article>());
   const pending = useRef<AbortController | null>(null);
@@ -74,10 +76,22 @@ export function App() {
 
   useEffect(() => {
     let live = true;
-    readMe()
-      .then((value) => { if (live) setMe(value); })
-      .catch(() => { if (live) setMe(null); })
-      .finally(() => { if (live) setMeLoaded(true); });
+    // A fresh install has no profiles at all. Do not call readMe in that case:
+    // the welcome page owns the first write, and every other endpoint needs a
+    // profile before it can answer.
+    listProfiles()
+      .then((people) => {
+        if (!live) return;
+        if (!people.length) {
+          setNeedsWelcome(true);
+          setMeLoaded(true);
+          return;
+        }
+        return readMe()
+          .then((value) => { if (live) setMe(value); })
+          .finally(() => { if (live) setMeLoaded(true); });
+      })
+      .catch(() => { if (live) { setMe(null); setMeLoaded(true); } });
     return () => { live = false; };
   }, []);
 
@@ -203,6 +217,15 @@ export function App() {
     navigation.navigate(articleHref(imported.id));
   }
 
+  function afterWelcome() {
+    setNeedsWelcome(false);
+    setMeLoaded(false);
+    readMe()
+      .then(setMe)
+      .catch(() => setMe(null))
+      .finally(() => setMeLoaded(true));
+  }
+
   const pages = {
     "/": <Discovery library={library} onImport={() => setDialog("import")} onBookmark={bookmark}
       isBookmarking={isBookmarking} bookmarkError={bookmarkError} />,
@@ -212,6 +235,8 @@ export function App() {
     "/user": <UserPage />,
   };
   const section = pages[navigation.path as keyof typeof pages] ?? <SectionPage />;
+
+  if (needsWelcome) return <Welcome onDone={afterWelcome} />;
 
   return (<>
     {meLoaded && me && !me.profile.onboarded_at && <Onboarding me={me} onDone={setMe} />}
