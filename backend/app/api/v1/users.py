@@ -40,7 +40,11 @@ def create_first_profile(payload: FirstUserIn, session: Session = Depends(get_db
     if user_service.list_users(session):
         raise_api_error(409, "already_bootstrapped", "本机已有档案")
     name = payload.name.strip()
-    user = User(id=DEFAULT_USER_ID, name=name, settings={"survey": payload.survey})
+    user = User(
+        id=DEFAULT_USER_ID,
+        name=name,
+        settings={"survey": payload.survey, "feeds": payload.feeds},
+    )
     session.add(user)
     session.commit()
     session.refresh(user)

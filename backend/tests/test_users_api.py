@@ -137,14 +137,21 @@ def test_a_fresh_install_has_no_profile_until_welcome(monkeypatch) -> None:
 
             created = client.post(
                 "/api/v1/users/first",
-                json={"name": "小林", "survey": {"goal": "reading"}},
+                json={
+                    "name": "小林",
+                    "survey": {"goal": "读懂专业资料", "level_index": "2"},
+                    "feeds": [{"url": "https://news.mit.edu/rss/topic/research", "source": "MIT News"}],
+                },
             )
             assert created.status_code == 201
             assert created.json()["name"] == "小林"
 
             me = client.get("/api/v1/users/me").json()
             assert me["profile"]["name"] == "小林"
-            assert me["settings"]["survey"]["goal"] == "reading"
+            assert me["settings"]["survey"]["goal"] == "读懂专业资料"
+            assert me["settings"]["survey"]["level_index"] == "2"
+            assert [feed["source"] for feed in me["feeds"]] == ["MIT News"]
+            assert me["feeds_from_profile"] is True
 
             assert client.post(
                 "/api/v1/users/first", json={"name": "再来一次", "survey": {}}

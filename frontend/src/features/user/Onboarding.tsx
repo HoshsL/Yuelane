@@ -12,14 +12,19 @@ const CHOICES = [
   { level: 0, label: "不认识", hint: "想看到完整释义" },
 ] as const;
 
-function pickWords(entries: DictionaryEntry[]): DictionaryEntry[] {
+function pickWords(entries: DictionaryEntry[], level: number): DictionaryEntry[] {
+  // Entries arrive frequency-ranked. A higher self-assessed level samples
+  // further down the list, so the self-check starts near the reader's ceiling.
   const usable = entries.filter(
     (entry) => /^[A-Za-z]+$/.test(entry.lemma) && entry.definition_zh.length <= 40,
   );
-  const step = Math.max(1, Math.floor(usable.length / 12));
+  const bands = [0, 40, 85, 140];
+  const band = usable.slice(bands[Math.min(level, bands.length - 1)]);
+  const pool = band.length >= 12 ? band : usable;
+  const step = Math.max(1, Math.floor(pool.length / 12));
   const picked: DictionaryEntry[] = [];
-  for (let index = 0; index < usable.length && picked.length < 12; index += step) {
-    picked.push(usable[index]);
+  for (let index = 0; index < pool.length && picked.length < 12; index += step) {
+    picked.push(pool[index]);
   }
   return picked;
 }
@@ -32,7 +37,14 @@ export function Onboarding({ me, onDone }: { me: Me; onDone: (me: Me) => void })
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const firstAction = useRef<HTMLButtonElement>(null);
-  const words = useMemo(() => pickWords(entries), [entries]);
+  const survey = (me.settings.survey ?? {}) as Record<string, string>;
+  const selfLevel = Number(survey.level_index ?? survey.level ?? 1);
+  const hasFeeds = me.feeds_from_profile;
+  const lastStep = hasFeeds ? 2 : 3;
+  const titles = hasFeeds
+    ? ["让阅读从你开始", "这些词，你认识吗？", "准备好了"]
+    : ["让阅读从你开始", "这些词，你认识吗？", "想读哪些外刊？", "准备好了"];
+  const words = useMemo(() => pickWords(entries, selfLevel), [entries, selfLevel]);
 
   useEffect(() => {
     firstAction.current?.focus({ preventScroll: true });
@@ -62,7 +74,7 @@ export function Onboarding({ me, onDone }: { me: Me; onDone: (me: Me) => void })
     try {
       const assessments = Object.entries(answers).map(([sense_key, level]) => ({ sense_key, level }));
       await seedBaseline({ assessments, summary });
-      const updated = await updateMe({ feeds, onboarded: true });
+      const updated = await updateMe({ feeds: hasFeeds ? undefined : feeds, onboarded: true });
       onDone(updated);
     } catch (reason) {
       setError(reason instanceof ApiError ? reason.message : "设置没能保存，请再试一次。");
@@ -78,17 +90,18 @@ export function Onboarding({ me, onDone }: { me: Me; onDone: (me: Me) => void })
           <div>
             <p className="editorial-kicker">阅澜 · 初次见面</p>
             <h1 className="onboarding-title" id="onboarding-title">
-              {["让阅读从你开始", "这些词，你认识吗？", "想读哪些外刊？", "准备好了"][step]}
+              {titles[step]}
             </h1>
           </div>
-          <div className="onboarding-progress" aria-label={`第 ${step + 1} 步，共 4 步`}>
-            {[0, 1, 2, 3].map((index) => <i key={index} data-active={index <= step || undefined} />)}
+          <div className="onboarding-progress" aria-label={`第 ${step + 1} 步，共 ${titles.length} 步`}>
+            {titles.map((_title, index) => <i key={index} data-active={index <= step || undefined} />)}
           </div>
         </header>
 
         <div className="onboarding-body" key={step}>
           {step === 0 && <>
-            <p className="onboarding-lede">花一分钟，帮阅澜知道你现在读得到哪里。你的选择会决定正文里给出多少提示，也会决定潮汐图从哪里开始。</p>
+            <p className="onboarding-lede">刚才你说了自己的起点，这里再用几个词校准一次。你的选择会决定正文里给出多少提示，也会决定潮汐图从哪里开始。</p>
+            <p className="onboarding-muted">词表按你选的水平（{["入门", "基础", "进阶", "熟练"][Math.min(selfLevel, 3)]}）取样，答不上来很正常。</p>
             <div className="onboarding-points">
               <span><Icon icon={Sparkles} size={16} />词义级判断，不按拼写一刀切</span>
               <span><Icon icon={Compass} size={16} />选好订阅源，打开就有文章读</span>
@@ -118,7 +131,7 @@ export function Onboarding({ me, onDone }: { me: Me; onDone: (me: Me) => void })
             <p className="onboarding-muted">已选 {Object.keys(answers).length} / {words.length}</p>
           </>}
 
-          {step === 2 && <>
+          {!hasFeeds && step === 2 && <>
             <p className="onboarding-lede">这些来源的订阅都带全文，可以随时在用户页改。</p>
             <FeedPicker feeds={me.feeds} selected={feeds.map((feed) => feed.url)}
               onToggle={(url) => setFeeds((current) => current.some((item) => item.url === url)
@@ -126,12 +139,12 @@ export function Onboarding({ me, onDone }: { me: Me; onDone: (me: Me) => void })
                 : [...current, ...me.feeds.filter((feed) => feed.url === url)])} />
           </>}
 
-          {step === 3 && <>
+          {step === lastStep && <>
             <div className="onboarding-summary">
               <div><strong>{summary.known}</strong><span>认识</span></div>
               <div><strong>{summary.partial}</strong><span>有一点印象</span></div>
               <div><strong>{summary.unknown}</strong><span>不认识</span></div>
-              <div><strong>{feeds.length}</strong><span>个订阅源</span></div>
+              <div><strong>{(hasFeeds ? me.feeds : feeds).length}</strong><span>个订阅源</span></div>
             </div>
             <p className="onboarding-lede">认识的词会直接进入「无辅助」，不认识的词保留完整释义。以后每次复习，提示都会顺着你的表现慢慢退下去。</p>
           </>}
@@ -142,7 +155,7 @@ export function Onboarding({ me, onDone }: { me: Me; onDone: (me: Me) => void })
         <footer className="onboarding-foot">
           {step > 0 && <Button variant="ghost" onClick={() => setStep((value) => value - 1)}>
             <Icon icon={ArrowLeft} size={16} />上一步</Button>}
-          {step < 3
+          {step < lastStep
             ? <Button variant="primary" ref={firstAction} onClick={() => setStep((value) => value + 1)}
                 disabled={step === 1 && words.length > 0 && Object.keys(answers).length === 0}>
               下一步<Icon icon={ArrowRight} size={16} /></Button>

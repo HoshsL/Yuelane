@@ -298,3 +298,31 @@
   .emblem-wave, .welcome-options button { animation: none; }
   .emblem-wave { stroke-dashoffset: 0; }
 }
+
+.welcome-skip {
+  justify-self: start;
+  border: 0;
+  background: transparent;
+  color: var(--yl-text-tertiary);
+  font-size: var(--yl-text-caption-size);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.welcome-skip:hover { color: var(--yl-text-link); }
+.welcome-sources { width: 100%; margin: 0; padding: 0; list-style: none; }
+.welcome-sources li { border-bottom: 1px solid var(--yl-border-subtle); }
+.welcome-sources li:first-child { border-top: 1px solid var(--yl-border-subtle); }
+.welcome-sources button {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--yl-space-4);
+  width: 100%; padding: var(--yl-space-4) var(--yl-space-3);
+  border: 0; background: transparent; color: var(--yl-text-primary);
+  text-align: start; cursor: pointer;
+  transition: background-color var(--yl-motion-hover);
+}
+.welcome-sources button:hover { background: var(--yl-surface-hover); }
+.welcome-sources button[aria-pressed="true"] { background: var(--yl-surface-selected); }
+.welcome-source-copy { display: grid; gap: 3px; }
+.welcome-source-copy strong { font-size: var(--yl-text-body-size); font-weight: var(--yl-weight-medium); }
+.welcome-source-copy small { color: var(--yl-text-secondary); font-size: var(--yl-text-caption-size); }
+.welcome-source-action { color: var(--yl-text-link); font-size: var(--yl-text-caption-size); white-space: nowrap; }

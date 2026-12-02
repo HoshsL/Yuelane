@@ -416,10 +416,14 @@
 首次安装专用的一次性建档接口，无需请求头：
 
 ```json
-{ "name": "小林", "survey": { "goal": "读懂专业资料", "frequency": "几乎每天", "focus": "词汇记不牢" } }
+{
+  "name": "小林",
+  "survey": { "goal": "读懂专业资料", "level_index": "2", "focus": "词汇记不牢" },
+  "feeds": [{ "url": "https://news.mit.edu/rss/topic/research", "source": "MIT News" }]
+}
 ```
 
-调查答案原样存入该档案的 `settings.survey`。本机已有档案时返回 `409 already_bootstrapped`；后续档案用 `POST /users` 创建。
+调查答案原样存入该档案的 `settings.survey`；`goal` 用来在引导末尾推荐来源，`level_index` 决定词形自测取词段位，两者都服务于 TideFade 的初始化。`feeds` 是用户一键添加的订阅源，之后「更新外刊」只抓这些。本机已有档案时返回 `409 already_bootstrapped`；后续档案用 `POST /users` 创建。
 
 ### `GET /users/presets`
 

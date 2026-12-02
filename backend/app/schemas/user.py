@@ -59,3 +59,4 @@ class BaselineOut(BaseModel):
 class FirstUserIn(BaseModel):
     name: str = Field(min_length=1, max_length=60)
     survey: dict = Field(default_factory=dict)
+    feeds: list[dict] = Field(default_factory=list, max_length=5)

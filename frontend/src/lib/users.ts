@@ -54,10 +54,14 @@ export type DictionaryEntry = {
   cues: string[];
 };
 
-export const listDictionaryEntries = () => apiGet<DictionaryEntry[]>("/lexicon/entries?limit=120");
+export const listDictionaryEntries = () => apiGet<DictionaryEntry[]>("/lexicon/entries?limit=200");
 
 export const listPresetFeeds = () => apiGet<FeedSetting[]>("/users/presets");
 
-export function createFirstUser(payload: { name: string; survey: Record<string, string> }) {
+export function createFirstUser(payload: {
+  name: string;
+  survey: Record<string, string>;
+  feeds?: FeedSetting[];
+}) {
   return apiPost<Profile>("/users/first", payload);
 }
