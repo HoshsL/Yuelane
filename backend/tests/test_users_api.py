@@ -106,3 +106,49 @@ def test_baseline_seeds_tidefade_levels(client) -> None:
     assert response.json()["applied"] == 2
     mastery = client.get("/api/v1/mastery/1").json()
     assert mastery["level"] == 3
+
+
+def test_a_fresh_install_has_no_profile_until_welcome(monkeypatch) -> None:
+    """An empty database must stay empty; the welcome page creates the first user."""
+    from fastapi.testclient import TestClient
+    from sqlalchemy import create_engine
+    from sqlalchemy.orm import sessionmaker
+    from sqlalchemy.pool import StaticPool
+
+    from app.db.base import Base
+    from app.db.session import get_db
+    from app.main import app
+
+    engine = create_engine(
+        "sqlite+pysqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool
+    )
+    Base.metadata.create_all(engine)
+    factory = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)
+
+    def override():
+        with factory() as session:
+            yield session
+
+    app.dependency_overrides[get_db] = override
+    try:
+        with TestClient(app) as client:
+            assert client.get("/api/v1/users").json() == []
+            assert client.get("/api/v1/users/me").status_code == 401
+
+            created = client.post(
+                "/api/v1/users/first",
+                json={"name": "小林", "survey": {"goal": "reading"}},
+            )
+            assert created.status_code == 201
+            assert created.json()["name"] == "小林"
+
+            me = client.get("/api/v1/users/me").json()
+            assert me["profile"]["name"] == "小林"
+            assert me["settings"]["survey"]["goal"] == "reading"
+
+            assert client.post(
+                "/api/v1/users/first", json={"name": "再来一次", "survey": {}}
+            ).status_code == 409
+    finally:
+        app.dependency_overrides.clear()
+        engine.dispose()

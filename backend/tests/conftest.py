@@ -11,6 +11,8 @@ from app.db.base import Base
 from app.db.session import get_db
 from app.main import app
 from app.core.config import get_settings
+from app.core.identity import DEFAULT_USER_ID
+from app.models.user import User
 from app.providers.dictionary import get_dictionary_provider
 from tests.ids import ARTICLE_1, SENTENCE_10
 
@@ -38,6 +40,9 @@ def client(monkeypatch):
     )
     Base.metadata.create_all(engine)
     factory = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)
+    with factory() as seed:
+        seed.add(User(id=DEFAULT_USER_ID, name="本机用户"))
+        seed.commit()
 
     def override_get_db():
         with factory() as session:

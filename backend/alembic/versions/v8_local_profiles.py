@@ -28,12 +28,15 @@ def upgrade() -> None:
         sa.PrimaryKeyConstraint("id"),
         sa.UniqueConstraint("name"),
     )
+    # A fresh install starts with no profiles at all: the welcome flow creates
+    # the first one. An upgrade with existing progress must attach it to a
+    # profile, so only then is the default profile provisioned.
     op.execute(
         "INSERT INTO users (id, name, created_at, settings) "
-        "VALUES (1, '本机用户', CURRENT_TIMESTAMP, '{}')"
+        "SELECT 1, '本机用户', CURRENT_TIMESTAMP, '{}' "
+        "WHERE EXISTS (SELECT 1 FROM local_reading_state)"
     )
 
-    # Existing reading states belong to the first profile.
     with op.batch_alter_table("local_reading_state") as batch:
         batch.add_column(sa.Column("user_id", sa.Integer(), nullable=False, server_default="1"))
         batch.create_primary_key("pk_local_reading_state", ["user_id", "article_id"])

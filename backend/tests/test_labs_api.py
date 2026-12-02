@@ -9,7 +9,9 @@ from sqlalchemy.pool import StaticPool
 from app.db.base import Base
 from app.db.session import get_db
 from app.main import app
+from app.core.identity import DEFAULT_USER_ID
 from app.models.analysis import AnalysisCache, IndependenceAssessment
+from app.models.user import User
 
 test_engine = create_engine(
     "sqlite://",
@@ -22,6 +24,9 @@ session_factory_for_tests = sessionmaker(
     autoflush=False,
     expire_on_commit=False,
 )
+with session_factory_for_tests() as seed:
+    seed.add(User(id=DEFAULT_USER_ID, name="本机用户"))
+    seed.commit()
 
 def _test_session() -> Iterator[Session]:
     with session_factory_for_tests() as session:

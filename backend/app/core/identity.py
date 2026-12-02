@@ -29,14 +29,8 @@ def current_user_id(
     session: Annotated[Session, Depends(get_db)],
     x_yuelane_user: Annotated[int | None, Header()] = None,
 ) -> int:
-    """Resolve the acting profile, defaulting to the first one."""
+    """Resolve the acting profile. A fresh database has none until onboarding."""
     user_id = x_yuelane_user if x_yuelane_user is not None else DEFAULT_USER_ID
-    if session.get(User, DEFAULT_USER_ID) is None:
-        # First request on a fresh database: create the profile the client will
-        # fall back to. The dependency's session is the one the caller uses, so
-        # this works in tests and in both schema-setup modes.
-        session.add(User(id=DEFAULT_USER_ID, name="本机用户"))
-        session.commit()
     if session.get(User, user_id) is None:
         raise_api_error(401, "user_not_found", "用户档案不存在，请重新选择")
     return user_id

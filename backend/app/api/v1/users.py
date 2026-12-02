@@ -13,6 +13,7 @@ from app.providers.dictionary import get_dictionary_provider
 from app.schemas.user import (
     BaselineIn,
     BaselineOut,
+    FirstUserIn,
     UserCreate,
     UserMeOut,
     UserOut,
@@ -29,11 +30,21 @@ def _out(user) -> UserOut:
     return UserOut.model_validate(user)
 
 
-def _bootstrap(session: Session) -> None:
-    """The profile list itself must work on a database nobody has used yet."""
-    if session.get(User, DEFAULT_USER_ID) is None:
-        session.add(User(id=DEFAULT_USER_ID, name="本机用户"))
-        session.commit()
+@router.post("/first", response_model=UserOut, status_code=status.HTTP_201_CREATED)
+def create_first_profile(payload: FirstUserIn, session: Session = Depends(get_db)) -> UserOut:
+    """Create the first profile on a fresh install.
+
+    This is the only write that needs no acting profile. Later profiles go
+    through POST /users and require one.
+    """
+    if user_service.list_users(session):
+        raise_api_error(409, "already_bootstrapped", "本机已有档案")
+    name = payload.name.strip()
+    user = User(id=DEFAULT_USER_ID, name=name, settings={"survey": payload.survey})
+    session.add(user)
+    session.commit()
+    session.refresh(user)
+    return _out(user)
 
 
 @router.get("/presets")
@@ -45,13 +56,11 @@ def list_preset_feeds() -> list[dict]:
 @router.get("", response_model=list[UserOut])
 def list_profiles(session: Session = Depends(get_db)) -> list[UserOut]:
     """List profiles available on this machine."""
-    _bootstrap(session)
     return [_out(user) for user in user_service.list_users(session)]
 
 
 @router.post("", response_model=UserOut, status_code=status.HTTP_201_CREATED)
 def create_profile(payload: UserCreate, session: Session = Depends(get_db)) -> UserOut:
-    _bootstrap(session)
     name = payload.name.strip()
     if any(user.name == name for user in user_service.list_users(session)):
         raise_api_error(409, "user_exists", "这个名字已经被使用")
