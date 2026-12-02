@@ -24,12 +24,6 @@ const QUESTIONS = [
   },
 ] as const;
 
-const VALUES = [
-  { n: "01", en: "beyond the word", zh: "词在语境里的真实含义" },
-  { n: "02", en: "beyond the sentence", zh: "长句的结构与逻辑" },
-  { n: "03", en: "beyond the page", zh: "读见更广阔的世界" },
-];
-
 /** The opening spread: an editorial poster on the left, the conversation on the right. */
 export function Welcome({ onDone }: { onDone: (id: number) => void }) {
   const [step, setStep] = useState(0);
@@ -104,19 +98,17 @@ export function Welcome({ onDone }: { onDone: (id: number) => void }) {
           </div>
 
           {step === 0 && <>
-            <p className="welcome-eyebrow">在开始之前</p>
-            <h1 className="welcome-display">在文字之间，<br />读见更广阔的世界。</h1>
-            <ul className="welcome-values">
-              {VALUES.map((value, index) => <li key={value.n} style={{ animationDelay: `${100 + index * 60}ms` }}>
-                <span className="welcome-index">{value.n}</span>
-                <span className="welcome-value"><strong lang="en">{value.en}</strong><small>{value.zh}</small></span>
-              </li>)}
-            </ul>
-            <p className="welcome-note">先花一分钟告诉我们你的阅读习惯。答案只用来调整提示与推荐，不存在正确答案。</p>
+            <p className="welcome-eyebrow">读前小记</p>
+            <h1 className="welcome-statement">在文字之间，<br /><em>读见</em>更广阔的世界。</h1>
+            <p className="welcome-manifest">阅澜不是背单词软件，也不是资讯流。它只做一件事：让人读完一篇文章，并在这篇文章里，遇见真正认识的词。</p>
+            <div className="welcome-dimensions" aria-label="三层价值">
+              <span>词义</span><i aria-hidden="true" /><span>句法</span><i aria-hidden="true" /><span>视野</span>
+            </div>
+            <p className="welcome-note">接下来是三个小问题，用来调整提示与推荐。没有正确答案。</p>
           </>}
 
           {step > 0 && step < 2 && question && <>
-            <p className="welcome-eyebrow">一个简单的了解</p>
+            <p className="welcome-eyebrow">三个小问题</p>
             <h1 className="welcome-question">{question.title}</h1>
             <div className="welcome-options" role="group" aria-label={question.title}>
               {question.options.map((option, index) => {
@@ -128,7 +120,7 @@ export function Welcome({ onDone }: { onDone: (id: number) => void }) {
                     window.setTimeout(() => go(1), 140);
                   }}>
                   <span>{option}</span>
-                  <span className="welcome-option-mark" aria-hidden="true">{chosen ? "·" : ""}</span>
+                  <span className="welcome-option-mark" aria-hidden="true" />
                 </button>;
               })}
             </div>
