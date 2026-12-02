@@ -19,6 +19,7 @@ if TYPE_CHECKING:
 
 MIN_CONFIDENCE = 0.5
 SINGLE_SENSE_CONFIDENCE = 1.0
+SINGLE_UNSUPPORTED_CONFIDENCE = 0.4
 AMBIGUOUS_CONFIDENCE = 0.0
 
 _BASE_CONFIDENCE = 0.55
@@ -114,13 +115,25 @@ def resolve(
 
     if len(senses) == 1:
         only = senses[0]
+        if only.cues:
+            return Resolution(
+                surface=surface,
+                lemma=lemma,
+                candidates=(ScoredSense(only, 0, SINGLE_SENSE_CONFIDENCE),),
+                chosen=only,
+                confidence=SINGLE_SENSE_CONFIDENCE,
+                reason="该词形只有一个已知词义",
+            )
+        # A single sense with no cue words is a glossary line, not evidence.
+        # Keeping it below MIN_CONFIDENCE lets the reader show the gloss while
+        # preventing it from silently rewriting mastery.
         return Resolution(
             surface=surface,
             lemma=lemma,
-            candidates=(ScoredSense(only, 0, SINGLE_SENSE_CONFIDENCE),),
+            candidates=(ScoredSense(only, 0, SINGLE_UNSUPPORTED_CONFIDENCE),),
             chosen=only,
-            confidence=SINGLE_SENSE_CONFIDENCE,
-            reason="该词形只有一个已知词义",
+            confidence=SINGLE_UNSUPPORTED_CONFIDENCE,
+            reason="该词形只有一条释义且无线索词，置信度低于自动记录门槛，需用户确认",
         )
 
     sentence_words = {word.lower() for word in _WORD.findall(sentence)}
