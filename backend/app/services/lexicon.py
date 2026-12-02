@@ -1,5 +1,6 @@
 """LexiDNA service: resolve senses and persist occurrences."""
 
+import hashlib
 import re
 from collections.abc import Sequence
 from dataclasses import dataclass
@@ -9,6 +10,7 @@ from sqlalchemy import and_, select
 from sqlalchemy.orm import Session
 
 from app.algorithms import lexidna
+from app.algorithms.text import STOPWORDS
 from app.models.learning import UserSenseMastery
 from app.models.lexicon import Lexeme, WordOccurrence, WordSense
 from app.providers.dictionary import DictionaryProvider, SenseRecord, get_dictionary_provider
@@ -63,6 +65,10 @@ def annotate_sentence(
     for match in _WORD.finditer(text):
         surface = match.group()
         lemma = lexidna.lemmatise(surface)
+        if lemma in STOPWORDS:
+            # Function words carry no sense worth learning; annotating them turns
+            # every paragraph into a wall of marks.
+            continue
         senses = active_provider.lookup(lemma)
         if not senses:
             continue
@@ -94,15 +100,19 @@ def persist_annotations(
     """Store resolved annotations as occurrences; ambiguous ones are skipped."""
     active_provider = provider or get_dictionary_provider()
     stored = 0
+    senses: dict[str, WordSense] = {}
     for annotation in annotations:
         if annotation.sense_key is None or annotation.sentence_id is None:
             continue
         if annotation.confidence < min_confidence:
             continue
-        record = active_provider.find(annotation.sense_key)
-        if record is None:
-            continue
-        sense = ensure_sense(session, record)
+        sense = senses.get(annotation.sense_key)
+        if sense is None:
+            record = active_provider.find(annotation.sense_key)
+            if record is None:
+                continue
+            sense = ensure_sense(session, record)
+            senses[annotation.sense_key] = sense
         record_occurrence(
             session,
             sense=sense,
@@ -112,8 +122,12 @@ def persist_annotations(
             start_offset=annotation.start_offset,
             end_offset=annotation.end_offset,
             confidence=annotation.confidence,
+            commit=False,
         )
         stored += 1
+    # One commit for the whole article: committing per occurrence turned a
+    # 500-mark article into 500 fsyncs and several seconds of waiting.
+    session.commit()
     return stored
 
 
@@ -125,16 +139,7 @@ def ensure_sense(session: Session, record: SenseRecord) -> WordSense:
     if existing is not None:
         return existing
 
-    lexeme = session.scalars(
-        select(Lexeme).where(Lexeme.lemma == record.lemma, Lexeme.pos == record.pos)
-    ).first()
-    if lexeme is None:
-        lexeme = Lexeme(lemma=record.lemma, pos=record.pos, phonetic=record.phonetic)
-        session.add(lexeme)
-        session.flush()
-    elif record.phonetic and not lexeme.phonetic:
-        lexeme.phonetic = record.phonetic
-
+    lexeme = _ensure_lexeme(session, record.lemma, record.pos, record.phonetic)
     sense = WordSense(
         lexeme_id=lexeme.id,
         sense_key=record.sense_key,
@@ -148,6 +153,59 @@ def ensure_sense(session: Session, record: SenseRecord) -> WordSense:
     return sense
 
 
+def ensure_user_sense(
+    session: Session,
+    *,
+    term: str,
+    definition: str,
+    pos: str | None = None,
+) -> WordSense:
+    """Store a sense the learner defined themselves.
+
+    Local dictionaries never cover every word an article uses. Rather than
+    refusing the word, the notebook keeps the learner's own definition under a
+    ``user`` key, so the same spelling and meaning resolves to the same sense on
+    the next article.
+    """
+    lemma = lexidna.lemmatise(term)
+    digest = hashlib.sha1(f"{lemma}|{definition.strip()}".encode("utf-8")).hexdigest()[:12]
+    sense_key = f"{lemma}#user#{digest}"
+
+    existing = session.scalars(
+        select(WordSense).where(WordSense.sense_key == sense_key)
+    ).first()
+    if existing is not None:
+        return existing
+
+    lexeme = _ensure_lexeme(session, lemma, pos, None)
+    sense = WordSense(
+        lexeme_id=lexeme.id,
+        sense_key=sense_key,
+        definition_zh=definition.strip(),
+        definition_en=None,
+        source="user",
+        confidence=1.0,
+    )
+    session.add(sense)
+    session.flush()
+    return sense
+
+
+def _ensure_lexeme(session: Session, lemma: str, pos: str | None, phonetic: str | None) -> Lexeme:
+    statement = select(Lexeme).where(Lexeme.lemma == lemma)
+    statement = (
+        statement.where(Lexeme.pos.is_(None)) if pos is None else statement.where(Lexeme.pos == pos)
+    )
+    lexeme = session.scalars(statement).first()
+    if lexeme is None:
+        lexeme = Lexeme(lemma=lemma, pos=pos, phonetic=phonetic)
+        session.add(lexeme)
+        session.flush()
+    elif phonetic and not lexeme.phonetic:
+        lexeme.phonetic = phonetic
+    return lexeme
+
+
 def record_occurrence(
     session: Session,
     *,
@@ -158,6 +216,7 @@ def record_occurrence(
     start_offset: int,
     end_offset: int,
     confidence: float,
+    commit: bool = True,
 ) -> WordOccurrence:
     """Store one occurrence, reusing an identical row when it already exists."""
     existing = session.scalars(
@@ -181,7 +240,10 @@ def record_occurrence(
         confidence=confidence,
     )
     session.add(occurrence)
-    session.commit()
+    if commit:
+        session.commit()
+    else:
+        session.flush()
     return occurrence
 
 
@@ -198,7 +260,12 @@ def sense_marks(
     article_id: UUID,
     user_id: int,
 ) -> list[tuple[WordOccurrence, UserSenseMastery | None, WordSense]]:
-    """Return every recorded occurrence of an article with the user's level."""
+    """Return every recorded occurrence of an article with the user's level.
+
+    This is the raw view. What the reader draws comes from
+    ``reading_marks.marks_for_article``, which scans the text for words the
+    learner has actually engaged with rather than replaying every annotation.
+    """
     statement = (
         select(WordOccurrence, UserSenseMastery, WordSense)
         .join(WordSense, WordSense.id == WordOccurrence.word_sense_id)

@@ -14,15 +14,15 @@
 | 段落级阅读行为 | 差异化模块 | `paragraph_events`，只用于 TideMap |
 | 语境索引 | 差异化模块 | `echo_sentences`、`echo_lemmas`、`echo_seen` |
 
-差异化模块**不创建、不删除、不修改文章**。`word_occurrences` 与 `paragraph_events` 中的 `article_id`、`sentence_id`、`paragraph_id` 是 UUID 引用，没有外键约束。
+差异化模块**不创建、不删除、不修改文章**。`word_occurrences` 中的 `article_id`、`sentence_id` 是 UUID 引用，没有外键约束；`paragraph_events` 以段号引用段落，段落本身没有独立表。
 
 因此：阅读模块删除文章后，词义掌握记录与语境索引不会被级联删除。掌握度属于用户，不属于文章；这是刻意设计，不是遗漏。
 
 ## 2. 已确认的三项对接决策
 
-1. **主键类型**：`article_id`、`sentence_id`、`paragraph_id` 全部使用 UUID。API、ORM 和迁移保持一致。
-2. **索引与标注的触发方**：由阅读模块在服务端调用 `app.services.reading_integration.index_article_sentences` 和 `annotate_article_sentences`。前端只读取 `sense-marks` 与语境候选，不负责建立索引或批量标注。
-3. **词典来源**：接入 ECDICT SQLite。`YUELANE_ECDICT_PATH` 指向本地 ECDICT 数据库；测试和未下载词典的本地开发仍可回退到 17 条种子义项，保证空环境可启动。
+1. **主键类型**：`article_id`、`sentence_id` 使用 UUID；`paragraph_events` 以段号（`paragraph_index`）标识段落，因为阅读器按位置寻址，段落也没有独立表。API、ORM 和迁移保持一致。
+2. **索引与标注的触发方**：由阅读模块在服务端调用 `app.services.reading_integration.index_article_sentences` 和 `annotate_article_sentences`。前端只读取 `/articles/{id}/marks` 与语境候选，不负责建立索引或批量标注。该接口由阅读模块按词形扫描学习者已接触的义项生成，不依赖标注结果。
+3. **词典来源**：`CompositeDictionary` 依序询问三个 Provider——手写种子义项、仓库内置的高频词表（`backend/app/resources/dictionary.csv.gz`）、可选的完整 ECDICT（`YUELANE_ECDICT_PATH`）。前两层保证克隆后立即可用，第三层把覆盖扩到约 77 万词条。
 
 ## 3. 调用时序
 
@@ -33,7 +33,7 @@
 打开文章
   ├─ reading_integration.index_article_sentences()    首次打开时补齐索引（旧数据）
   ├─ reading_integration.annotate_article_sentences() 一次标注并持久化全文句子
-  └─ GET  /articles/{article_id}/sense-marks    一次取回全部标记，用于渲染
+  └─ GET  /articles/{id}/marks    一次取回全部标记，用于渲染
 
 阅读过程中
   └─ POST /articles/{article_id}/paragraph-events
@@ -48,7 +48,7 @@
   └─ POST /echo/attempts                 作答结果回写掌握度与辅助等级
 ```
 
-`sense-marks` 必须一次取全，不要逐词请求：阅读页每划一次词打一次后端会把阅读体验打碎。
+标记必须一次取全，不要逐词请求：阅读页每划一次词打一次后端会把阅读体验打碎。
 
 ## 4. 接口清单
 
@@ -59,7 +59,8 @@
 | LexiDNA | POST | `/lexicon/occurrences` | 前端 | 用户确认词义后 |
 | LexiDNA | GET | `/lexicon/senses/{sense_id}` | 前端 | 展示词义详情 |
 | LexiDNA | GET | `/lexicon/entries` | 调试 | 查看本地词典 |
-| TideFade | GET | `/articles/{article_id}/sense-marks` | 前端 | 打开文章 |
+| TideFade | GET | `/articles/{article_id}/sense-marks` | 调试与原始视图 | 打开文章 |
+| TideFade | GET | `/articles/{id}/marks` | 前端 | 打开文章，按词形扫描学习者词汇 |
 | TideFade | POST | `/mastery/events` | 前端 | 查词、复习、手动调整 |
 | TideFade | GET | `/mastery/{word_sense_id}` | 前端 | 查看单个义项状态 |
 | TideMap | POST | `/articles/{article_id}/paragraph-events` | 前端 | 阅读过程中 |
@@ -87,7 +88,7 @@
 | --- | --- | --- |
 | `article_id`（UUID） | `Article.uid` | 每篇文章一个，建行时生成，删除后不复用 |
 | `sentence_id`（UUID） | `services/articles.py` 的 `reading_sentences()` | `uuid5(命名空间, "<article uid>:<段落序号>:<句序号>")` |
-| `paragraph_id` | 暂未使用 | 本模块只需要句子粒度 |
+| `paragraph_index` | 段落序号，从 0 开始 | 与句子 id 中的段号一致 |
 
 句子 id 由文本位置派生，同一段落同一位置的句子永远得到同一个 id，因此重复索引或重复标注都是幂等的。文章正文被改写时应视为新内容：改写会改变句序与文本，旧句子留在索引里不会再被引用，但掌握度记录不受影响。
 
@@ -99,11 +100,11 @@
 
 | 事件 | 必填 | 建议 |
 | --- | --- | --- |
-| `paragraph_enter` | `paragraph_id` | — |
-| `paragraph_exit` | `paragraph_id`、`dwell_seconds` | 缺少 `dwell_seconds` 返回 422 |
-| `lookup` | `paragraph_id` | 带 `word_sense_id`，否则 TideMap 无法给出建议复习义项 |
-| `explain_request` | `paragraph_id` | — |
-| `repeat_read` | `paragraph_id` | — |
+| `paragraph_enter` | `paragraph_index` | — |
+| `paragraph_exit` | `paragraph_index`、`dwell_seconds` | 缺少 `dwell_seconds` 返回 422 |
+| `lookup` | `paragraph_index` | 带 `word_sense_id`，否则 TideMap 无法给出建议复习义项 |
+| `explain_request` | `paragraph_index` | — |
+| `repeat_read` | `paragraph_index` | — |
 
 `dwell_seconds` 小于 2 秒或大于 300 秒时不会被计入停留，但仍会记录事件并在响应中以 `excluded_dwells` 报告。
 
@@ -149,7 +150,7 @@
 
 ## 8. 已知限制
 
-- ECDICT 由 `EcdictDictionary` 读取本地 SQLite，不随仓库分发词库文件。运行 `python scripts/import_ecdict.py <stardict.csv> --target data/ecdict.db`，然后设置 `YUELANE_ECDICT_PATH`。词库的使用与分发应遵守上游 ECDICT 许可。
+- 完整 ECDICT 由 `EcdictDictionary` 读取本地 SQLite，不随仓库分发。下载 `ecdict.csv` 后运行 `python scripts/import_ecdict.py ecdict.csv --target data/ecdict.db`，再设置 `YUELANE_ECDICT_PATH`。内置词典子集由 `scripts/build_bundled_dictionary.py` 从同一份 CSV 生成，遵守上游 MIT 许可。
 - ECDICT 的英文释义被用作区分线索，属于近似匹配；当一个词有多个义项且上下文没有足够线索时仍返回歧义，不自动猜测。
 - TideMap 的切屏判断依赖停留时长上限的推断，不是 `Page Visibility API` 的真实事件。前端若能上报可见性，应改为显式标记。
 - 没有时间衰减：长期不复习的词掌握度不会自然下降，待接入 FSRS 复习记录后补充。

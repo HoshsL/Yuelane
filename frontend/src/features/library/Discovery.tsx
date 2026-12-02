@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
-import type { KeyboardEvent } from "react";
 import { Bookmark, RefreshCw, X } from "lucide-react";
-import { ActiveIndicator } from "../../components/ActiveIndicator";
+import { Tabs } from "../../components/Tabs";
 import { ActionLink, Button, Icon, IconButton, SelectControl } from "../../components/Controls";
 import { articleHref, DIFFICULTIES, refreshOnlineArticles, TOPICS } from "../../lib/articles";
 import type { ArticleSummary, Difficulty, Duration } from "../../lib/articles";
@@ -52,16 +51,6 @@ export function Discovery({ library, onImport, onBookmark, isBookmarking, bookma
     }
   }
 
-  function onTabKey(event: KeyboardEvent<HTMLButtonElement>, index: number) {
-    const last = themes.length - 1;
-    const next = { ArrowLeft: (index + last) % themes.length, ArrowRight: (index + 1) % themes.length,
-      Home: 0, End: last }[event.key];
-    if (next === undefined) return;
-    event.preventDefault();
-    document.getElementById("topic-" + next)?.focus();
-    document.getElementById("topic-" + next)?.click();
-  }
-
   return <main id="main-content" className="library-content page-content" tabIndex={-1}>
     <h1 className="sr-only" tabIndex={-1}>发现</h1>
     <div className="discovery-opening">
@@ -86,7 +75,7 @@ export function Discovery({ library, onImport, onBookmark, isBookmarking, bookma
             {bookmarkError && <p className="error-text" role="alert">{bookmarkError}</p>}
           </> : library.reading.failed
             ? <div className="list-message"><p role="alert">今日推荐暂时无法载入。</p><Button onClick={library.reload}>重试</Button></div>
-            : <p role="status" className="discovery-note">{library.reading.data ? "暂无推荐文章。" : "正在载入推荐…"}</p>}
+            : <p role="status" className="discovery-note">{library.reading.data ? "文章库还没有文章。点「更新外刊」抓取订阅源，或用「导入文章」粘贴英文原文。" : "正在载入推荐…"}</p>}
         </div>
         {feature?.cover && <img className="article-cover" src={feature.cover.src}
           srcSet={feature.cover.srcSet} sizes="(max-width: 767px) 90vw, 548px" width={1104} height={736}
@@ -107,15 +96,10 @@ export function Discovery({ library, onImport, onBookmark, isBookmarking, bookma
         </div>}
       </div>
       <div className="catalog-filters">
-        <div role="tablist" aria-label="文章主题" className="theme-tabs">
-          {themes.map(([value, label], index) => <button type="button" id={"topic-" + index} key={value} role="tab"
-            aria-selected={library.topic === value} aria-controls="browse-results" tabIndex={library.topic === value ? 0 : -1}
-            onClick={() => library.changeTopic(value as DiscoveryLibrary["topic"])}
-            onKeyDown={(event) => onTabKey(event, index)}>
-            <span data-indicator-label>{label}</span>
-          </button>)}
-          <ActiveIndicator selection={library.topic} activeSelector='[aria-selected="true"]' />
-        </div>
+        <Tabs role="tablist" label="文章主题" value={library.topic} idPrefix="topic"
+          ariaControls="browse-results"
+          items={themes.map(([value, label]) => ({ id: value, label }))}
+          onChange={(value) => library.changeTopic(value as DiscoveryLibrary["topic"])} />
         <div className="catalog-controls">
           <label>难度<SelectControl className="difficulty-filter" value={library.difficulty}
             onChange={(event) => library.changeDifficulty(event.target.value as Difficulty | "")}>

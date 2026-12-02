@@ -8,9 +8,11 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.core.config import get_settings
+from app.core.identity import current_user_id
 from app.db.session import get_db
+from app.algorithms import tidefade
 from app.models.article import Article, ArticleGroup, LocalReadingState
+from app.models.user import User
 from app.repositories import articles
 from app.schemas.article import (
     ArticleDetail,
@@ -31,8 +33,10 @@ from app.schemas.article import (
     ReadingState,
     Topic,
 )
-from app.services import reading_integration
+from app.schemas.lexicon import ArticleMarksOut, ParagraphMarkOut
+from app.services import reading_integration, reading_marks
 from app.services.articles import prepare_article, reading_sentences
+from app.services import users as user_service
 from app.services.article_feeds import refresh_feeds
 
 router = APIRouter(prefix="/articles", tags=["articles"])
@@ -41,24 +45,31 @@ ArticleID = Annotated[int, Path(gt=0, le=2_147_483_647)]
 
 
 @router.get("/editorial", response_model=EditorialEdition)
-def get_edition(db: Database) -> EditorialEdition:
-    items = [ArticleSummary.model_validate(article) for article in articles.editorial_articles(db)]
+def get_edition(db: Database, user_id: int = Depends(current_user_id)) -> EditorialEdition:
+    rows = articles.editorial_articles(db)
+    articles.attach_reading(db, user_id=user_id, articles=rows)
+    items = [ArticleSummary.model_validate(article) for article in rows]
     return EditorialEdition(featured=items[0] if items else None, picks=items[1:])
 
 
 @router.get("/discovery", response_model=DiscoveryReading)
-def get_discovery(db: Database) -> DiscoveryReading:
-    recommendation, continuation = articles.discovery_reading(db)
+def get_discovery(db: Database, user_id: int = Depends(current_user_id)) -> DiscoveryReading:
+    recommendation, continuation = articles.discovery_reading(db, user_id=user_id)
+    found = [item for item in (recommendation, continuation) if item is not None]
+    articles.attach_reading(db, user_id=user_id, articles=found)
     return DiscoveryReading(
         recommended=ArticleSummary.model_validate(recommendation) if recommendation else None,
         continuation=ArticleSummary.model_validate(continuation) if continuation else None,
-        feeds_configured=bool(get_settings().article_feeds),
+        feeds_configured=bool(user_service.effective_feeds(db, user=db.get(User, user_id))),
     )
 
 
 @router.post("/online/refresh", response_model=FeedRefresh)
-def refresh_online_articles(db: Database) -> FeedRefresh:
-    added, failed = refresh_feeds(db, get_settings().article_feeds)
+def refresh_online_articles(
+    db: Database, user_id: int = Depends(current_user_id)
+) -> FeedRefresh:
+    feeds = user_service.effective_feeds(db, user=db.get(User, user_id))
+    added, failed = refresh_feeds(db, feeds)
     return FeedRefresh(added=added, failed=failed)
 
 
@@ -91,19 +102,25 @@ def list_articles(
     group_id: int | None = Query(None, ge=0, le=2_147_483_647),
     limit: int = Query(8, ge=1, le=24),
     offset: int = Query(0, ge=0, le=2_147_483_647),
+    user_id: int = Depends(current_user_id),
 ) -> ArticlePage:
     rows = articles.list_articles(
-        db, query=q.strip(), topic=topic, bookmarked=bookmarked, limit=limit + 1, offset=offset,
-        origin=origin, difficulty=difficulty, duration=duration, group_id=group_id,
+        db, user_id=user_id, query=q.strip(), topic=topic, bookmarked=bookmarked,
+        limit=limit + 1, offset=offset, origin=origin, difficulty=difficulty,
+        duration=duration, group_id=group_id,
     )
+    page = rows[:limit]
+    articles.attach_reading(db, user_id=user_id, articles=page)
     return ArticlePage(
-        items=[ArticleSummary.model_validate(article) for article in rows[:limit]],
+        items=[ArticleSummary.model_validate(article) for article in page],
         has_more=len(rows) > limit,
     )
 
 
 @router.post("", response_model=ArticleDetail, status_code=status.HTTP_201_CREATED)
-def import_article(data: ArticleImport, db: Database) -> Article:
+def import_article(
+    data: ArticleImport, db: Database, user_id: int = Depends(current_user_id)
+) -> Article:
     article = prepare_article(data)
     db.add(article)
     db.flush()
@@ -111,6 +128,7 @@ def import_article(data: ArticleImport, db: Database) -> Article:
         db, article_id=article.uid, sentences=reading_sentences(article)
     )
     db.commit()
+    articles.attach_reading(db, user_id=user_id, articles=[article])
     return article
 
 
@@ -122,8 +140,11 @@ def load_article(db: Session, article_id: int) -> Article:
 
 
 @router.get("/{article_id}", response_model=ArticleDetail)
-def read_article(article_id: ArticleID, db: Database) -> Article:
+def read_article(
+    article_id: ArticleID, db: Database, user_id: int = Depends(current_user_id)
+) -> Article:
     article = load_article(db, article_id)
+    articles.attach_reading(db, user_id=user_id, articles=[article])
     if not reading_integration.has_annotations(db, article_id=article.uid):
         sentences = reading_sentences(article)
         reading_integration.index_article_sentences(db, article_id=article.uid, sentences=sentences)
@@ -132,8 +153,45 @@ def read_article(article_id: ArticleID, db: Database) -> Article:
     return article
 
 
+@router.get("/{article_id}/marks", response_model=ArticleMarksOut)
+def article_marks(
+    article_id: ArticleID, db: Database, user_id: int = Depends(current_user_id)
+) -> ArticleMarksOut:
+    """Return every known word sense of an article, placed inside its paragraph.
+
+    The reader needs paragraph offsets to render fading in place; sentence
+    offsets are translated here, in the module that owns paragraphs.
+    """
+    article = load_article(db, article_id)
+    marks = reading_marks.marks_for_article(db, article=article, user_id=user_id)
+    counts = reading_marks.level_counts(marks)
+    return ArticleMarksOut(
+        article_id=article.uid,
+        marks=[
+            ParagraphMarkOut(
+                word_sense_id=mark.word_sense_id,
+                sense_key=mark.sense_key,
+                lemma=mark.lemma,
+                surface=mark.surface,
+                paragraph_index=mark.paragraph_index,
+                start=mark.start,
+                end=mark.end,
+                level=mark.level,
+                level_label=tidefade.LEVEL_LABELS[mark.level],
+                hint=mark.hint,
+                kept=mark.kept,
+            )
+            for mark in marks
+        ],
+        level_counts={str(level): count for level, count in counts.items()},
+    )
+
+
 @router.put("/{article_id}/group", response_model=ArticleSummary)
-def move_to_group(article_id: ArticleID, change: GroupChange, db: Database) -> Article:
+def move_to_group(
+    article_id: ArticleID, change: GroupChange, db: Database,
+    user_id: int = Depends(current_user_id),
+) -> Article:
     article = load_article(db, article_id)
     if article.origin != Origin.IMPORTED.value:
         raise HTTPException(422, detail="imported_articles_only")
@@ -141,19 +199,22 @@ def move_to_group(article_id: ArticleID, change: GroupChange, db: Database) -> A
         raise HTTPException(404, detail="group_not_found")
     article.group_id = change.group_id
     db.commit()
+    articles.attach_reading(db, user_id=user_id, articles=[article])
     return article
 
 
-def get_reading_state(db: Session, article_id: int) -> LocalReadingState:
-    state = db.get(LocalReadingState, article_id)
-    if state is None:
+def get_reading_state(db: Session, article_id: int, user_id: int) -> LocalReadingState:
+    if db.get(Article, article_id) is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, detail="article_not_found")
-    return state
+    return articles.ensure_reading_state(db, user_id=user_id, article_id=article_id)
 
 
 @router.put("/{article_id}/progress", response_model=ReadingState)
-def update_progress(article_id: ArticleID, position: ReadingPosition, db: Database) -> LocalReadingState:
-    state = get_reading_state(db, article_id)
+def update_progress(
+    article_id: ArticleID, position: ReadingPosition, db: Database,
+    user_id: int = Depends(current_user_id),
+) -> LocalReadingState:
+    state = get_reading_state(db, article_id, user_id)
     if not articles.has_paragraph(db, article_id, position.paragraph_index):
         raise HTTPException(422, detail="paragraph_not_found")
     state.paragraph_index = position.paragraph_index
@@ -165,8 +226,11 @@ def update_progress(article_id: ArticleID, position: ReadingPosition, db: Databa
 
 
 @router.put("/{article_id}/bookmark", response_model=ReadingState)
-def update_bookmark(article_id: ArticleID, change: BookmarkChange, db: Database) -> LocalReadingState:
-    state = get_reading_state(db, article_id)
+def update_bookmark(
+    article_id: ArticleID, change: BookmarkChange, db: Database,
+    user_id: int = Depends(current_user_id),
+) -> LocalReadingState:
+    state = get_reading_state(db, article_id, user_id)
     state.bookmarked = change.bookmarked
     db.commit()
     return state

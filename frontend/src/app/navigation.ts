@@ -7,6 +7,7 @@ export const sections = [
   { href: "/vocabulary", label: "生词本", description: "把生词留在原来的语境里" },
   { href: "/review", label: "复习", description: "回顾阅读中遇到的词" },
   { href: "/reports", label: "报告", description: "回顾自己的阅读记录" },
+  { href: "/user", label: "用户", description: "档案、订阅源与设置" },
 ] as const;
 
 export function readerId(path: string) {

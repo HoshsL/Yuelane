@@ -1,3 +1,4 @@
+import { Button } from "../../components/Controls";
 import { useState } from "react";
 import type { FormEvent } from "react";
 import {
@@ -11,8 +12,6 @@ import type {
   PerspectiveReport,
 } from "../../types/labs";
 import {
-  PrimaryButton,
-  SecondaryButton,
   SectionHeading,
   StatusMessage,
 } from "../labs/shared";
@@ -84,7 +83,7 @@ export function Perspective() {
       <form className="lab-input-panel" onSubmit={compare}>
         <div className="field">
           <label htmlFor="perspective-event">共同事件</label>
-          <input
+          <input className="input"
             id="perspective-event"
             value={event}
             onChange={(inputEvent) => setEvent(inputEvent.target.value)}
@@ -97,7 +96,7 @@ export function Perspective() {
               <legend>报道 {index + 1}</legend>
               <div className="field">
                 <label htmlFor={`${report.id}-source`}>来源</label>
-                <input
+                <input className="input"
                   id={`${report.id}-source`}
                   value={report.source}
                   onChange={(inputEvent) =>
@@ -107,7 +106,7 @@ export function Perspective() {
               </div>
               <div className="field">
                 <label htmlFor={`${report.id}-title`}>标题</label>
-                <input
+                <input className="input"
                   id={`${report.id}-title`}
                   value={report.title}
                   onChange={(inputEvent) =>
@@ -117,7 +116,7 @@ export function Perspective() {
               </div>
               <div className="field">
                 <label htmlFor={`${report.id}-text`}>报道正文</label>
-                <textarea
+                <textarea className="input"
                   id={`${report.id}-text`}
                   value={report.text}
                   rows={7}
@@ -130,7 +129,7 @@ export function Perspective() {
           ))}
         </div>
         <div className="form-actions">
-          <SecondaryButton
+          <Button variant="secondary"
             type="button"
             onClick={() => {
               setEvent(PERSPECTIVE_EVENT);
@@ -139,10 +138,10 @@ export function Perspective() {
             }}
           >
             恢复示例报道
-          </SecondaryButton>
-          <PrimaryButton type="submit" loading={loading}>
+          </Button>
+          <Button variant="primary" type="submit" busy={loading}>
             {loading ? "正在比对" : "比较三篇报道"}
-          </PrimaryButton>
+          </Button>
         </div>
       </form>
       {error ? <StatusMessage tone="error">{error}</StatusMessage> : null}

@@ -4,7 +4,11 @@
 
 阅澜是一款以阅读为中心的外刊学习工具。发现页提供续读入口、外刊分类浏览与个人文章区。粘贴英文纯文本即可导入并分组，外刊和导入文章都支持收藏。
 
-阅读器支持按段落跳转、保存阅读位置、纸色和白色主题，以及字体、字号、行距和版心设置。朗读使用设备上可用的本地英语语音。生词本、复习和学习报告仍在规划中。
+阅读器支持按段落跳转、保存阅读位置、纸色和白色主题，以及字体、字号、行距和版心设置。朗读使用设备上可用的本地英语语音。阅读时点一下正文里的词即可查看义项；本地词典没有收录的词，可以自己写一句释义后收进生词本。收下的词按 FSRS 排期复习，学习报告汇总阅读时长、收词与复习保持情况。
+
+**本地版支持多个档案**：生词本、阅读进度、复习与画像彼此独立，文章库共用。全新安装没有任何档案，先进入专门的首页引导：介绍产品、做一份可跳过的简短调查（读外刊的目的、英文阅读水平、最想改善的事）、按目的推荐外刊源并一键添加、起一个昵称，然后创建第一个档案。调查里的英文水平会直接从词典对应段位取词，写成 TideFade 的初始等级；引导到此结束，不会再加一层重复的自测。已有档案但未做学习引导时，进入四步引导，用词形自测初始化辅助等级，并选择要订阅的外刊源。顶部「用户」页可切换、创建和删除档案，管理订阅源、AI 接口配置与阅读历史。档案是本机分区，不设密码——SQLite 文件本身没有访问控制，密码只会造成虚假的安全感。
+
+正文会随掌握程度退潮：新词带明显标记，越熟标记越淡，掌握后与普通正文无异。阅读过程中记录的停留与查词会汇总成段落潮汐图，复习时优先给出该词在另一篇文章里的语境。
 
 文章库之外还提供四个按需使用的学习实验室：
 
@@ -18,7 +22,6 @@
 ```text
 Yuelane/
 ├── frontend/              React + TypeScript + Vite 前端
-│   ├── mocks/             本地开发和测试的内存 Mock
 │   └── src/
 │       ├── app/           应用入口、页面切换与导航
 │       ├── components/    跨功能复用的控件与列表动效
@@ -48,7 +51,7 @@ npm --prefix frontend ci
 npm --prefix frontend run dev
 ```
 
-默认在 `http://localhost:5173` 启动。开发和测试模式自动注入 `frontend/mocks/` 的示例文章、词汇、复习卡和学习记录，无需启动后端。预览中的导入、收藏、生词编辑和复习评价保存在当前页面的内存中，重新加载页面时重置。正式构建不包含 Mock 和样例素材，生词本、复习和报告在真实学习数据接入前显示空态。
+默认在 `http://localhost:5173` 启动。前端不再内置示例数据，所有页面都读取 `/api/v1`，因此需要先启动后端（见下一节）。文章库为空时，发现页会提示用「导入文章」粘贴英文原文，或在 `.env` 配置外刊订阅源。新的数据库不含任何预置文章。
 
 ## Windows PowerShell 前后端联调
 
@@ -71,10 +74,10 @@ python -m uvicorn app.main:app --app-dir backend --reload
 ```powershell
 Set-Location frontend
 npm ci
-npm run dev:api
+npm run dev
 ```
 
-前端默认地址为 `http://localhost:5173`。`dev:api` 将 `/api` 请求代理到本地后端。健康检查为 `http://127.0.0.1:8000/api/v1/health`，返回 `{"status":"ok"}`。
+前端默认地址为 `http://localhost:5173`，`/api` 请求一律代理到本地后端。`dev` 与 `dev:api` 现在完全等价，后者保留为兼容别名。健康检查为 `http://127.0.0.1:8000/api/v1/health`，返回 `{"status":"ok"}`。
 
 默认数据库是仓库根目录下的 `data/yuelane-local.db`。首次启动和更新数据版本后需运行迁移。新数据库的文章库为空。导入的文章、收藏与阅读位置写入 SQLite，阅读偏好保存在当前浏览器。
 
@@ -84,7 +87,19 @@ npm run dev:api
 
 ### 配置外刊来源
 
-在 `.env` 中将 `YUELANE_ARTICLE_FEEDS` 配置为 JSON 列表。每项包含 `url` 和 `source`，可按来源设置 `topic` 与 `difficulty`。字段示例见 `.env.example`。重启后在发现页点击「更新外刊」。当前支持常见 RSS 和 Atom 订阅源中的全文条目，原文链接用于去重。正式环境默认没有预置来源，已有的本地导入文章可继续使用。
+默认预置五个提供**全文条目**的英文来源，无需配置即可在发现页点击「更新外刊」：
+
+| 来源 | 主题 | 难度 |
+| --- | --- | --- |
+| ProPublica | 社会 | 进阶 |
+| The Markup | 技术 | 进阶 |
+| MIT News | 科学 | 中级 |
+| KFF Health News | 社会 | 中级 |
+| Open Culture | 文化 | 入门 |
+
+选源标准是「订阅源本身带全文」：绝大多数媒体只提供摘要，而本项目不抓取原文网页，摘要条目会被直接跳过。加 `User-Agent` 之前，部分出版方还会把默认的 Python 客户端当作爬虫拒绝。
+
+要换成自己的来源，在 `.env` 中把 `YUELANE_ARTICLE_FEEDS` 设为 JSON 列表（每项含 `url` 与 `source`，可选 `topic`、`difficulty`），最多五项；设为 `[]` 可关闭预置。修改后重启，再到发现页点击「更新外刊」。原文链接用于去重，重复点击不会重复导入。
 
 ## 功能 API
 
@@ -109,9 +124,19 @@ npm run dev:api
 | `GET` | `/articles/{article_id}/sense-marks` | 取回文章的义项标记 |
 | `POST` | `/articles/{article_id}/paragraph-events` | 上报段落级阅读事件 |
 | `GET` | `/articles/{article_id}/tide-map` | 读取阅读潮汐图 |
+| `GET` | `/articles/{id}/marks` | 段落级词义标记与辅助等级 |
+| `POST` | `/articles/{uid}/paragraph-events` | 上报段落行为 |
+| `GET` | `/articles/{uid}/tide-map` | 阅读潮汐图 |
 | `POST` | `/echo/sentences` | 建立语境索引 |
 | `GET` | `/echo/candidates` | 查找未读语境中的重逢句子 |
 | `POST` | `/echo/attempts` | 记录语境重逢作答 |
+| `GET/POST` | `/vocabulary` | 生词本列表与收词 |
+| `DELETE` | `/vocabulary/{word_sense_id}` | 移出生词本 |
+| `GET` | `/review/queue` | 到期复习卡片与间隔预览 |
+| `POST` | `/review/{card_id}/grade` | 提交复习评分 |
+| `GET` | `/review/forecast` | 未来到期分布 |
+| `POST` | `/insights/reading-time` | 上报阅读时长 |
+| `GET` | `/insights/report` | 学习报告统计 |
 
 接口字段、响应结构和示例见 [功能 API](docs/API.md)，评分与证据口径见 [学习与差异化功能算法](docs/ALGORITHM.md)，差异化模块与阅读模块的对接约定见 [差异化模块对接说明](docs/INTEGRATION.md)。
 
@@ -129,7 +154,13 @@ YUELANE_AI_MODEL=model-name
 
 密钥只由后端读取。MirrorRead 会校验 AI 输出是否覆盖全部原句并保留全部数字；校验失败时退回本地规则版并在响应中说明。
 
-LexiDNA 的词义判定不依赖在线模型，使用本地 ECDICT 词典。词库文件不进入版本控制，导入后用 `YUELANE_ECDICT_PATH` 指向它；没有词库时回退到内置种子义项，空环境仍可启动。词义判定与掌握度接口目前只提供服务端能力，尚未接入前端界面。
+LexiDNA 的词义判定不依赖在线模型，词典按三层取用：
+
+1. **手写种子义项**——8 个常用词根、17 条义项，带人工撰写的辨义线索，判定质量最高，优先回答；
+2. **内置词典**——随仓库分发的两万高频词（约 3.4 万义项，源自 MIT 许可的 ECDICT，见 `backend/app/resources/ECDICT-LICENSE.txt`），克隆即用，无需联网；
+3. **完整 ECDICT**（可选）——把 `data/ecdict.db` 放好后由 `YUELANE_ECDICT_PATH` 指向它，覆盖约 77 万词条。
+
+内置词典覆盖不到的专有名词与低频词，可以在阅读器里自己写释义后收进生词本。
 
 ## Docker Compose
 

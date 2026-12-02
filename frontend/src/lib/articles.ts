@@ -1,3 +1,5 @@
+import { userHeaders } from "./currentUser";
+
 export const TOPICS = {
   science: "科学",
   economy: "经济",
@@ -41,7 +43,7 @@ export type ArticleSummary = {
   has_history: boolean;
 };
 
-export type Article = ArticleSummary & { paragraphs: { position: number; text: string }[] };
+export type Article = ArticleSummary & { uid?: string; paragraphs: { position: number; text: string }[] };
 export type DiscoveryReading = { recommended: ArticleSummary | null; continuation: ArticleSummary | null; feeds_configured: boolean };
 export type ArticleGroup = { id: number; name: string };
 export type ArticlePage = { items: ArticleSummary[]; has_more: boolean };
@@ -54,9 +56,10 @@ export class ApiError extends Error {
 }
 
 async function request<T>(path: string, options?: RequestInit): Promise<T> {
-  const response = import.meta.env.DEV && ["development", "test"].includes(import.meta.env.MODE)
-    ? (await import("../../mocks/articles")).mockArticles(path, options)
-    : await fetch("/api/v1/articles" + path, options);
+  const response = await fetch("/api/v1/articles" + path, {
+    ...options,
+    headers: { ...userHeaders(), ...options?.headers },
+  });
   if (!response.ok) throw new ApiError(response.status);
   return response.json() as Promise<T>;
 }

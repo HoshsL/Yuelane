@@ -154,6 +154,8 @@
   "confidence": 0.85,
   "ambiguous": false,
   "reason": "命中 2 条线索，优于次选 0 条",
+  "word_sense_id": 12,
+  "kept": true,
   "candidates": [
     {
       "sense_key": "address#v#deal_with",
@@ -168,6 +170,8 @@
 ```
 
 `ambiguous` 为 `true` 时 `chosen_sense_key` 为 `null`、`confidence` 为 `0`，表示没有足够证据。调用方应展示候选供用户选择，不得把歧义当作错误答案，也不得据此更新掌握度。
+
+`word_sense_id` 与 `kept` 描述该义项在本地库中的状态：义项尚未入库时前者为 `null`；后者表示该义项是否已有一张复习卡片，即是否已在生词本中。
 
 ### `GET /lexicon/entries`
 
@@ -316,6 +320,42 @@
 
 返回该义项当前状态；从未产生事件的义项返回掌握度 `0`、等级 `0`、状态 `new`。
 
+## 段落级词义标记
+
+### `GET /articles/{article_id}/marks`
+
+返回文章内每个已知词义在段落中的位置与当前辅助等级，供阅读器就地渲染退潮效果。这里的 `article_id` 是阅读模块的整数主键。
+
+```json
+{
+  "article_id": "754a5cd5-7e82-4e6c-b499-d4f21e363b4d",
+  "marks": [
+    {
+      "word_sense_id": 12,
+      "sense_key": "address#v#deal_with",
+      "lemma": "address",
+      "surface": "address",
+      "paragraph_index": 0,
+      "start": 12,
+      "end": 19,
+      "level": 1,
+      "level_label": "简短提示",
+      "hint": "处理；应对",
+      "kept": true
+    }
+  ],
+  "level_counts": { "0": 3, "1": 1, "2": 0, "3": 0 }
+}
+```
+
+`start` 与 `end` 相对段落文本，可直接用于切片。
+
+标记不是复述标注结果，而是**在正文中扫描学习者已接触过的词形**。理由有两个：词典认识一篇文章里的每个词，全部标出来会把页面涂满；而查词时被判为歧义的词不会留下出现位置，收进生词本后就无处可标。按词形扫描后，一个词进入生词本，它在全文的每一处都会带上标记。
+
+因此标记只覆盖已有掌握度记录的义项——收过的、复习过的、手动调整过的。同一词形有多个义项时取辅助等级最低的那个决定显示。
+
+`hint` 只在等级不高于 `1` 时返回；`kept` 表示该义项是否已有复习卡片。标记按段落与起点排序，阅读器应一次取全，不要逐段请求。
+
 ## 阅读潮汐图
 
 ### `POST /articles/{article_id}/paragraph-events`
@@ -324,13 +364,15 @@
 
 ```json
 {
-  "paragraph_id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbb12",
+  "paragraph_index": 2,
   "event_type": "paragraph_exit",
   "dwell_seconds": 96.0
 }
 ```
 
 `event_type` 取值：`paragraph_enter`、`paragraph_exit`、`lookup`、`explain_request`、`repeat_read`。`paragraph_exit` 必须携带 `dwell_seconds`；`lookup` 可携带 `word_sense_id`，用于统计该段落被查的义项。
+
+段落以序号标识：本模块不读取文章表，因此不校验序号是否超出文章长度，读取方应只上报真实存在的段落。
 
 响应 `201`，返回已存储事件。
 
@@ -341,7 +383,7 @@
   "article_id": "11111111-1111-4111-8111-111111111111",
   "paragraphs": [
     {
-      "paragraph_id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbb12",
+      "paragraph_index": 2,
       "lookups": 3,
       "explain_requests": 1,
       "repeat_reads": 2,
@@ -360,6 +402,36 @@
 ```
 
 段落按 `difficulty_signal` 降序排列。`difficulty_signal` 是行为代理值，不是理解成绩。
+
+## 本机档案
+
+档案是本机数据分区，不是登录凭据。全新安装的 `users` 表为空，此时只有下表两个接口可用；其余接口需要先建立档案，并在请求头带上 `X-Yuelane-User`。
+
+### `GET /users`
+
+返回档案列表。空库返回 `[]`，不会隐式建档。
+
+### `POST /users/first`
+
+首次安装专用的一次性建档接口，无需请求头：
+
+```json
+{
+  "name": "小林",
+  "survey": { "goal": "读懂专业资料", "level_index": "2", "focus": "词汇记不牢" },
+  "feeds": [{ "url": "https://news.mit.edu/rss/topic/research", "source": "MIT News" }]
+}
+```
+
+调查答案原样存入该档案的 `settings.survey`；`goal` 用来在引导末尾推荐来源，`level_index` 决定从词典哪一段取词写入 `POST /users/me/baseline`，两者都服务于 TideFade 的初始化。首个档案建档即视为已完成引导，应用不会再显示第二层引导。`feeds` 是用户一键添加的订阅源，之后「更新外刊」只抓这些。本机已有档案时返回 `409 already_bootstrapped`；后续档案用 `POST /users` 创建。
+
+### `GET /users/presets`
+
+返回项目预置的订阅源，供引导与用户页共用。
+
+### `GET|PATCH /users/me`
+
+返回或更新当前档案的设置（`level_baseline`、`feeds`、`ai`）。`POST /users/me/baseline` 把自测结果写成真实的掌握度等级，用于初始化 TideFade。
 
 ## 语境重逢
 
@@ -453,6 +525,170 @@
 
 正向结果为 `transfer_correct`，负向为 `transfer_wrong`，二者都经过 TideFade 状态机。
 
+## 生词本
+
+生词本收录的是学习者主动保留的义项。阅读时看到词只会记录出现位置；只有收词才创建复习卡片，也只有卡片会出现在生词本里。移出生词本会删除卡片，但保留掌握度历史。
+
+### `GET /vocabulary`
+
+查询参数：`scope` 取 `all`、`learning`、`mastered`、`due`；`q` 匹配词形、释义、原文语境与来源标题；`sort` 取 `recent` 或 `alphabetical`；`limit` 取 1–60；`offset` 用于分页。
+
+```json
+{
+  "items": [
+    {
+      "word_sense_id": 12,
+      "card_id": 4,
+      "term": "address",
+      "phonetic": null,
+      "pos": "v",
+      "definition": "处理；应对",
+      "definition_en": "to deal with a problem or issue",
+      "context": "She had to address the problem before sunrise.",
+      "source": "What the Tide Leaves Behind",
+      "article_ref": 1,
+      "level": 0,
+      "level_label": "完整释义",
+      "mastery": 0.1,
+      "state": "new",
+      "due": true,
+      "due_at": "2026-12-01T16:30:43Z",
+      "added_at": "2026-12-01T16:30:43Z",
+      "review_count": 0,
+      "lapse_count": 0
+    }
+  ],
+  "total": 1,
+  "counts": { "all": 30, "learning": 24, "mastered": 6, "due": 3 },
+  "sources": ["What the Tide Leaves Behind"]
+}
+```
+
+`counts` 是整本生词本的全量计数，不受 `scope` 与 `q` 影响；`total` 是当前筛选的命中数。`article_ref` 是阅读模块的整数主键，仅用于跳回原文。
+
+### `POST /vocabulary`
+
+用三种标识之一指定义项，其余字段用于保留出处：
+
+```json
+{
+  "sense_key": "address#v#deal_with",
+  "article_id": "754a5cd5-7e82-4e6c-b499-d4f21e363b4d",
+  "article_ref": 1,
+  "source_title": "What the Tide Leaves Behind",
+  "context": "She had to address the problem before sunrise."
+}
+```
+
+- `word_sense_id`：数据库中已有的义项。
+- `sense_key`：词典条目，服务端按需入库。
+- `term` 与 `definition`：本地词典没有收录该词时，由学习者自己写释义。同一词形与同一释义复用同一条 `user` 义项。
+
+重复提交同一义项返回同一张卡片，不产生重复记录。
+
+### `DELETE /vocabulary/{word_sense_id}`
+
+返回 `{"removed": true}`。卡片不存在时返回 `{"removed": false}`。
+
+## 复习
+
+### `GET /review/queue`
+
+返回当前到期的卡片，最早到期在前。每张卡片带有四档评分各自会得到的间隔，供按钮直接显示。
+
+```json
+{
+  "items": [
+    {
+      "card_id": 4,
+      "word_sense_id": 12,
+      "term": "address",
+      "phonetic": null,
+      "pos": "v",
+      "definition": "处理；应对",
+      "definition_en": "to deal with a problem or issue",
+      "context": "She had to address the problem before sunrise.",
+      "source": "What the Tide Leaves Behind",
+      "state": "new",
+      "due_at": "2026-12-01T16:30:43Z",
+      "stability": 0.0,
+      "difficulty": 0.0,
+      "review_count": 0,
+      "lapse_count": 0,
+      "intervals": ["10 分钟", "15 分钟", "3 天", "16 天"]
+    }
+  ],
+  "due_total": 1,
+  "total_cards": 3
+}
+```
+
+`intervals` 的顺序对应评分 1–4（忘记、困难、记得、简单）。
+
+### `POST /review/{card_id}/grade`
+
+```json
+{ "rating": 3 }
+```
+
+`rating` 取 1–4。响应包含新的到期时间、间隔、调度理由，以及这次评分对辅助等级的影响：
+
+```json
+{
+  "card_id": 4,
+  "word_sense_id": 12,
+  "rating": 3,
+  "interval_days": 3.0,
+  "due_at": "2026-12-04T16:30:43Z",
+  "state": "review",
+  "reason": "新词首次评分为记得，稳定性 3.17 天，3 天后复习",
+  "mastery": 0.1,
+  "level": 0,
+  "level_label": "完整释义",
+  "level_changed": false,
+  "level_reason": "review_pass 使掌握度 0.00 → 0.10；辅助等级保持 L0"
+}
+```
+
+评分同时推进 FSRS 排期与 TideFade 掌握度，两者在同一事务内完成。
+
+### `GET /review/forecast`
+
+查询参数 `days` 取 1–90。返回从今天起每天到期的卡片数，以及当前到期总数。
+
+```json
+{ "days": [1, 0, 0, 1, 0], "due_today": 1 }
+```
+
+## 学习报告
+
+### `POST /insights/reading-time`
+
+阅读器按小块上报前台阅读时间。返回 204。
+
+```json
+{ "article_ref": 1, "article_id": "754a5cd5-...", "day": "2026-12-02", "seconds": 120 }
+```
+
+`day` 是学习者本地日期，由客户端提供。同一文章同一天的记录累加，单日封顶八小时。
+
+### `GET /insights/report`
+
+查询参数 `today` 与 `offset_minutes` 可选；缺省时使用服务器本地时区。
+
+```json
+{
+  "days": [{ "date": "2026-12-02", "minutes": 7, "reviewed": 1, "retained": 1, "words": 2, "article_ids": [1] }],
+  "articles": [{ "id": 1, "title": "What the Tide Leaves Behind", "source": "阅澜测试读本", "progress": 50, "date": "2026-12-02" }],
+  "skills": [{ "label": "记忆保持", "score": 100, "hint": "近 30 天 1 次复习中记得 1 次" }],
+  "forecast": [1, 0, 0, 1, 0],
+  "total_cards": 3,
+  "due_today": 1
+}
+```
+
+`days` 固定返回 182 天，最后一天是 `today`。`skills` 的四条轴分别是词汇广度、记忆保持、阅读投入与语境完整，每一条都附带一句计算依据；数据不足时取 0，不做估算。
+
 ## 错误码
 
 | 错误码 | HTTP | 含义 |
@@ -466,6 +702,10 @@
 | `dwell_missing` | 422 | `paragraph_exit` 缺少 `dwell_seconds` |
 | `word_sense_ids_missing` | 422 | 批量检索未提供义项 |
 | `word_sense_ids_too_many` | 422 | 批量检索超过 50 个义项 |
+| `scope_unknown` | 422 | 未知的生词本筛选条件 |
+| `sort_unknown` | 422 | 未知的生词本排序方式 |
+| `review_card_not_found` | 404 | 复习卡片不存在 |
+| `notebook_inconsistent` | 500 | 收词后未能读回生词条目 |
 
 ## 尚未实现
 

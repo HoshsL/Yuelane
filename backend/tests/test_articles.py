@@ -13,6 +13,7 @@ from app.db.session import get_engine, get_session_factory
 from app.main import app
 from app.models.echo import EchoSentence
 from app.models.lexicon import WordOccurrence
+from app.models.user import User
 from app.repositories import articles as article_queries
 from app.services import article_feeds
 
@@ -32,6 +33,9 @@ def client(tmp_path, monkeypatch):
     get_session_factory.cache_clear()
     migration_config = Config(str(Path(__file__).resolve().parents[1] / "alembic.ini"))
     command.upgrade(migration_config, "head")
+    with get_session_factory()() as seed:
+        seed.add(User(id=1, name="本机用户"))
+        seed.commit()
     try:
         with TestClient(app) as http:
             yield http

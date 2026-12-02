@@ -1,7 +1,7 @@
+import { Tabs } from "../../components/Tabs";
 import { useState } from "react";
 import type { FormEvent } from "react";
 import { Plus } from "lucide-react";
-import { ActiveIndicator } from "../../components/ActiveIndicator";
 import { Button, Icon, SelectControl } from "../../components/Controls";
 import { ApiError, createGroup, moveToGroup } from "../../lib/articles";
 import type { ArticleSummary } from "../../lib/articles";
@@ -59,15 +59,9 @@ export function PersonalArticles({ library, onImport }: { library: DiscoveryLibr
       <Button aria-haspopup="dialog" onClick={onImport}><Icon icon={Plus} />导入文章</Button>
     </div>
     <div className="catalog-filters">
-      <div className="theme-tabs" role="group" aria-label="我的文章来源">
-        <button type="button" aria-pressed={grouped} onClick={() => library.changeShelf("imported")}>
-          <span data-indicator-label>已导入</span>
-        </button>
-        <button type="button" aria-pressed={!grouped} onClick={() => library.changeShelf("saved")}>
-          <span data-indicator-label>已收藏</span>
-        </button>
-        <ActiveIndicator selection={library.shelf} activeSelector='[aria-pressed="true"]' />
-      </div>
+      <Tabs label="我的文章来源" value={library.shelf}
+        items={[{ id: "imported", label: "已导入" }, { id: "saved", label: "已收藏" }]}
+        onChange={(id) => library.changeShelf(id as "imported" | "saved")} />
       {groups && <div className="catalog-controls shelf-controls" data-hidden={!grouped || undefined} inert={!grouped}>
         <label>分组
           <SelectControl className="group-filter" value={library.group ?? ""} onChange={(event) => library.changeGroup(

@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef } from "react";
-import type { ButtonHTMLAttributes, ComponentPropsWithRef, PropsWithChildren, ReactNode } from "react";
+import type { ComponentPropsWithRef, PropsWithChildren, ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
 import { ChevronDown, LoaderCircle, Search, X } from "lucide-react";
 
@@ -33,7 +33,7 @@ export function ActionLink({ href, children, variant = "primary" }: PropsWithChi
   return <a className="button" data-variant={variant} href={href}><span className="button-label">{children}</span></a>;
 }
 
-export function IconButton({ icon, label, iconSize = 18, className, ...props }: ButtonHTMLAttributes<HTMLButtonElement> & {
+export function IconButton({ icon, label, iconSize = 18, className, children, ...props }: ComponentPropsWithRef<"button"> & {
   icon: LucideIcon;
   label: string;
   iconSize?: number;
@@ -47,7 +47,25 @@ export function IconButton({ icon, label, iconSize = 18, className, ...props }: 
       {...props}
     >
       <Icon icon={icon} size={iconSize} />
+      {children}
     </button>
+  );
+}
+
+export function IconLink({ icon, label, iconSize = 18, className, ...props }: ComponentPropsWithRef<"a"> & {
+  icon: LucideIcon;
+  label: string;
+  iconSize?: number;
+}) {
+  return (
+    <a
+      className={["icon-button", className].filter(Boolean).join(" ")}
+      aria-label={label}
+      title={label}
+      {...props}
+    >
+      <Icon icon={icon} size={iconSize} />
+    </a>
   );
 }
 

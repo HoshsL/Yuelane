@@ -11,10 +11,23 @@ from app.db.base import Base
 from app.db.session import get_db
 from app.main import app
 from app.core.config import get_settings
+from app.core.identity import DEFAULT_USER_ID
+from app.models.user import User
 from app.providers.dictionary import get_dictionary_provider
 from tests.ids import ARTICLE_1, SENTENCE_10
 
 SENSE_KEY = "address#v#deal_with"
+
+
+@pytest.fixture(autouse=True)
+def isolate_dictionary(monkeypatch):
+    """Keep tests hermetic: never read a dictionary installed on this machine."""
+    monkeypatch.setenv("YUELANE_ECDICT_PATH", "")
+    get_settings.cache_clear()
+    get_dictionary_provider.cache_clear()
+    yield
+    get_dictionary_provider.cache_clear()
+    get_settings.cache_clear()
 
 
 @pytest.fixture()
@@ -27,6 +40,9 @@ def client(monkeypatch):
     )
     Base.metadata.create_all(engine)
     factory = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)
+    with factory() as seed:
+        seed.add(User(id=DEFAULT_USER_ID, name="本机用户"))
+        seed.commit()
 
     def override_get_db():
         with factory() as session:

@@ -1,3 +1,4 @@
+import { Button } from "../../components/Controls";
 import { useMemo, useState } from "react";
 import type { FormEvent } from "react";
 import { MIRROR_SAMPLE } from "../../data/demo";
@@ -5,7 +6,6 @@ import { apiPost } from "../../lib/api";
 import type { MirrorAnalysis } from "../../types/labs";
 import {
   GeneratedBadge,
-  PrimaryButton,
   SectionHeading,
   StatusMessage,
 } from "../labs/shared";
@@ -66,7 +66,7 @@ export function MirrorRead() {
         <div className="field-grid">
           <div className="field">
             <label htmlFor="mirror-title">文章标题</label>
-            <input
+            <input className="input"
               id="mirror-title"
               value={title}
               onChange={(event) => setTitle(event.target.value)}
@@ -75,7 +75,7 @@ export function MirrorRead() {
           </div>
           <div className="field">
             <label htmlFor="mirror-level">简化级别</label>
-            <select
+            <select className="input"
               id="mirror-level"
               value={level}
               onChange={(event) =>
@@ -93,7 +93,7 @@ export function MirrorRead() {
             <label htmlFor="mirror-text">英文正文</label>
             <span>{wordCount} 词</span>
           </div>
-          <textarea
+          <textarea className="input"
             id="mirror-text"
             value={text}
             onChange={(event) => setText(event.target.value)}
@@ -102,20 +102,18 @@ export function MirrorRead() {
           />
         </div>
         <div className="form-actions">
-          <button
-            className="button button-secondary"
-            type="button"
+          <Button
+            variant="secondary"
             onClick={() => {
               setTitle(MIRROR_SAMPLE.title);
               setText(MIRROR_SAMPLE.text);
-              setAnalysis(null);
-            }}
-          >
+            setAnalysis(null);
+          }}>
             载入示例
-          </button>
-          <PrimaryButton type="submit" loading={loading}>
+          </Button>
+          <Button variant="primary" type="submit" busy={loading}>
             {loading ? "正在生成" : "生成双层文章"}
-          </PrimaryButton>
+          </Button>
         </div>
       </form>
       {error ? <StatusMessage tone="error">{error}</StatusMessage> : null}

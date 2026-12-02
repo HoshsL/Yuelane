@@ -20,6 +20,11 @@ RSS_CONTENT = "{http://purl.org/rss/1.0/modules/content/}"
 MAX_FEED_BYTES = 2 * 1024 * 1024
 MAX_ENTRIES = 20
 
+# urllib identifies itself as "Python-urllib/x.y", which several publishers block
+# outright. The compatible-bot form is the polite convention: it identifies the
+# reader without pretending to be a browser.
+FEED_USER_AGENT = "Mozilla/5.0 (compatible; Yuelane/0.2; RSS reader)"
+
 
 class _NoRedirects(HTTPRedirectHandler):
     def redirect_request(self, req, fp, code, msg, headers, newurl):
@@ -56,7 +61,13 @@ class _ArticleText(HTMLParser):
 
 
 def _fetch_feed(url: str) -> str:
-    request = Request(url, headers={"Accept": "application/rss+xml, application/atom+xml, application/xml, text/xml"})
+    request = Request(
+        url,
+        headers={
+            "Accept": "application/rss+xml, application/atom+xml, application/xml, text/xml",
+            "User-Agent": FEED_USER_AGENT,
+        },
+    )
     with build_opener(_NoRedirects()).open(request, timeout=6) as response:
         payload = response.read(MAX_FEED_BYTES + 1)
     if len(payload) > MAX_FEED_BYTES:

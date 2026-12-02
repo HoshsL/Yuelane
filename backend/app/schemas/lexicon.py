@@ -36,6 +36,8 @@ class ResolveResponse(BaseModel):
     confidence: float
     ambiguous: bool
     reason: str
+    word_sense_id: int | None = None
+    kept: bool = False
     candidates: list[SenseCandidateOut]
 
 
@@ -87,6 +89,30 @@ class SenseMarksOut(BaseModel):
 
     article_id: UUID
     marks: list[MarkOut]
+    level_counts: dict[str, int]
+
+
+class ParagraphMarkOut(BaseModel):
+    """One marked word placed in its paragraph, with its assistance level."""
+
+    word_sense_id: int
+    sense_key: str
+    lemma: str
+    surface: str
+    paragraph_index: int
+    start: int
+    end: int
+    level: int
+    level_label: str
+    hint: str | None
+    kept: bool
+
+
+class ArticleMarksOut(BaseModel):
+    """Marks spliced onto paragraph offsets, ready for the reader to render."""
+
+    article_id: UUID
+    marks: list[ParagraphMarkOut]
     level_counts: dict[str, int]
 
 

@@ -11,6 +11,8 @@ from app.algorithms.mirror import generate_mirror
 from app.algorithms.perspective import compare_perspective
 from app.algorithms.syntax import analyze_syntax
 from app.db.session import get_db
+from app.core.identity import current_user_id
+from app.models.user import User
 from app.models.analysis import IndependenceAssessment
 from app.providers.ai import AIProviderError, get_ai_provider
 from app.schemas.labs import (
@@ -34,7 +36,6 @@ from app.services.analysis_store import (
 )
 
 router = APIRouter(prefix="/labs", tags=["learning labs"])
-LOCAL_LEARNER_KEY = "local"
 
 MIRROR_INSTRUCTIONS = """
 Rewrite an English article for a learner at the requested CEFR level.
@@ -51,12 +52,16 @@ def _cached_syntax(sentence: str, db: Session) -> dict | None:
 
 
 @router.post("/syntax/analyze", response_model=SyntaxAnalysis)
-def syntax_analyze(request: SyntaxRequest, db: Session = Depends(get_db)) -> dict:
+def syntax_analyze(
+    request: SyntaxRequest, db: Session = Depends(get_db),
+    user_id: int = Depends(current_user_id),
+) -> dict:
     cached = _cached_syntax(request.sentence, db)
     if cached:
         return {**cached, "cached": True}
     result = analyze_syntax(request.sentence)
-    provider = get_ai_provider()
+    profile = db.get(User, user_id)
+    provider = get_ai_provider((profile.settings or {}).get("ai"))
     if provider.configured:
         try:
             enrichment = provider.generate_json(
@@ -82,7 +87,10 @@ def syntax_analyze(request: SyntaxRequest, db: Session = Depends(get_db)) -> dic
 
 
 @router.post("/mirror/read", response_model=MirrorAnalysis)
-def mirror_read(request: MirrorRequest, db: Session = Depends(get_db)) -> dict:
+def mirror_read(
+    request: MirrorRequest, db: Session = Depends(get_db),
+    user_id: int = Depends(current_user_id),
+) -> dict:
     payload = request.model_dump()
     digest = content_hash(payload)
     cached = find_analysis(db, "mirror", digest)
@@ -90,7 +98,8 @@ def mirror_read(request: MirrorRequest, db: Session = Depends(get_db)) -> dict:
         return {**cached, "cached": True}
 
     ai_payload = None
-    provider = get_ai_provider()
+    profile = db.get(User, user_id)
+    provider = get_ai_provider((profile.settings or {}).get("ai"))
     if provider.configured:
         try:
             ai_payload = provider.generate_json(
@@ -133,11 +142,12 @@ def perspective_compare(
 
 @router.post("/independence/assess", response_model=IndependenceResult)
 def independence_assess(
-    request: IndependenceRequest, db: Session = Depends(get_db)
+    request: IndependenceRequest, db: Session = Depends(get_db),
+    user_id: int = Depends(current_user_id),
 ) -> dict:
     metrics = request.metrics.model_dump()
     result = assess_independence(metrics)
-    record = store_independence(db, LOCAL_LEARNER_KEY, metrics, result, request.note)
+    record = store_independence(db, str(user_id), metrics, result, request.note)
     return independence_result(record)
 
 
@@ -145,10 +155,11 @@ def independence_assess(
 def independence_history(
     limit: int = Query(default=12, ge=1, le=52),
     db: Session = Depends(get_db),
+    user_id: int = Depends(current_user_id),
 ) -> dict:
     statement = (
         select(IndependenceAssessment)
-        .where(IndependenceAssessment.learner_key == LOCAL_LEARNER_KEY)
+        .where(IndependenceAssessment.learner_key == str(user_id))
         .order_by(desc(IndependenceAssessment.captured_at))
         .limit(limit)
     )
@@ -162,8 +173,11 @@ def independence_history(
 
 
 @router.get("/capabilities", response_model=Capabilities)
-def capabilities() -> Capabilities:
-    ai_configured = get_ai_provider().configured
+def capabilities(
+    db: Session = Depends(get_db), user_id: int = Depends(current_user_id),
+) -> Capabilities:
+    profile = db.get(User, user_id)
+    ai_configured = get_ai_provider((profile.settings or {}).get("ai")).configured
     return Capabilities(
         syntax="available",
         mirror="available",

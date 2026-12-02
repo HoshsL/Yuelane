@@ -1,9 +1,10 @@
 import { useState } from "react";
 import { Volume2 } from "lucide-react";
 import { IconButton } from "../../components/Controls";
-import type { Word } from "./learning";
 
-export function WordContext({ word, masked }: { word: Word; masked?: boolean }) {
+type WordLike = { term: string; context?: string | null };
+
+export function WordContext({ word, masked }: { word: WordLike; masked?: boolean }) {
   if (!word.context) return null;
   const start = word.context.toLowerCase().indexOf(word.term.toLowerCase());
   if (start < 0) return masked ? null : <span lang="en">{word.context}</span>;

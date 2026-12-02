@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 
 from app.algorithms import tidefade
 from app.api.errors import raise_api_error
-from app.core.identity import LOCAL_USER_ID
+from app.core.identity import current_user_id
 from app.db.session import get_db
 from app.schemas.echo import (
     EchoAttemptCreate,
@@ -56,12 +56,13 @@ def find_candidates(
     limit: int = Query(default=5, ge=1, le=20),
     target_difficulty: float = Query(default=50.0, ge=0.0, le=100.0),
     session: Session = Depends(get_db),
+    user_id: int = Depends(current_user_id),
 ) -> EchoCandidatesOut:
     """Return unfamiliar sentences that still use the requested sense."""
     try:
         results = echo_service.candidates(
             session,
-            user_id=LOCAL_USER_ID,
+            user_id=user_id,
             word_sense_id=word_sense_id,
             limit=limit,
             target_difficulty=target_difficulty,
@@ -93,6 +94,7 @@ def find_candidates_batch(
     limit: int = Query(default=3, ge=1, le=10),
     target_difficulty: float = Query(default=50.0, ge=0.0, le=100.0),
     session: Session = Depends(get_db),
+    user_id: int = Depends(current_user_id),
 ) -> EchoBatchOut:
     """Return candidates for several due senses in one request."""
     if not word_sense_ids:
@@ -102,7 +104,7 @@ def find_candidates_batch(
 
     results, missing = echo_service.candidates_for_senses(
         session,
-        user_id=LOCAL_USER_ID,
+        user_id=user_id,
         word_sense_ids=word_sense_ids,
         limit=limit,
         target_difficulty=target_difficulty,
@@ -137,19 +139,20 @@ def find_candidates_batch(
 
 @router.post("/echo/attempts", response_model=EchoAttemptOut)
 def submit_attempt(
-    payload: EchoAttemptCreate, session: Session = Depends(get_db)
+    payload: EchoAttemptCreate, session: Session = Depends(get_db),
+    user_id: int = Depends(current_user_id),
 ) -> EchoAttemptOut:
     """Record the answer on a re-encountered sense and update mastery."""
     try:
         echo_service.mark_seen(
             session,
-            user_id=LOCAL_USER_ID,
+            user_id=user_id,
             sentence_ref=payload.sentence_ref,
             word_sense_id=payload.word_sense_id,
         )
         mastery, decision = mastery_service.apply_event(
             session,
-            user_id=LOCAL_USER_ID,
+            user_id=user_id,
             word_sense_id=payload.word_sense_id,
             event_type="transfer_correct" if payload.correct else "transfer_wrong",
         )

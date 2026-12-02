@@ -3,16 +3,16 @@ import type { CSSProperties } from "react";
 import { X } from "lucide-react";
 import { IconButton } from "../../components/Controls";
 import { articleHref } from "../../lib/articles";
-import { localDate } from "./learning";
-import type { LearningData, StudyDay } from "./learning";
+import { localDay } from "../../lib/learning";
+import type { StudyDay, StudyReport } from "./types";
 
 function dayLabel(day: StudyDay) {
   return day.date + " · 阅读 " + day.minutes + " 分钟 · 复习 " + day.reviewed + " 词";
 }
 
-export function StudyCalendar({ data }: { data: LearningData }) {
+export function StudyCalendar({ data }: { data: StudyReport }) {
   const [selected, setSelected] = useState<StudyDay>();
-  const today = localDate();
+  const today = localDay();
   const latest = new Date();
   const start = new Date(latest);
   start.setDate(start.getDate() - 175 - ((start.getDay() + 6) % 7));
@@ -20,8 +20,8 @@ export function StudyCalendar({ data }: { data: LearningData }) {
   const days = Array.from({ length: 182 }, (_, index) => {
     const date = new Date(start);
     date.setDate(date.getDate() + index);
-    const key = localDate(date);
-    return byDate.get(key) ?? { date: key, minutes: 0, reviewed: 0, scheduled: 0, words: 0, articleIds: [] };
+    const key = localDay(date);
+    return byDate.get(key) ?? { date: key, minutes: 0, reviewed: 0, retained: 0, words: 0, articleIds: [] };
   });
   const focused = useRef(today);
   const [focusDate, setFocusDate] = useState(today);

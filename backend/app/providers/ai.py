@@ -73,11 +73,17 @@ class AIProvider:
             raise AIProviderError("AI response was not valid JSON") from exc
 
 
-def get_ai_provider() -> AIProvider:
+def get_ai_provider(override: dict | None = None) -> AIProvider:
+    """Build a provider from deployment config, with a profile override.
+
+    A profile may keep its own endpoint and key in ``users.settings['ai']``;
+    anything missing there falls back to the deployment settings.
+    """
     settings = get_settings()
+    values = override or {}
     return AIProvider(
-        base_url=settings.ai_base_url,
-        api_key=settings.ai_api_key,
-        model=settings.ai_model,
+        base_url=str(values.get("base_url") or settings.ai_base_url),
+        api_key=str(values.get("api_key") or settings.ai_api_key),
+        model=str(values.get("model") or settings.ai_model),
         timeout_seconds=settings.ai_timeout_seconds,
     )

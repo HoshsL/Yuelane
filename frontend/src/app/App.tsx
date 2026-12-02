@@ -3,7 +3,7 @@ import type { MouseEvent } from "react";
 import { flushSync } from "react-dom";
 import { Discovery } from "../features/library/Discovery";
 import { useLibrary } from "../features/library/useDiscovery";
-import { useLearningPreview } from "../features/learning/learning";
+import { useReport } from "../features/learning/useReport";
 import { Reports } from "../features/learning/Reports";
 import { Review, ReviewSession } from "../features/learning/Review";
 import { Vocabulary } from "../features/learning/Vocabulary";
@@ -18,6 +18,10 @@ import { waitForExit } from "../lib/motion";
 import { LibraryShell, MobileMenu, SectionPage } from "./Shell";
 import { useAppearance } from "./appearance";
 import { readerId, sections, useNavigation } from "./navigation";
+import { UserPage } from "../features/user/UserPage";
+import { Welcome } from "../features/user/Welcome";
+import { listProfiles } from "../lib/users";
+import { currentUserId, setCurrentUserId } from "../lib/currentUser";
 
 function plainClick(event: MouseEvent) {
   return !event.defaultPrevented && event.button === 0 && !(event.metaKey || event.ctrlKey || event.shiftKey || event.altKey);
@@ -34,6 +38,8 @@ export function App() {
   const [readError, setReadError] = useState<{ id: number; kind: "missing" | "network" }>();
   const [isBookmarking, setIsBookmarking] = useState(false);
   const [bookmarkError, setBookmarkError] = useState("");
+  const [needsWelcome, setNeedsWelcome] = useState(false);
+  const [ready, setReady] = useState(false);
   const bookmarking = useRef(false);
   const opened = useRef(new Map<number, Article>());
   const pending = useRef<AbortController | null>(null);
@@ -66,6 +72,29 @@ export function App() {
     void dismissDialog();
   }
 
+  useEffect(() => {
+    let live = true;
+    // A fresh install has no profile. The welcome page owns the first write;
+    // every other endpoint needs a profile before it can answer.
+    listProfiles()
+      .then((people) => {
+        if (!live) return;
+        if (!people.length) {
+          setNeedsWelcome(true);
+          setReady(true);
+          return;
+        }
+        if (!people.some((profile) => profile.id === currentUserId())) {
+          setCurrentUserId(people[0].id);
+          window.location.reload();
+          return;
+        }
+        setReady(true);
+      })
+      .catch(() => { /* Discovery will surface its own load error. */ });
+    return () => { live = false; };
+  }, []);
+
   const navigation = useNavigation({
     onLeave: () => {
       cancelPending();
@@ -77,8 +106,15 @@ export function App() {
       return !id || opened.current.has(id);
     },
   });
+  useEffect(() => {
+    const path = sessionStorage.getItem("yuelane:return-path");
+    if (!path) return;
+    sessionStorage.removeItem("yuelane:return-path");
+    if (path !== window.location.pathname) navigation.navigate(path);
+  }, []);
+
   const id = readerId(navigation.path);
-  const study = useLearningPreview(["/vocabulary", "/review", "/review/session", "/reports"].includes(navigation.path));
+  const report = useReport(navigation.path === "/reports");
   const library = useLibrary(navigation.path === "/", revision);
   const article = id ? opened.current.get(id) : undefined;
   const readingError = readError?.id === id ? readError?.kind : undefined;
@@ -188,14 +224,23 @@ export function App() {
     navigation.navigate(articleHref(imported.id));
   }
 
+  function afterWelcome() {
+    setNeedsWelcome(false);
+    setReady(true);
+  }
+
   const pages = {
     "/": <Discovery library={library} onImport={() => setDialog("import")} onBookmark={bookmark}
       isBookmarking={isBookmarking} bookmarkError={bookmarkError} />,
-    "/vocabulary": <Vocabulary preview={study} />,
-    "/review": <Review preview={study} />,
-    "/reports": <Reports data={study.data} loading={study.loading} theme={appearance.resolved} />,
+    "/vocabulary": <Vocabulary active={navigation.path === "/vocabulary"} />,
+    "/review": <Review active={navigation.path === "/review"} />,
+    "/reports": <Reports data={report.data} loading={report.loading} theme={appearance.resolved} />,
+    "/user": <UserPage />,
   };
   const section = pages[navigation.path as keyof typeof pages] ?? <SectionPage />;
+
+  if (needsWelcome) return <Welcome onDone={afterWelcome} />;
+  if (!ready) return <div className="app-boot" aria-hidden="true" />;
 
   return (
     <div onClick={follow} id="route-view">
@@ -203,7 +248,7 @@ export function App() {
         ? <Reader key={id} article={article} settings={settings} setSettings={updateSettings} onBack={back}
             onBookmark={() => void bookmark(article)} isBookmarking={isBookmarking} bookmarkError={bookmarkError} />
         : <ReaderState onBack={back} error={readingError} onRetry={() => { setReadError(undefined); setRetry((count) => count + 1); }} />
-        : navigation.path === "/review/session" ? <ReviewSession preview={study} />
+        : navigation.path === "/review/session" ? <ReviewSession active={navigation.path === "/review/session"} />
           : <LibraryShell path={navigation.path} appearance={appearance} onMenu={() => setDialog("menu")}>{section}</LibraryShell>}
       {dialog === "menu" && <MobileMenu path={navigation.path} close={closeDialog} />}
       {dialog === "import" && <ImportDialog onClose={closeDialog} onImport={afterImport} />}

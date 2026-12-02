@@ -47,7 +47,7 @@ class UnknownEventTypeError(ValueError):
 class ParagraphAggregate:
     """Accumulated behaviour for one paragraph."""
 
-    paragraph_id: UUID
+    paragraph_index: int
     lookups: int = 0
     explain_requests: int = 0
     repeat_reads: int = 0
@@ -75,7 +75,7 @@ class ParagraphAggregate:
 class ParagraphSignal:
     """A paragraph's difficulty signal and the evidence behind it."""
 
-    paragraph_id: UUID
+    paragraph_index: int
     lookups: int
     explain_requests: int
     repeat_reads: int
@@ -91,7 +91,7 @@ def record_event(
     *,
     user_id: int,
     article_id: UUID,
-    paragraph_id: UUID,
+    paragraph_index: int,
     event_type: str,
     word_sense_id: int | None = None,
     dwell_seconds: float | None = None,
@@ -101,7 +101,7 @@ def record_event(
     event = ParagraphEvent(
         user_id=user_id,
         article_id=article_id,
-        paragraph_id=paragraph_id,
+        paragraph_index=paragraph_index,
         event_type=event_type,
         word_sense_id=word_sense_id,
         dwell_seconds=dwell_seconds,
@@ -122,10 +122,10 @@ def aggregate(session: Session, *, article_id: UUID, user_id: int) -> list[Parag
 
     buckets: dict[int, ParagraphAggregate] = {}
     for event in events:
-        bucket = buckets.get(event.paragraph_id)
+        bucket = buckets.get(event.paragraph_index)
         if bucket is None:
-            bucket = ParagraphAggregate(paragraph_id=event.paragraph_id)
-            buckets[event.paragraph_id] = bucket
+            bucket = ParagraphAggregate(paragraph_index=event.paragraph_index)
+            buckets[event.paragraph_index] = bucket
         bucket.add(event)
 
     if not buckets:
@@ -135,10 +135,8 @@ def aggregate(session: Session, *, article_id: UUID, user_id: int) -> list[Parag
     median_dwell = _median(dwell_values)
     senses = _sense_labels(session, {key for bucket in buckets.values() for key in bucket.senses})
 
-    signals = [
-        _signal(bucket, median_dwell, senses) for bucket in buckets.values()
-    ]
-    return sorted(signals, key=lambda item: (-item.difficulty_signal, item.paragraph_id))
+    signals = [_signal(bucket, median_dwell, senses) for bucket in buckets.values()]
+    return sorted(signals, key=lambda item: (-item.difficulty_signal, item.paragraph_index))
 
 
 def _signal(
@@ -173,7 +171,7 @@ def _signal(
     ]
 
     return ParagraphSignal(
-        paragraph_id=bucket.paragraph_id,
+        paragraph_index=bucket.paragraph_index,
         lookups=bucket.lookups,
         explain_requests=bucket.explain_requests,
         repeat_reads=bucket.repeat_reads,

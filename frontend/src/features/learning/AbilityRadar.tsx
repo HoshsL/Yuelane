@@ -1,10 +1,13 @@
 import { useEffect, useRef } from "react";
 import { prefersReducedMotion } from "../../lib/motion";
-import type { LearningData } from "./learning";
+import type { Skill } from "./types";
 
-export function AbilityRadar({ skills, theme }: { skills: LearningData["skills"]; theme: "light" | "dark" }) {
+export function AbilityRadar({ skills, theme }: { skills: Skill[]; theme: "light" | "dark" }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const revealed = useRef(false);
+  // A single low score draws a dot rather than a shape. Wait until at least
+  // two dimensions say something before claiming this is a profile.
+  const sparse = skills.length > 0 && skills.filter(({ score }) => score >= 10).length < 2;
 
   useEffect(() => {
     const node = canvas.current;
@@ -22,7 +25,7 @@ export function AbilityRadar({ skills, theme }: { skills: LearningData["skills"]
       if (!ctx || !width || !height) return;
       const x = width / 2;
       const y = height / 2;
-      const radius = Math.min(width * 0.235, height * 0.365);
+      const radius = Math.min(width * 0.30, height * 0.40);
       const point = (axis: number, scale: number) => {
         const angle = axis * (2 * Math.PI / skills.length) - Math.PI / 2;
         return [x + Math.cos(angle) * radius * scale, y + Math.sin(angle) * radius * scale] as const;
@@ -47,7 +50,7 @@ export function AbilityRadar({ skills, theme }: { skills: LearningData["skills"]
       for (let i = 0; i < skills.length; i++) {
         ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(...point(i, 1)); ctx.stroke();
       }
-      if (!progress) return;
+      if (!progress || sparse) return;
       const values = skills.map(({ score }) => score / 100 * progress);
       polygon(values);
       ctx.fillStyle = color("--yl-chart-fill-top");
@@ -75,6 +78,9 @@ export function AbilityRadar({ skills, theme }: { skills: LearningData["skills"]
 
     const observer = new ResizeObserver(resize);
     observer.observe(node);
+    // The observer may not fire for a container whose size comes from an
+    // aspect-ratio on the parent; size once from the laid-out element.
+    resize();
     if (progress < 1) {
       const started = performance.now();
       function tick(now: number) {
@@ -90,9 +96,12 @@ export function AbilityRadar({ skills, theme }: { skills: LearningData["skills"]
   }, [skills, theme]);
 
   return <figure className="ability-radar">
-    <canvas ref={canvas} aria-hidden="true" />
-    <dl className="radar-axes" aria-label="各项能力得分，满分 100">
-      {skills.map(({ label, score }) => <div key={label}><dt>{label}</dt><dd>{score}</dd></div>)}
-    </dl>
+    <div className="radar-plot">
+      <canvas ref={canvas} aria-hidden="true" />
+      <dl className="radar-axes" aria-label="各项能力得分，满分 100">
+        {skills.map(({ label, score, hint }) => <div key={label} title={hint}><dt>{label}</dt><dd>{score}</dd></div>)}
+      </dl>
+    </div>
+    {sparse && <figcaption className="radar-empty">数据还很少，读几篇文章、复习几次之后，这里会慢慢成形。</figcaption>}
   </figure>;
 }

@@ -5,7 +5,7 @@ from math import ceil
 from uuid import UUID, uuid5
 
 from app.algorithms.text import split_sentences
-from app.models.article import Article, LocalReadingState, Paragraph
+from app.models.article import Article, Paragraph
 from app.schemas.article import ArticleImport
 from app.services.reading_integration import ReadingSentence
 
@@ -32,7 +32,6 @@ def prepare_article(data: ArticleImport) -> Article:
         topic=data.topic.value,
         reading_minutes=max(1, ceil(len(WORD.findall(text)) / 220)),
         paragraphs=paragraphs,
-        reading=LocalReadingState(),
     )
 
 

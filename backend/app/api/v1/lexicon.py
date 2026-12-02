@@ -3,12 +3,15 @@
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, status
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.api.errors import raise_api_error
 from app.algorithms import tidefade
-from app.core.identity import LOCAL_USER_ID
+from app.core.identity import current_user_id
 from app.db.session import get_db
+from app.models.lexicon import WordSense
+from app.models.review import ReviewCard
 from app.providers.dictionary import get_dictionary_provider
 from app.schemas.lexicon import (
     AnnotateRequest,
@@ -30,13 +33,37 @@ router = APIRouter(tags=["lexicon"])
 
 
 @router.post("/lexicon/resolve", response_model=ResolveResponse)
-def resolve_surface(payload: ResolveRequest) -> ResolveResponse:
+def resolve_surface(
+    payload: ResolveRequest, session: Session = Depends(get_db),
+    user_id: int = Depends(current_user_id),
+) -> ResolveResponse:
     """Resolve which sense of a surface form the sentence uses.
 
     An ambiguous result is reported as such: no sense key is returned and
     ``confidence`` is zero. Callers must not treat that as a wrong answer.
+
+    When the chosen sense is already stored, the response carries its id and
+    whether the learner keeps it, so the reader can show the word as collected
+    instead of offering to collect it again.
     """
     resolution = lexicon_service.resolve_surface(payload.sentence, payload.surface)
+    sense_id: int | None = None
+    kept = False
+    if resolution.chosen is not None:
+        stored = session.scalars(
+            select(WordSense).where(WordSense.sense_key == resolution.chosen.sense_key)
+        ).first()
+        if stored is not None:
+            sense_id = stored.id
+            kept = (
+                session.scalars(
+                    select(ReviewCard.id).where(
+                        ReviewCard.user_id == user_id,
+                        ReviewCard.word_sense_id == stored.id,
+                    )
+                ).first()
+                is not None
+            )
     return ResolveResponse(
         surface=resolution.surface,
         lemma=resolution.lemma,
@@ -44,6 +71,8 @@ def resolve_surface(payload: ResolveRequest) -> ResolveResponse:
         confidence=resolution.confidence,
         ambiguous=resolution.ambiguous,
         reason=resolution.reason,
+        word_sense_id=sense_id,
+        kept=kept,
         candidates=[
             SenseCandidateOut(
                 sense_key=candidate.sense.sense_key,
@@ -142,9 +171,12 @@ def annotate_sentences(
 
 
 @router.get("/articles/{article_id}/sense-marks", response_model=SenseMarksOut)
-def sense_marks(article_id: UUID, session: Session = Depends(get_db)) -> SenseMarksOut:
+def sense_marks(
+    article_id: UUID, session: Session = Depends(get_db),
+    user_id: int = Depends(current_user_id),
+) -> SenseMarksOut:
     """Return how each known occurrence of an article should be rendered."""
-    rows = lexicon_service.sense_marks(session, article_id=article_id, user_id=LOCAL_USER_ID)
+    rows = lexicon_service.sense_marks(session, article_id=article_id, user_id=user_id)
     marks: list[MarkOut] = []
     for occurrence, mastery, sense in rows:
         level = mastery.level if mastery is not None else tidefade.LEVEL_FULL_GLOSS

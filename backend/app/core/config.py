@@ -19,6 +19,45 @@ class OnlineFeed(BaseModel):
     difficulty: Difficulty | None = None
 
 
+# Publications whose feeds carry full article text in content:encoded or Atom
+# content. Most newsrooms publish excerpts only, and this reader has no
+# extraction pipeline, so a summary-only feed imports nothing. Every entry below
+# was checked to yield complete articles; replace them in .env if you want other
+# sources.
+DEFAULT_FEEDS: tuple[OnlineFeed, ...] = (
+    OnlineFeed(
+        url="https://www.propublica.org/feeds/propublica/main",
+        source="ProPublica",
+        topic=Topic.SOCIETY,
+        difficulty=Difficulty.ADVANCED,
+    ),
+    OnlineFeed(
+        url="https://themarkup.org/feeds/rss.xml",
+        source="The Markup",
+        topic=Topic.TECHNOLOGY,
+        difficulty=Difficulty.ADVANCED,
+    ),
+    OnlineFeed(
+        url="https://news.mit.edu/rss/topic/research",
+        source="MIT News",
+        topic=Topic.SCIENCE,
+        difficulty=Difficulty.INTERMEDIATE,
+    ),
+    OnlineFeed(
+        url="https://kffhealthnews.org/feed/",
+        source="KFF Health News",
+        topic=Topic.SOCIETY,
+        difficulty=Difficulty.INTERMEDIATE,
+    ),
+    OnlineFeed(
+        url="https://www.openculture.com/feed",
+        source="Open Culture",
+        topic=Topic.CULTURE,
+        difficulty=Difficulty.EASY,
+    ),
+)
+
+
 class Settings(BaseSettings):
     """Settings shared by the local application and migration tooling."""
 
@@ -30,7 +69,9 @@ class Settings(BaseSettings):
     )
 
     database_url: str = f"sqlite:///{DEFAULT_DATABASE_PATH.as_posix()}"
-    article_feeds: list[OnlineFeed] = Field(default_factory=list, max_length=5)
+    article_feeds: list[OnlineFeed] = Field(
+        default_factory=lambda: list(DEFAULT_FEEDS), max_length=5
+    )
     auto_create_schema: bool = True
     ai_base_url: str = ""
     ai_api_key: str = ""

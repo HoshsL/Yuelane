@@ -36,4 +36,12 @@
 - `analysis_cache`：以 `feature + content_hash` 保存 SyntaxLab、MirrorRead、Perspective 的结构化结果和 Provider 标识。相同输入在本地复用缓存；公共内容与用户学习数据尚未接入此表。
 - `independence_assessment`：保存本地学习者的原始五项指标、综合分、能力状态、维度说明、时间和备注。`learner_key` 当前固定为服务端常量 `local`。
 
-`independence_assessment` 属于私有学习数据。未来启用账户后，应将其关联到验证后的用户身份，禁止客户端指定 `learner_key`。当前 schema 不替代规划中的 `Article`、`WordSense`、`ReadingEvent`、`ReviewCard` 等完整学习模型。
+`independence_assessment` 属于私有学习数据。未来启用账户后，应将其关联到验证后的用户身份，禁止客户端指定 `learner_key`。
+
+## 复习与阅读时长
+
+- `review_cards`：一个学习者为一条词义建立的复习卡片，保存 FSRS 的稳定性、难度、到期时间、复习次数与失误次数。`article_id` 存 UUID，`article_ref` 存阅读模块的整数主键，两者都不是外键——卡片属于学习者，删除文章不删除卡片。`source_title` 与 `context` 冗余保存，用于在生词本里还原出处与原文语境。
+- `review_logs`：每次评分一行，记录评分、评分前后的状态、间隔、稳定性与难度，以及调度理由。卡片状态可由日志重算。
+- `reading_sessions`：按 `(用户, 文章, 本地日期)` 累计的阅读秒数。日期由客户端提供，因为服务端无法得知阅读者的时区，而学习日历只有按本地日期统计才有意义。
+
+三者都属于私有学习数据，`user_id` 在本地版固定为服务端常量。
