@@ -1,3 +1,4 @@
+import { Button } from "../../components/Controls";
 import { useMemo, useState } from "react";
 import type { FormEvent } from "react";
 import { MIRROR_SAMPLE } from "../../data/demo";
@@ -5,7 +6,6 @@ import { apiPost } from "../../lib/api";
 import type { MirrorAnalysis } from "../../types/labs";
 import {
   GeneratedBadge,
-  PrimaryButton,
   SectionHeading,
   StatusMessage,
 } from "../labs/shared";
@@ -113,9 +113,9 @@ export function MirrorRead() {
           >
             载入示例
           </button>
-          <PrimaryButton type="submit" loading={loading}>
+          <Button variant="primary" type="submit" busy={loading}>
             {loading ? "正在生成" : "生成双层文章"}
-          </PrimaryButton>
+          </Button>
         </div>
       </form>
       {error ? <StatusMessage tone="error">{error}</StatusMessage> : null}

@@ -1,3 +1,4 @@
+import { Button } from "../../components/Controls";
 import { useEffect, useMemo, useState } from "react";
 import type { FormEvent } from "react";
 import { INDEPENDENCE_DEFAULTS } from "../../data/demo";
@@ -7,7 +8,6 @@ import type {
   IndependenceResult,
 } from "../../types/labs";
 import {
-  PrimaryButton,
   SectionHeading,
   StatusMessage,
 } from "../labs/shared";
@@ -274,9 +274,9 @@ export function IndependenceIndex() {
               maxLength={500}
             />
           </div>
-          <PrimaryButton type="submit" loading={loading}>
+          <Button variant="primary" type="submit" busy={loading}>
             {loading ? "正在计算" : "记录本次评估"}
-          </PrimaryButton>
+          </Button>
         </form>
 
         <div className="independence-output">

@@ -1,3 +1,4 @@
+import { Button } from "../../components/Controls";
 import { useMemo, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
 import { SYNTAX_SAMPLE } from "../../data/demo";
@@ -9,10 +10,7 @@ import type {
   SyntaxClause,
 } from "../../types/labs";
 import {
-  GhostButton,
-  PrimaryButton,
   SectionHeading,
-  SecondaryButton,
   StatusMessage,
 } from "../labs/shared";
 
@@ -167,7 +165,7 @@ export function SyntaxLab() {
           maxLength={3000}
         />
         <div className="form-actions">
-          <SecondaryButton
+          <Button variant="secondary"
             type="button"
             onClick={() => {
               setSentence(SYNTAX_SAMPLE);
@@ -175,10 +173,10 @@ export function SyntaxLab() {
             }}
           >
             载入示例
-          </SecondaryButton>
-          <PrimaryButton type="submit" loading={loading}>
+          </Button>
+          <Button variant="primary" type="submit" busy={loading}>
             {loading ? "解析中" : "拆解句子"}
-          </PrimaryButton>
+          </Button>
         </div>
       </form>
       {error ? <StatusMessage tone="error">{error}</StatusMessage> : null}
@@ -192,17 +190,17 @@ export function SyntaxLab() {
               {analysis.cached ? <span>来自本地缓存</span> : null}
             </div>
             <div className="syntax-toolbar" aria-label="句子折叠操作">
-              <SecondaryButton
+              <Button variant="secondary"
                 type="button"
                 onClick={() =>
                   setFoldedIds(new Set(modifierClauses.map((clause) => clause.id)))
                 }
               >
                 折叠全部修饰
-              </SecondaryButton>
-              <GhostButton type="button" onClick={() => setFoldedIds(new Set())}>
+              </Button>
+              <Button variant="ghost" type="button" onClick={() => setFoldedIds(new Set())}>
                 恢复原句
-              </GhostButton>
+              </Button>
             </div>
             <SentenceMarkup
               analysis={analysis}

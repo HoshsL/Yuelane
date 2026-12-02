@@ -1,3 +1,4 @@
+import { Button } from "../../components/Controls";
 import { useState } from "react";
 import type { FormEvent } from "react";
 import {
@@ -11,8 +12,6 @@ import type {
   PerspectiveReport,
 } from "../../types/labs";
 import {
-  PrimaryButton,
-  SecondaryButton,
   SectionHeading,
   StatusMessage,
 } from "../labs/shared";
@@ -130,7 +129,7 @@ export function Perspective() {
           ))}
         </div>
         <div className="form-actions">
-          <SecondaryButton
+          <Button variant="secondary"
             type="button"
             onClick={() => {
               setEvent(PERSPECTIVE_EVENT);
@@ -139,10 +138,10 @@ export function Perspective() {
             }}
           >
             恢复示例报道
-          </SecondaryButton>
-          <PrimaryButton type="submit" loading={loading}>
+          </Button>
+          <Button variant="primary" type="submit" busy={loading}>
             {loading ? "正在比对" : "比较三篇报道"}
-          </PrimaryButton>
+          </Button>
         </div>
       </form>
       {error ? <StatusMessage tone="error">{error}</StatusMessage> : null}
