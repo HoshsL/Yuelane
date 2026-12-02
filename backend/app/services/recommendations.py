@@ -8,6 +8,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.models.article import Article, LocalReadingState
+from app.models.practice import PracticeSession
 from app.models.review import ReviewLog
 from app.models.user import User
 from app.repositories import articles
@@ -54,6 +55,16 @@ def next_reading(session: Session, *, user: User) -> Recommendation | None:
     if len(ratings) >= 4:
         retention = sum(rating >= 3 for rating in ratings) / len(ratings)
         target += (retention - 0.7) * 18
+    checks = list(session.scalars(
+        select(PracticeSession).where(
+            PracticeSession.user_id == user.id, PracticeSession.kind == "reading",
+            PracticeSession.submitted_at.is_not(None),
+        ).order_by(PracticeSession.submitted_at.desc()).limit(6)
+    ))
+    tested = sum(len(check.questions) for check in checks)
+    if tested >= 4:
+        accuracy = sum(check.correct_count or 0 for check in checks) / tested
+        target += (accuracy - 0.7) * 20
     target = max(10, min(90, target))
 
     topics = Counter(topic for topic, _score in history if topic != "uncategorized")
@@ -69,6 +80,8 @@ def next_reading(session: Session, *, user: User) -> Recommendation | None:
         reason = "从你还没读过的文章中选出。"
     elif match.topic in goal_topics:
         reason = "主题符合你的阅读目标，难度也已计入匹配。"
+    elif tested >= 4:
+        reason = "结合最近的无辅助阅读结果匹配难度。"
     elif known_scores or len(ratings) >= 4:
         reason = "按最近的阅读与复习记录匹配难度。"
     elif has_level:

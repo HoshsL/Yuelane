@@ -102,6 +102,8 @@ def candidates(
     word_sense_id: int,
     limit: int = 5,
     target_difficulty: float = 50.0,
+    exclude_articles: set[UUID] | None = None,
+    exclude_sentences: set[int] | None = None,
 ) -> list[EchoCandidate]:
     """Return sentences that use ``word_sense_id`` in an unfamiliar context."""
     sense = session.get(WordSense, word_sense_id)
@@ -110,12 +112,16 @@ def candidates(
     lemma = session.get(Lexeme, sense.lexeme_id).lemma
 
     seen = select(EchoSeen.sentence_ref).where(EchoSeen.user_id == user_id)
-    pool = session.scalars(
+    query = (
         select(EchoSentence)
         .join(EchoLemma, EchoLemma.sentence_ref == EchoSentence.id)
         .where(EchoLemma.lemma == lemma, EchoSentence.id.not_in(seen))
-        .limit(MAX_CANDIDATES_SCANNED)
-    ).all()
+    )
+    if exclude_articles:
+        query = query.where(EchoSentence.article_id.not_in(exclude_articles))
+    if exclude_sentences:
+        query = query.where(EchoSentence.id.not_in(exclude_sentences))
+    pool = session.scalars(query.order_by(EchoSentence.id.desc()).limit(MAX_CANDIDATES_SCANNED)).all()
 
     record = _dictionary_senses(sense.sense_key)
     results: list[EchoCandidate] = []
@@ -189,6 +195,7 @@ def mark_seen(
     user_id: int,
     sentence_ref: int,
     word_sense_id: int,
+    commit: bool = True,
 ) -> EchoSeen:
     """Record that a sentence was shown, so it is not offered again."""
     existing = session.scalars(
@@ -207,7 +214,8 @@ def mark_seen(
         seen_at=utcnow(),
     )
     session.add(seen)
-    session.commit()
+    if commit:
+        session.commit()
     return seen
 
 

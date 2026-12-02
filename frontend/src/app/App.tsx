@@ -10,6 +10,7 @@ import { Vocabulary } from "../features/learning/Vocabulary";
 import { ImportDialog } from "../features/library/LibraryDialogs";
 import { LabsWorkspace } from "../features/labs/LabsWorkspace";
 import { Reader, ReaderState } from "../features/reader/Reader";
+import { Practice } from "../features/practice/Practice";
 import { readPreferences, savePreferences } from "../features/reader/ReaderSettings";
 import type { Preferences } from "../features/reader/ReaderSettings";
 import { ApiError, articleHref, loadArticle, setBookmark } from "../lib/articles";
@@ -234,6 +235,7 @@ export function App() {
       isBookmarking={isBookmarking} bookmarkError={bookmarkError} />,
     "/vocabulary": <Vocabulary active={navigation.path === "/vocabulary"} />,
     "/review": <Review active={navigation.path === "/review"} />,
+    "/practice": <Practice />,
     "/reports": <Reports data={report.data} loading={report.loading} theme={appearance.resolved} />,
     "/user": <UserPage />,
   };

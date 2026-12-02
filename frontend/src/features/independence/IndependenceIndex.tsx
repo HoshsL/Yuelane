@@ -11,6 +11,7 @@ import {
   SectionHeading,
   StatusMessage,
 } from "../labs/shared";
+import { PracticeEvidence } from "../practice/PracticeEvidence";
 
 const METRIC_FIELDS: Array<{
   key: keyof IndependenceMetrics;
@@ -232,11 +233,12 @@ export function IndependenceIndex() {
       <SectionHeading
         eyebrow="Independence Index · 独立阅读"
         title="看见自己少依赖一点"
-        description="把无辅助理解、词汇覆盖、速度、迁移与辅助依赖放在同一条个人趋势里。这里没有排名，也没有考试分数。"
+        description="查看可核对的阅读和词义练习结果，也可记录自己的阅读观察。"
       />
+      <PracticeEvidence />
       <div className="independence-layout">
         <form className="assessment-form" onSubmit={assess}>
-          <h3>本次阅读记录</h3>
+          <h3>手动记录阅读观察</h3>
           <p className="form-note">
             请填写最近一次真实阅读或测试中的观测值。权重固定、计算可解释。
           </p>

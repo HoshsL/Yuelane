@@ -367,15 +367,3 @@
   .review-card-enter, .review-card-enter[data-departing], .modal.word-drawer[open] { animation: none; }
   .word-row::before { transition: none; }
 }
-
-.review-echo-badge {
-  align-self: center;
-  padding: 2px var(--yl-space-2);
-  border: 1px solid var(--yl-border-default);
-  border-radius: 999px;
-  color: var(--yl-text-secondary);
-  font-size: var(--yl-text-caption-size);
-  line-height: var(--yl-text-caption-lh);
-}
-.review-origin { color: var(--yl-text-secondary); font-size: var(--yl-text-body-s-size); }
-.review-origin .muted { margin-inline-end: var(--yl-space-1); }

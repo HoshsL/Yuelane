@@ -8,6 +8,7 @@ import { StudyEmpty, StudyLoading, StudyPage } from "./StudyPage";
 import { AbilityRadar } from "./AbilityRadar";
 import { StudyCalendar } from "./StudyCalendar";
 import { ReadingTrend } from "./ReadingTrend";
+import { PracticeEvidence } from "../practice/PracticeEvidence";
 
 const ranges = [{ label: "近 7 天", length: 7 }, { label: "近 30 天", length: 30 }, { label: "全部", length: 182 }];
 
@@ -48,6 +49,7 @@ function ReportBody({ data, period, setPeriod, theme }: {
       </section>
     </div>
     <ReadingTrend days={shown} theme={theme} />
+    <PracticeEvidence from={shown[0]?.date} />
     {data.articles.length > 0 && <section className="report-band" aria-labelledby="recent-heading"><h2 className="section-title" id="recent-heading">最近阅读</h2>
       <ul className="report-recent">{data.articles.slice(0, 5).map((article) => <li key={article.id}>
         <a href={articleHref(article.id)}>

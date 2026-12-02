@@ -1,0 +1,57 @@
+.practice-sheet {
+  max-inline-size: var(--yl-measure-reading);
+  margin-inline: auto;
+  padding-block: var(--yl-space-8);
+}
+.practice-description { margin-block-start: var(--yl-space-4); }
+.practice-reading, .practice-question blockquote, .practice-feedback blockquote {
+  font: var(--yl-text-article-size) / var(--yl-text-article-lh) var(--yl-font-serif);
+  overflow-wrap: anywhere;
+}
+.practice-reading {
+  margin-block: var(--yl-space-5) var(--yl-space-8);
+  padding-block: var(--yl-space-6);
+  border-block: 1px solid var(--yl-border-default);
+}
+.practice-reading p + p { margin-block-start: var(--yl-space-5); }
+.practice-question {
+  min-inline-size: 0;
+  margin-block: var(--yl-space-6);
+  padding-block-end: var(--yl-space-5);
+  border-block-end: 1px solid var(--yl-border-default);
+}
+.practice-question legend { font-weight: 600; padding: 0; }
+.practice-question blockquote, .practice-feedback blockquote {
+  margin-block: var(--yl-space-3);
+  color: var(--yl-text-secondary);
+  border-inline-start: 1px solid var(--yl-border-strong);
+  padding-inline-start: var(--yl-space-4);
+  white-space: pre-line;
+}
+.practice-options { display: grid; gap: var(--yl-space-1); }
+.practice-option {
+  display: flex;
+  align-items: center;
+  gap: var(--yl-space-3);
+  min-block-size: var(--yl-tap-target-min);
+  padding-inline: var(--yl-space-3);
+  border-radius: var(--yl-radius-sm);
+  cursor: pointer;
+}
+.practice-option:has(:checked) { background: var(--yl-surface-selected); }
+.practice-option input { accent-color: var(--yl-action-primary); }
+.practice-feedback, .practice-history { list-style: none; padding: 0; }
+.practice-feedback li, .practice-history li {
+  padding-block: var(--yl-space-3);
+  border-block-end: 1px solid var(--yl-border-subtle);
+}
+.practice-evidence > .section-heading { margin-block-end: var(--yl-space-4); flex-wrap: wrap; }
+.practice-evidence .study-stat-strip dd { margin: 0; font-variant-numeric: tabular-nums; }
+.practice-evidence .study-stat-strip strong { margin-inline-start: 0; }
+.practice-history li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: var(--yl-space-4);
+}
+.practice-history time { color: var(--yl-text-secondary); }
+.practice-history strong { font-variant-numeric: tabular-nums; }
