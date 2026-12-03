@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { FormEvent } from "react";
-import logo from "../../../../design-system/logo.svg";
+import { Brand } from "../../components/Brand";
 import { Button } from "../../components/Controls";
 import { signIn } from "../../lib/accounts";
 import { ApiError } from "../../lib/api";
@@ -26,7 +26,7 @@ export function LoginPage() {
 
   return <main id="main-content" className="login-spread">
     <div className="login-imprint">
-      <div className="brand"><img src={logo} alt="" width={36} height={36} /><span>阅澜</span></div>
+      <Brand />
       <p className="login-motto" lang="en">Read beyond<br />{" "}the words.</p>
       <p>用同一账户继续阅读、复习生词和查看练习记录。</p>
     </div>

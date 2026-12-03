@@ -1,7 +1,8 @@
 import { useId, useState } from "react";
 import { Button } from "../../components/Controls";
-import { ApiError, apiPost } from "../../lib/api";
+import { ApiError } from "../../lib/api";
 import { explainContext } from "../../lib/integrations";
+import { analyzeSyntax } from "../../lib/labs";
 import type { SyntaxAnalysis } from "../../types/labs";
 
 type Help =
@@ -32,7 +33,7 @@ export function SentenceHelp({ sentence, surface, senseKey, onExplain }: {
     setBusy(true);
     try {
       if (kind === "syntax") {
-        const result = await apiPost<SyntaxAnalysis>("/labs/syntax/analyze", { sentence, local_only: true });
+        const result = await analyzeSyntax(sentence, { localOnly: true });
         setHelp({ kind, result });
       } else {
         setHelp({ kind, result: await explainContext(sentence, surface, senseKey) });

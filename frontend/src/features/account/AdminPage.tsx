@@ -4,7 +4,7 @@ import { Button } from "../../components/Controls";
 import { addAccount, listAccounts, setAccountActive } from "../../lib/accounts";
 import type { Account } from "../../lib/accounts";
 import { ApiError } from "../../lib/api";
-import { StudyPage } from "../learning/StudyPage";
+import { StudyPage } from "../../components/StudyPage";
 
 export function AdminPage({ currentId }: { currentId: number }) {
   const [accounts, setAccounts] = useState<Account[] | null>(null);

@@ -1,5 +1,5 @@
 import type { PropsWithChildren, ReactNode } from "react";
-import { ActionLink } from "../../components/Controls";
+import { ActionLink } from "./Controls";
 
 export function StudyPage({ title, children, aside }: PropsWithChildren<{
   title: string; aside?: ReactNode;

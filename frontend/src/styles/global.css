@@ -179,6 +179,16 @@ svg { flex: none; }
 .button[data-variant="primary"]:hover:not([aria-disabled="true"], :disabled) { background: var(--yl-action-primary-hover); }
 .button[data-variant="primary"]:active:not([aria-disabled="true"], :disabled) { background: var(--yl-action-primary-active); }
 .button[data-variant="primary"]:disabled { background: var(--yl-action-primary-disabled); color: var(--yl-action-disabled-fg); }
+.button[data-variant="danger"] {
+  border-color: var(--yl-action-danger);
+  background: var(--yl-action-danger-bg);
+  color: var(--yl-text-danger);
+}
+.button[data-variant="danger"]:is(:hover, :active):not([aria-disabled="true"], :disabled) {
+  border-color: var(--yl-action-danger-hover);
+  color: var(--yl-action-danger-hover);
+}
+.button[data-variant="danger"]:disabled { color: var(--yl-action-disabled-fg); }
 .button[data-variant="secondary"] {
   background: var(--yl-action-secondary-bg);
   color: var(--yl-action-secondary-fg);

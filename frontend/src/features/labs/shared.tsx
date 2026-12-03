@@ -16,17 +16,19 @@ export function StatusMessage({
   children: ReactNode;
 }) {
   return (
-    <p className={`status-message status-${tone}`} role="status">
+    <p className={`status-message status-${tone}`} role={tone === "error" ? "alert" : "status"}>
       {children}
     </p>
   );
 }
 
 export function SectionHeading({
+  id,
   eyebrow,
   title,
   description,
 }: {
+  id: string;
   eyebrow: string;
   title: string;
   description: string;
@@ -34,7 +36,7 @@ export function SectionHeading({
   return (
     <header className="section-heading">
       <p className="eyebrow">{eyebrow}</p>
-      <h2>{title}</h2>
+      <h2 id={id}>{title}</h2>
       <p>{description}</p>
     </header>
   );

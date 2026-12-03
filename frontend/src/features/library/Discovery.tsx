@@ -126,7 +126,7 @@ export function Discovery({ library, onImport, onBookmark, isBookmarking, bookma
           </SelectControl></label>
         </div>
       </div>
-      <div id="browse-results" role="tabpanel" aria-labelledby={"topic-" + themes.findIndex(([value]) => value === library.topic)}>
+      <div id="browse-results" role="tabpanel" aria-labelledby={`topic-${library.topic}`}>
         <ArticleList {...library.browsing} setOffset={library.setOffset} retry={library.reload}
           empty={library.reading.data?.feeds_configured === false && !library.topic && !library.difficulty && !library.duration
             ? "暂未接入外刊来源。" : "没有符合条件的文章。"} />

@@ -196,7 +196,8 @@
   transition: outline-color var(--yl-motion-hover);
 }
 .reading-themes button[aria-pressed="true"] .theme-swatch { outline-color: var(--yl-focus-ring); }
-.input.rate-input { width: auto; min-height: var(--yl-input-height-sm); flex: none; }
+.rate-input { flex: none; }
+.rate-input > select.input { min-height: var(--yl-input-height-sm); }
 .toc-list li + li { border-top: 1px solid var(--yl-border-subtle); }
 .toc-list button {
   display: grid;
@@ -211,9 +212,9 @@
 .toc-list button span:first-child { font-size: var(--yl-text-caption-size); color: var(--yl-text-link); }
 .toc-list button .toc-text { font-family: var(--yl-font-serif); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .toc-signal { display: block; height: 2px; margin-top: var(--yl-space-2); border-radius: 1px; background: var(--yl-border-subtle); }
-.toc-signal i { display: block; height: 100%; border-radius: 1px; background: var(--yl-sea-600); }
-.toc-signal[data-level="mid"] i { background: var(--yl-sand-600); }
-.toc-signal[data-level="high"] i { background: var(--yl-coral-600); }
+.toc-signal i { display: block; height: 100%; border-radius: var(--yl-radius-xs); background: var(--yl-mastery-1); }
+.toc-signal[data-level="mid"] i { background: var(--yl-mastery-3); }
+.toc-signal[data-level="high"] i { background: var(--yl-mastery-4); }
 .toc-list button:focus-visible { outline-offset: calc(-1 * var(--yl-focus-width)); }
 
 .reader-status {
@@ -292,7 +293,7 @@
   }
   .reader-title { font-size: 30px; line-height: 38px; }
   .reader-intro { font-size: 18px; line-height: 30px; }
-  .setting-choices button, .reading-themes button, .size-stepper .icon-button, .input.rate-input {
+  .setting-choices button, .reading-themes button, .size-stepper .icon-button, .rate-input > select.input {
     min-width: var(--yl-tap-target-min);
     min-height: var(--yl-tap-target-min);
   }
@@ -342,16 +343,16 @@
 
 /* WordHighlight: a border-bottom layer, never text-decoration or a filled chip. */
 .sense-mark {
-  border-bottom: 1px solid var(--yl-sea-600);
+  border-bottom: 1px solid var(--yl-action-primary);
   padding-bottom: 1px;
   transition: border-color var(--yl-motion-hover), background-color var(--yl-motion-hover);
 }
-.sense-mark[data-kept] { border-bottom-color: var(--yl-sea-300); }
-.sense-mark[data-level="1"] { border-bottom-color: color-mix(in srgb, var(--yl-sea-600) 48%, transparent); }
-.sense-mark[data-level="2"] { border-bottom-color: color-mix(in srgb, var(--yl-sea-600) 22%, transparent); }
-.sense-mark:hover { border-bottom-color: var(--yl-sea-700); background: var(--yl-surface-selected); }
+.sense-mark[data-kept] { border-bottom-color: var(--yl-hl-saved-underline); }
+.sense-mark[data-level="1"] { border-bottom-color: color-mix(in srgb, var(--yl-action-primary) 48%, transparent); }
+.sense-mark[data-level="2"] { border-bottom-color: color-mix(in srgb, var(--yl-action-primary) 22%, transparent); }
+.sense-mark:hover { border-bottom-color: var(--yl-hl-hover-underline); background: var(--yl-hl-hover-bg); }
 .word-popover-actions { display: flex; flex-wrap: wrap; gap: var(--yl-space-2); align-items: center; }
-.word-popover-level { color: var(--yl-text-tertiary); font-size: var(--yl-text-caption-size); }
+.word-popover-level { color: var(--yl-text-secondary); font-size: var(--yl-text-caption-size); }
 .word-help { border-block-start: 1px solid var(--yl-border-default); padding-block-start: var(--yl-space-2); }
 .word-help [id] > p + p { margin-block-start: var(--yl-space-2); }
 
@@ -371,8 +372,8 @@
 }
 .tide-index { color: var(--yl-text-secondary); white-space: nowrap; }
 .tide-bar { display: block; height: 4px; border-radius: 2px; background: var(--yl-border-subtle); }
-.tide-bar i { display: block; height: 100%; border-radius: 2px; background: var(--yl-sand-600); }
-.tide-bar i[data-level="high"] { background: var(--yl-coral-600); }
+.tide-bar i { display: block; height: 100%; border-radius: 2px; background: var(--yl-mastery-3); }
+.tide-bar i[data-level="high"] { background: var(--yl-mastery-4); }
 .tide-evidence { color: var(--yl-text-secondary); }
 @media (max-width: 640px) {
   .tide-list li { grid-template-columns: auto 1fr; }

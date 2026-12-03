@@ -5,7 +5,7 @@ import { Tabs } from "../../components/Tabs";
 import { ApiError } from "../../lib/api";
 import { practiceLabels, startPractice, submitPractice } from "../../lib/practice";
 import type { PracticeExercise, PracticeKind, PracticeSubmission } from "../../lib/practice";
-import { StudyPage } from "../learning/StudyPage";
+import { StudyPage } from "../../components/StudyPage";
 
 const items = (Object.entries(practiceLabels) as [PracticeKind, string][])
   .map(([id, label]) => ({ id, label }));

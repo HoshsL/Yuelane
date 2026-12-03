@@ -24,7 +24,7 @@
   align-items: center;
   gap: var(--yl-space-2);
   min-height: var(--yl-tap-target-min);
-  font-family: "Songti SC", "Noto Serif SC", "SimSun", serif;
+  font-family: var(--yl-font-serif);
   font-size: var(--yl-text-h3-size);
   line-height: var(--yl-text-h3-lh);
   letter-spacing: 0.22em;
@@ -468,6 +468,12 @@
 .theme-tabs button {
   min-height: var(--yl-tap-target-min);
   background: transparent;
+}
+.tab-caption { display: grid; text-align: center; }
+.tab-caption small {
+  color: var(--yl-text-secondary);
+  font-size: var(--yl-text-caption-size);
+  line-height: var(--yl-text-caption-lh);
 }
 .catalog-list {
   display: grid;

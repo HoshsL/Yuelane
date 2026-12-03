@@ -1,4 +1,5 @@
 import { Button, SelectControl } from "../../components/Controls";
+import { Tabs } from "../../components/Tabs";
 import { useMemo, useState } from "react";
 import type { FormEvent } from "react";
 import { apiPost } from "../../lib/api";
@@ -7,9 +8,15 @@ import {
   GeneratedBadge,
   SectionHeading,
   StatusMessage,
-} from "../labs/shared";
+} from "./shared";
 
-type ViewMode = "original" | "simplified" | "explanation";
+const views = [
+  { id: "original", label: "原文" },
+  { id: "simplified", label: "简化英文" },
+  { id: "explanation", label: "中文解释" },
+] as const;
+
+type ViewMode = (typeof views)[number]["id"];
 
 function Paragraphs({ text }: { text: string }) {
   return (
@@ -57,6 +64,7 @@ export function MirrorRead() {
   return (
     <section className="lab-section" aria-labelledby="mirror-heading">
       <SectionHeading
+        id="mirror-heading"
         eyebrow="MirrorRead · 双层文章"
         title="保留事实，换一种阅读坡度"
         description="在原文、简化英文与中文解释之间切换。数字和来源句会逐条核对，生成内容始终与原文明示区分。"
@@ -136,26 +144,10 @@ export function MirrorRead() {
           {analysis.warning ? (
             <StatusMessage>{analysis.warning}</StatusMessage>
           ) : null}
-          <div className="view-switcher" role="group" aria-label="阅读层次">
-            {(
-              [
-                ["original", "原文"],
-                ["simplified", "简化英文"],
-                ["explanation", "中文解释"],
-              ] as const
-            ).map(([value, label]) => (
-              <button
-                key={value}
-                type="button"
-                className={view === value ? "is-active" : ""}
-                aria-pressed={view === value}
-                onClick={() => setView(value)}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-          <div className="mirror-reader">
+          <Tabs className="mirror-view-tabs" items={views} value={view} onChange={setView} label="阅读层次"
+            role="tablist" idPrefix="mirror-view" ariaControls="mirror-content" />
+          <div className="mirror-reader" id="mirror-content" role="tabpanel" tabIndex={0}
+            aria-labelledby={`mirror-view-${view}`}>
             {view === "original" ? (
               <article className="reader-copy">
                 <Paragraphs text={analysis.original} />

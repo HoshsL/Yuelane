@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { ComponentProps, MouseEvent } from "react";
 import { ArrowLeft, Bookmark, List, Pause, Play, Settings2, Volume2, X } from "lucide-react";
 import { ActionLink, Button, Icon, IconButton } from "../../components/Controls";
+import { SkipLink } from "../../components/SkipLink";
 import { TOPICS } from "../../lib/articles";
 import type { Article } from "../../lib/articles";
 import { titleLanguage } from "../../lib/articleTitle";
@@ -174,7 +175,7 @@ export function Reader({ article, settings, setSettings, onBack, onBookmark, isB
   return (
     <div className="reader-shell" data-reading-theme={settings.theme} data-theme={settings.theme === "system" ? undefined : "light"}
       data-playing={playing || undefined}>
-      <a className="skip-link" href="#article-body">跳到正文</a>
+      <SkipLink target="article-body" label="跳到正文" />
       <header className="reader-bar">
         <progress className="reading-progress" aria-label="阅读进度" max={1} value={progress.fraction} />
         <div className="reader-bar-inner">

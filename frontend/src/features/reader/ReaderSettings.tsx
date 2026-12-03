@@ -1,6 +1,6 @@
 import type { CSSProperties } from "react";
 import { Minus, Plus } from "lucide-react";
-import { IconButton } from "../../components/Controls";
+import { IconButton, SelectControl } from "../../components/Controls";
 
 const key = "yuelane.reader.settings";
 const fonts = ["serif", "sans"] as const;
@@ -84,10 +84,10 @@ function Choices<T extends string | number>({ label, options, selected, onSelect
 
 export function RateSelect({ rate, setRate }: { rate: VoiceRate; setRate: (rate: VoiceRate) => void }) {
   return (
-    <select className="input rate-input" aria-label="朗读语速" value={rate}
+    <SelectControl className="rate-input" aria-label="朗读语速" value={rate}
       onChange={(event) => setRate(Number(event.target.value) as VoiceRate)}>
       {rates.map((value) => <option key={value} value={value}>{value.toFixed(1)}×</option>)}
-    </select>
+    </SelectControl>
   );
 }
 

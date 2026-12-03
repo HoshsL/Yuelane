@@ -5,6 +5,7 @@ import { ApiError } from "../../lib/api";
 import { setCurrentUserId } from "../../lib/currentUser";
 import { createFirstUser, listDictionaryEntries, listPresetFeeds, seedBaseline } from "../../lib/users";
 import type { FeedSetting, Profile } from "../../lib/users";
+import { FeedPicker } from "./FeedPicker";
 
 const QUESTIONS = [
   {
@@ -111,7 +112,7 @@ export function Welcome({ onDone }: { onDone: (id: number) => void }) {
       [key]: option,
       ...(key === "level" ? { level_index: String(index) } : {}),
     }));
-    window.setTimeout(() => go(1), 140);
+    go(1);
   }
 
   function skipSurvey() {
@@ -179,7 +180,6 @@ export function Welcome({ onDone }: { onDone: (id: number) => void }) {
           <p className="poster-line" lang="en">Read beyond<br />the words.</p>
           <p className="poster-sub">在文字之间，读见更广阔的世界</p>
         </div>
-        <p className="poster-foot">01 / 03 &nbsp;·&nbsp; 为阅读而设计</p>
       </section>
 
       <section className="welcome-panel">
@@ -191,7 +191,7 @@ export function Welcome({ onDone }: { onDone: (id: number) => void }) {
           {step === 0 && <>
             <p className="welcome-eyebrow">读前小记</p>
             <h1 className="welcome-statement">在文字之间，<br /><em>读见</em>更广阔的世界。</h1>
-            <p className="welcome-manifest">阅澜不是背单词软件，也不是资讯流。它只做一件事：让人读完一篇文章，并在这篇文章里，遇见真正认识的词。</p>
+            <p className="welcome-manifest">用真实的英文文章练阅读。遇到生词时按需查阅，随着掌握程度提高，提示会逐步淡出。</p>
             <div className="welcome-dimensions" aria-label="三层价值">
               <span>词义</span><i aria-hidden="true" /><span>句法</span><i aria-hidden="true" /><span>视野</span>
             </div>
@@ -210,7 +210,7 @@ export function Welcome({ onDone }: { onDone: (id: number) => void }) {
                 </button>
               ))}
             </div>
-            <button type="button" className="welcome-skip" onClick={skipSurvey}>跳过调查</button>
+            <Button variant="ghost" className="welcome-secondary" onClick={skipSurvey}>跳过调查</Button>
           </>}
 
           {step === 4 && <>
@@ -220,30 +220,19 @@ export function Welcome({ onDone }: { onDone: (id: number) => void }) {
               {goal ? `因为你想「${goal}」，下面几本的订阅源带全文，难度各有侧重。` : "你没有选目的，这里先列出全部预置来源。"}
               之后可以在用户页调整。
             </p>
-            <ul className="welcome-sources">
-              {recommended.map((feed) => {
-                const on = selected.includes(feed.url);
-                return <li key={feed.url}>
-                  <button type="button" aria-pressed={on} onClick={() => toggle(feed.url)}>
-                    <span className="welcome-source-copy">
-                      <strong>{feed.source}</strong>
-                      <small>{REASONS[feed.source] ?? "全文订阅源"}</small>
-                    </span>
-                    <span className="welcome-source-action">{on ? "已添加" : "添加"}</span>
-                  </button>
-                </li>;
-              })}
-            </ul>
-            <button type="button" className="welcome-skip"
-              onClick={() => setSelected(recommended.map((feed) => feed.url))}>
+            <FeedPicker feeds={recommended} selected={selected} onToggle={toggle}
+              describe={(feed) => REASONS[feed.source] ?? "全文订阅源"} />
+            <Button variant="ghost" className="welcome-secondary"
+              disabled={!recommended.length}
+              onClick={() => setSelected((current) => [...new Set([...current, ...recommended.map((feed) => feed.url)])])}>
               一键添加全部
-            </button>
+            </Button>
           </>}
 
           {step === 5 && <>
             <p className="welcome-eyebrow">最后一个问题</p>
             <h1 className="welcome-question">怎么称呼你？</h1>
-            <p className="welcome-note">这个名字只留在这台设备上，之后可以在用户页修改。</p>
+            <p className="welcome-note">昵称用于区分这台设备上的阅读档案。</p>
             <input className="welcome-name" value={name} maxLength={60}
               autoComplete="nickname" placeholder="输入一个昵称"
               aria-label="昵称" onChange={(event) => setName(event.target.value)} />

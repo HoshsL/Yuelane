@@ -9,7 +9,7 @@ import type {
 import {
   SectionHeading,
   StatusMessage,
-} from "../labs/shared";
+} from "./shared";
 import { PracticeEvidence } from "../practice/PracticeEvidence";
 
 const METRIC_FIELDS: Array<{
@@ -231,6 +231,7 @@ export function IndependenceIndex() {
   return (
     <section className="lab-section" aria-labelledby="independence-heading">
       <SectionHeading
+        id="independence-heading"
         eyebrow="Independence Index · 独立阅读"
         title="看见自己少依赖一点"
         description="查看可核对的阅读和词义练习结果，也可记录自己的阅读观察。"

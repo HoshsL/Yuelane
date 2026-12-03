@@ -1,7 +1,7 @@
 import { Button } from "../../components/Controls";
 import { useMemo, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
-import { apiPost } from "../../lib/api";
+import { analyzeSyntax } from "../../lib/labs";
 import type {
   DependencyNode,
   SpanRole,
@@ -11,7 +11,7 @@ import type {
 import {
   SectionHeading,
   StatusMessage,
-} from "../labs/shared";
+} from "./shared";
 
 function roleAt(analysis: SyntaxAnalysis, position: number): SpanRole {
   return (
@@ -123,9 +123,7 @@ export function SyntaxLab() {
     setLoading(true);
     setError("");
     try {
-      const result = await apiPost<SyntaxAnalysis>("/labs/syntax/analyze", {
-        sentence,
-      });
+      const result = await analyzeSyntax(sentence);
       setAnalysis(result);
       setFoldedIds(new Set());
     } catch (caught) {
@@ -150,6 +148,7 @@ export function SyntaxLab() {
   return (
     <section className="lab-section" aria-labelledby="syntax-heading">
       <SectionHeading
+        id="syntax-heading"
         eyebrow="SyntaxLab · 结构解析"
         title="先看见骨架，再恢复细节"
         description="提取主干、折叠从句并展开可追溯的语法解释。分析按需触发，不打断原文阅读。"

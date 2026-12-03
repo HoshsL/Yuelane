@@ -4,7 +4,7 @@ import { ArrowUpRight, BookOpen } from "lucide-react";
 import { Icon } from "../../components/Controls";
 import { articleHref } from "../../lib/articles";
 import type { StudyReport } from "./types";
-import { StudyEmpty, StudyLoading, StudyPage } from "./StudyPage";
+import { StudyEmpty, StudyLoading, StudyPage } from "../../components/StudyPage";
 import { AbilityRadar } from "./AbilityRadar";
 import { StudyCalendar } from "./StudyCalendar";
 import { ReadingTrend } from "./ReadingTrend";

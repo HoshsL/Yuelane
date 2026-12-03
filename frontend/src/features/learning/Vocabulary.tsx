@@ -9,7 +9,7 @@ import { ApiError } from "../../lib/api";
 import { localDay, dropWord, keepWord, setMasteryLevel } from "../../lib/learning";
 import type { VocabularyWord } from "../../lib/learning";
 import { waitForExit } from "../../lib/motion";
-import { StudyEmpty, StudyLoading, StudyPage } from "./StudyPage";
+import { StudyEmpty, StudyLoading, StudyPage } from "../../components/StudyPage";
 import { useNotebook } from "./useNotebook";
 import { Pronounce, WordContext } from "./WordText";
 

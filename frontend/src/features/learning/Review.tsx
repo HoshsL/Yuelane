@@ -5,7 +5,7 @@ import { ApiError } from "../../lib/api";
 import { gradeCard, loadForecast, loadReviewQueue } from "../../lib/learning";
 import type { ReviewCard } from "../../lib/learning";
 import { prefersReducedMotion } from "../../lib/motion";
-import { StudyEmpty, StudyLoading, StudyPage } from "./StudyPage";
+import { StudyEmpty, StudyLoading, StudyPage } from "../../components/StudyPage";
 import { Pronounce, WordContext } from "./WordText";
 import { ReviewForecast } from "./ReviewForecast";
 

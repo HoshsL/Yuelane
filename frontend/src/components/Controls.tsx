@@ -7,7 +7,7 @@ export function Icon({ icon: Glyph, size = 16 }: { icon: LucideIcon; size?: numb
   return <Glyph size={size} strokeWidth={1.75} aria-hidden="true" focusable="false" />;
 }
 
-type Variant = "primary" | "secondary" | "ghost" | "quiet";
+type Variant = "primary" | "secondary" | "ghost" | "quiet" | "danger";
 type ButtonProps = ComponentPropsWithRef<"button"> & { variant?: Variant; busy?: boolean };
 
 export function Button({ variant = "secondary", className, children, busy, ...props }: ButtonProps) {

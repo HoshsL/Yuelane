@@ -9,9 +9,9 @@ Web 前后端分离 + Monorepo + 模块化单体。初期不拆微服务，通�
 - Frontend：React + TypeScript + Vite + Tailwind CSS。
 - Backend：Python + FastAPI + SQLAlchemy 2.x + Pydantic Settings + Alembic。
 - Local DB：SQLite；Cloud DB：PostgreSQL。
-- Tests：Pytest；前端可用 Vitest，关键流程后续用 Playwright。
+- 验收：Pytest 覆盖 API 和学习算法，前端通过 TypeScript、Vite 构建和浏览器流程验证。
 - Deployment：Docker Compose。
-- 计划集成：Trafilatura（文章提取）、spaCy（NLP）、textstat（可读性特征）、FSRS（复习）、浏览器 Web Speech API（TTS）。
+- 复习调度使用 FSRS，朗读使用浏览器 Web Speech API，文章适读特征由本地算法计算。
 - 已集成：本地词典 Provider，三层叠加——手写种子义项、随仓库分发的两万高频词内置词典、可选的完整 ECDICT SQLite（`YUELANE_ECDICT_PATH`）。完整词库不提交到仓库，由脚本导入。
 - Redis、Celery/RQ、对象存储和 AI Provider 在确有需求的阶段再加入。初始骨架不要安装全部计划依赖。
 
@@ -29,6 +29,13 @@ Web 前后端分离 + Monorepo + 模块化单体。初期不拆微服务，通�
 - accounts：托管凭据和过期会话。本地档案无需账户凭据。
 - administration：管理员账户能创建、启用或停用读者账户。账户所属资料按每次请求验证的会话隔离。
 - shared：配置、日志、错误处理和公共类型。
+
+## 代码目录
+
+- 前端 `app` 组织页面入口、导航与应用外壳。`features` 按业务划分，四个实验室工具及其专用展示集中在 `features/labs`。
+- 前端 `components` 保存跨功能复用的按钮、下拉框、弹窗、标签栏、站点标识和学习页布局。`lib` 保存 API 请求与跨页面数据访问逻辑。`styles` 将通用样式和各场景布局分开，视觉语义来自 `design-system/tokens.css`。
+- 后端 `api/v1` 声明路由和请求入口，`api/dependencies.py` 解析本地档案或已认证会话。`services` 用验证后的用户 ID 编排业务，`repositories` 集中维护查询，`models` 和 Alembic 管理持久化结构。
+- 后端 `algorithms` 计算阅读、复习与评估规则，`providers` 适配词典等外部数据来源，`schemas` 定义 API 数据契约。
 
 ## Local Edition
 本地多档案运行。SQLite、本地文件和词典提供基础阅读学习，也可选用已配置的 OpenAI 兼容接口为实验室补充解释。默认使用本地档案引导。
