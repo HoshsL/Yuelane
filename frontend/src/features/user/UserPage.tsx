@@ -3,7 +3,7 @@ import { Check, Plus, Trash2, UserRound } from "lucide-react";
 import { FeedPicker } from "./FeedPicker";
 import { CustomSourceForm } from "./CustomSourceForm";
 import { Tabs } from "../../components/Tabs";
-import { ActionLink, Button, Icon, IconButton, Modal, Input } from "../../components/Controls";
+import { ActionLink, Button, Icon, IconButton, Input } from "../../components/Controls";
 import { useToast } from "../../components/Toast";
 import { signOut } from "../../lib/accounts";
 import type { Deployment } from "../../lib/accounts";
@@ -30,7 +30,11 @@ const TABS: { id: Tab; label: string }[] = [
   { id: "history", label: "阅读历史" },
 ];
 
-export function UserPage({ deployment, onSwitch }: { deployment: Deployment | null; onSwitch: (profile: Profile) => void }) {
+export function UserPage({ deployment, onSwitch, onExhausted }: {
+  deployment: Deployment | null;
+  onSwitch: (profile: Profile) => void;
+  onExhausted: () => void;
+}) {
   const notify = useToast();
   const hosted = deployment?.authentication_required ?? false;
   const [tab, setTab] = useState<Tab>("profile");
@@ -42,10 +46,11 @@ export function UserPage({ deployment, onSwitch }: { deployment: Deployment | nu
   const [ai, setAi] = useState({ base_url: "", api_key: "", model: "" });
   const [loadFailed, setLoadFailed] = useState(false);
   const [creating, setCreating] = useState(false);
-  const [removeTarget, setRemoveTarget] = useState<Profile | null>(null);
+  const [confirming, setConfirming] = useState<number | null>(null);
   const [removing, setRemoving] = useState(false);
   const focusAfterRemoval = useRef(false);
   const nameInput = useRef<HTMLInputElement>(null);
+  const profileList = useRef<HTMLUListElement>(null);
 
   function refresh() {
     setLoadFailed(false);
@@ -78,11 +83,20 @@ export function UserPage({ deployment, onSwitch }: { deployment: Deployment | nu
   }, [hosted]);
 
   useLayoutEffect(() => {
-    if (!removeTarget && focusAfterRemoval.current) {
+    if (confirming) {
+      profileList.current?.querySelector<HTMLElement>("li[data-confirming] .profile-confirm .button")?.focus();
+      return;
+    }
+    if (focusAfterRemoval.current) {
       focusAfterRemoval.current = false;
       nameInput.current?.focus();
     }
-  }, [removeTarget]);
+  }, [confirming]);
+
+  function cancelConfirm(id: number) {
+    setConfirming(null);
+    profileList.current?.querySelector<HTMLElement>(`[data-profile-delete="${id}"]`)?.focus();
+  }
 
   async function create() {
     if (!name.trim() || creating) return;
@@ -103,17 +117,18 @@ export function UserPage({ deployment, onSwitch }: { deployment: Deployment | nu
     setRemoving(true);
     try {
       await removeProfile(id);
+      setConfirming(null);
       if (id === currentUserId()) {
         const fallback = profiles.find((profile) => profile.id !== id);
         if (fallback) {
-          setRemoveTarget(null);
           onSwitch(fallback);
           return;
         }
+        onExhausted();
+        return;
       }
       focusAfterRemoval.current = true;
       setProfiles((current) => current.filter((profile) => profile.id !== id));
-      setRemoveTarget(null);
       refresh();
       notify("档案已删除。", "success");
     } catch (reason) {
@@ -172,17 +187,32 @@ export function UserPage({ deployment, onSwitch }: { deployment: Deployment | nu
         {tab === "profile" && !hosted && <section className="user-panel">
           <h2 className="section-title">本机档案</h2>
           <p className="muted">每个人的生词本、阅读进度与复习记录彼此独立，文章库共用。</p>
-          <ul className="profile-list">
-            {profiles.map((profile) => <li key={profile.id} data-current={profile.id === currentUserId() || undefined}>
-              <span className="profile-avatar"><Icon icon={UserRound} size={18} /></span>
-              <span className="profile-name"><strong>{profile.name}</strong>
-                <small>{profile.onboarded_at ? `建立于 ${profile.created_at.slice(0, 10)}` : "待完成初始调查"}</small></span>
-              {profile.id === currentUserId()
-                ? <span className="profile-current"><Icon icon={Check} size={15} />当前</span>
-                : <Button variant="secondary" onClick={() => onSwitch(profile)} aria-label={`切换到 ${profile.name}`}>切换</Button>}
-              {profile.id !== 1 && <IconButton icon={Trash2} label={`删除 ${profile.name}`}
-                onClick={() => setRemoveTarget(profile)} />}
-            </li>)}
+          <ul className="profile-list" ref={profileList}>
+            {profiles.map((profile) => {
+              const confirmingRow = confirming === profile.id;
+              return <li key={profile.id} data-current={profile.id === currentUserId() || undefined}
+                data-confirming={confirmingRow || undefined}
+                onKeyDown={(event) => {
+                  if (confirmingRow && event.key === "Escape" && !event.nativeEvent.isComposing) cancelConfirm(profile.id);
+                }}>
+                <div className="profile-line">
+                  <span className="profile-avatar"><Icon icon={UserRound} size={18} /></span>
+                  <span className="profile-name"><strong>{profile.name}</strong>
+                    <small>{profile.onboarded_at ? `建立于 ${profile.created_at.slice(0, 10)}` : "待完成初始调查"}</small></span>
+                  {profile.id === currentUserId()
+                    ? <span className="profile-current"><Icon icon={Check} size={15} />当前</span>
+                    : <Button variant="secondary" onClick={() => onSwitch(profile)} aria-label={`切换到 ${profile.name}`}>切换</Button>}
+                  <IconButton icon={Trash2} label={`删除 ${profile.name}`} data-profile-delete={profile.id}
+                    aria-expanded={confirmingRow || undefined}
+                    onClick={() => setConfirming(confirmingRow ? null : profile.id)} />
+                </div>
+                <div className="profile-confirm" inert={!confirmingRow || undefined}>
+                  <Button variant="danger" busy={removing} disabled={removing}
+                    onClick={() => void remove(profile.id)}>确认删除</Button>
+                  <Button variant="ghost" disabled={removing} onClick={() => cancelConfirm(profile.id)}>取消</Button>
+                </div>
+              </li>;
+            })}
           </ul>
           <form className="profile-create" onSubmit={(event) => { event.preventDefault(); void create(); }}>
             <Input value={name} maxLength={60} placeholder="新档案的名字" aria-label="新档案名称" ref={nameInput}
@@ -231,13 +261,5 @@ export function UserPage({ deployment, onSwitch }: { deployment: Deployment | nu
         </section>}
       </div>
     </div>
-    {removeTarget && <Modal title="删除本机档案" busy={removing} onClose={() => setRemoveTarget(null)}>
-      <p>将永久删除「{removeTarget.name}」的档案及其个人学习记录。</p>
-      <div className="hero-actions">
-        <Button variant="ghost" data-initial-focus disabled={removing} onClick={() => setRemoveTarget(null)}>取消</Button>
-        <Button variant="danger" busy={removing} disabled={removing}
-          onClick={() => void remove(removeTarget.id)}>删除档案</Button>
-      </div>
-    </Modal>}
   </StudyPage>;
 }

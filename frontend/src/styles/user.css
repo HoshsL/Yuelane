@@ -15,8 +15,29 @@
 }
 .user-panel > .button, .user-panel > .account-form { justify-self: start; }
 .profile-list, .feed-list, .history-list { display: grid; gap: var(--yl-space-2); margin: 0; padding: 0; list-style: none; }
-.profile-list li { display: flex; align-items: center; gap: var(--yl-space-3); padding: var(--yl-space-3); border-bottom: 1px solid var(--yl-border-subtle); }
-.profile-list li[data-current] { border-color: var(--yl-border-strong); background: var(--yl-surface-selected); }
+.profile-list { --profile-swipe: 11.25rem; }
+.profile-list li {
+  position: relative;
+  overflow: hidden;
+  padding: var(--yl-space-3);
+  border-bottom: 1px solid var(--yl-border-subtle);
+}
+.profile-list li[data-current] { border-color: var(--yl-border-accent); border-inline-start: 2px solid var(--yl-action-primary); background: var(--yl-surface-subtle); }
+.profile-line { display: flex; align-items: center; gap: var(--yl-space-3); transition: translate var(--yl-motion-hover); }
+.profile-list li[data-confirming] .profile-line { translate: calc(-1 * var(--profile-swipe)) 0; }
+.profile-confirm {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--yl-space-2);
+  padding-inline-start: var(--yl-space-3);
+  transform: translateX(100%);
+  transition: transform var(--yl-motion-hover);
+}
+.profile-list li[data-confirming] .profile-confirm { transform: none; }
+.profile-confirm .button { white-space: nowrap; }
 .profile-avatar { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--yl-surface-selected); color: var(--yl-text-link); }
 .profile-name { display: grid; flex: 1; min-inline-size: 0; overflow-wrap: anywhere; }
 .profile-name small { color: var(--yl-text-secondary); font-size: var(--yl-text-caption-size); }
@@ -253,6 +274,7 @@
   .welcome-stage, .poster-art, .poster-copy > *, .poster-rule,
   .emblem-wave, .welcome-options button { animation: none; }
   .emblem-wave { stroke-dashoffset: 0; }
+  .profile-line, .profile-confirm { transition: none; }
 }
 
 .welcome-secondary { justify-self: start; }

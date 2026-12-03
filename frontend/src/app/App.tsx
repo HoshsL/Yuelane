@@ -43,28 +43,46 @@ type LocalEntry = { profile: Profile; deployment: Deployment };
 export function App() {
   const notify = useToast();
   const [entry, setEntry] = useState<LocalEntry>();
+  const [arriving, setArriving] = useState(false);
   const surface = useRef<HTMLDivElement>(null);
   const switching = useRef(false);
+
+  async function depart(animate: boolean) {
+    const node = surface.current;
+    if (node && animate) {
+      node.inert = true;
+      node.dataset.departing = "";
+      const motion = node.getAnimations().find((animation) =>
+        "animationName" in animation && animation.animationName === "profile-departure");
+      await motion?.finished.catch(() => {});
+    }
+  }
+
+  async function settle(animate: boolean) {
+    const node = surface.current;
+    if (node?.isConnected && animate) {
+      const motion = node.getAnimations({ subtree: true }).find((animation) =>
+        "animationName" in animation && animation.animationName === "profile-arrival");
+      await motion?.finished.catch(() => {});
+    }
+    if (surface.current?.isConnected) setArriving(false);
+  }
 
   async function switchProfile(next: LocalEntry) {
     if (switching.current || next.profile.id === currentUserId()) return;
     switching.current = true;
     notify(null);
-    const node = surface.current;
+    const animate = !prefersReducedMotion();
     try {
-      if (node && !next.profile.onboarded_at && !prefersReducedMotion()) {
-        node.inert = true;
-        node.dataset.departing = "";
-        const motion = node.getAnimations().find((animation) =>
-          "animationName" in animation && animation.animationName === "profile-departure");
-        await motion?.finished.catch(() => {});
-      }
+      await depart(animate);
       flushSync(() => {
+        setArriving(animate);
         setCurrentUserId(next.profile.id);
         setEntry(next);
       });
       window.scrollTo(0, 0);
     } finally {
+      const node = surface.current;
       if (node) {
         node.inert = false;
         delete node.dataset.departing;
@@ -72,14 +90,45 @@ export function App() {
       switching.current = false;
       node?.querySelector<HTMLElement>("#main-content h1")?.focus({ preventScroll: true });
     }
+    void settle(animate);
   }
 
-  return <div className="profile-surface" data-arrival={entry && !entry.profile.onboarded_at || undefined} ref={surface}>
-    <ProfileApp key={entry?.profile.id ?? "initial"} entry={entry} onSwitch={(next) => void switchProfile(next)} />
+  async function exhaustProfiles() {
+    if (switching.current) return;
+    switching.current = true;
+    notify(null);
+    const animate = !prefersReducedMotion();
+    try {
+      await depart(animate);
+      // Keep the arrival flag: the welcome screen mounts asynchronously after
+      // the bootstrap reload, so the arrival animation must still be armed.
+      flushSync(() => {
+        setArriving(animate);
+        setEntry(undefined);
+      });
+      window.scrollTo(0, 0);
+    } finally {
+      const node = surface.current;
+      if (node) {
+        node.inert = false;
+        delete node.dataset.departing;
+      }
+      switching.current = false;
+    }
+  }
+
+  return <div className="profile-surface"
+    data-arrival={arriving || entry && !entry.profile.onboarded_at || undefined} ref={surface}>
+    <ProfileApp key={entry?.profile.id ?? "initial"} entry={entry} onSwitch={(next) => void switchProfile(next)}
+      onExhausted={() => void exhaustProfiles()} />
   </div>;
 }
 
-function ProfileApp({ entry, onSwitch }: { entry?: LocalEntry; onSwitch: (next: LocalEntry) => void }) {
+function ProfileApp({ entry, onSwitch, onExhausted }: {
+  entry?: LocalEntry;
+  onSwitch: (next: LocalEntry) => void;
+  onExhausted: () => void;
+}) {
   const notify = useToast();
   const appearance = useAppearance();
   const [dialog, setDialog] = useState<"menu" | "import" | null>(null);
@@ -309,7 +358,7 @@ function ProfileApp({ entry, onSwitch }: { entry?: LocalEntry; onSwitch: (next: 
     "/reports": <Reports data={report.data} loading={report.loading} theme={appearance.resolved} />,
     "/user": <UserPage deployment={deployment} onSwitch={(profile) => {
       if (deployment && !deployment.authentication_required) onSwitch({ profile, deployment });
-    }} />,
+    }} onExhausted={onExhausted} />,
     "/admin": deployment?.administration_enabled && deployment.can_administer && deployment.account
       ? <AdminPage currentId={deployment.account.user_id} />
       : <SectionPage />,
