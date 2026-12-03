@@ -31,6 +31,8 @@ class Article(Base):
     difficulty_score: Mapped[int | None]
     original_url: Mapped[str | None] = mapped_column(String(2048), unique=True)
     group_id: Mapped[int | None] = mapped_column(ForeignKey("article_groups.id"))
+    archived: Mapped[bool] = mapped_column(default=False)
+    deleted_at: Mapped[datetime | None] = mapped_column(DateTime())
 
     paragraphs: Mapped[list["Paragraph"]] = relationship(
         order_by="Paragraph.position", cascade="all, delete-orphan"

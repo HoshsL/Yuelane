@@ -48,6 +48,7 @@ class VocabularyWordOut(BaseModel):
     definition: str
     definition_en: str | None
     context: str | None
+    note: str | None
     source: str | None
     article_ref: int | None
     level: int
@@ -76,6 +77,7 @@ class VocabularyWordOut(BaseModel):
             definition=row.sense.definition_zh,
             definition_en=row.sense.definition_en,
             context=row.card.context,
+            note=row.card.note,
             source=row.card.source_title,
             article_ref=row.card.article_ref,
             level=level,
@@ -88,6 +90,12 @@ class VocabularyWordOut(BaseModel):
             review_count=row.card.review_count,
             lapse_count=row.card.lapse_count,
         )
+
+
+class VocabularyNoteIn(BaseModel):
+    """A learner's own note attached to a kept sense."""
+
+    note: str | None = Field(default=None, max_length=1200)
 
 
 class VocabularyCounts(BaseModel):
