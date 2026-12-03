@@ -61,6 +61,37 @@ def test_reading_can_use_explicit_reasons_without_numerical_facts(client):
     assert send(client, exercise, *answers).raise_for_status().json()["correct"] == 2
 
 
+def test_reading_checks_older_unread_articles_for_usable_evidence(client):
+    add_article(client, "Older harbour report",
+                "At the harbour the crew found 18 empty barrels. "
+                "At the station the surveyors met 42 local residents.")
+    for index in range(44):
+        add_article(client, f"Recent notice {index}", "A short notice.")
+
+    assert start(client, "reading")["reading"]["title"] == "Older harbour report"
+
+
+def test_transfer_excludes_reprinted_contexts_and_known_reading_passages(client):
+    original = add_article(client, "The lesson", "We must address the problem today.")
+    word = client.post(BASE + "/vocabulary", json={
+        "sense_key": "address#v#deal_with", "article_id": original["uid"],
+        "context": "We must address the problem today.",
+    }).raise_for_status().json()
+    add_article(client, "First printing", "We must address the crisis before noon.")
+
+    exercise = start(client, "transfer")
+    first = exercise["questions"][0]
+    send(client, exercise, first["options"].index(word["definition"])).raise_for_status()
+    add_article(client, "Reprint", "We must address the CRISIS before noon.")
+    add_article(client, "Reading practice",
+                "We must address the challenge before noon. "
+                "At the harbour the crew found 18 empty barrels. "
+                "At the station the surveyors met 42 local residents.")
+    assert start(client, "reading")["reading"]["title"] == "Reading practice"
+
+    assert start(client, "transfer") is None
+
+
 def test_verified_context_and_delayed_retests_update_same_sense(client, monkeypatch):
     initial = utcnow()
     monkeypatch.setattr(practice, "utcnow", lambda: initial)

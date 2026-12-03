@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 from app.algorithms import tidefade
 from app.api.errors import raise_api_error
 from app.api.article_access import require_hosted_article
-from app.core.identity import current_user_id
+from app.api.dependencies import current_user_id
 from app.db.session import get_db
 from app.schemas.mastery import MasteryEventCreate, MasteryEventOut, MasteryOut
 from app.services import mastery as mastery_service

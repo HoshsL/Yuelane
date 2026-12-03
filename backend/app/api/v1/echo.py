@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 
 from app.algorithms import tidefade
 from app.api.errors import raise_api_error
-from app.core.identity import current_user_id, require_local_mode
+from app.api.dependencies import current_user_id, require_local_mode
 from app.db.session import get_db
 from app.schemas.echo import (
     EchoAttemptCreate,

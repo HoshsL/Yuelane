@@ -5,7 +5,7 @@ from sqlalchemy.orm import Session
 
 from app.api.errors import raise_api_error
 from app.core.config import DEFAULT_FEEDS, get_settings
-from app.core.identity import current_user_id, require_local_mode
+from app.api.dependencies import current_user_id, require_local_mode
 from app.core.time import utcnow
 from app.db.session import get_db
 from app.models.user import User

@@ -1,6 +1,6 @@
 """Queries for the local article library."""
 
-from sqlalchemy import and_, or_, select
+from sqlalchemy import Select, and_, or_, select
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
@@ -84,15 +84,14 @@ def last_unfinished(db: Session, *, user_id: int) -> Article | None:
     )
 
 
-def unread_candidates(db: Session, *, user_id: int, limit: int) -> list[Article]:
-    statement = select(Article).outerjoin(
+def unread_articles(*, user_id: int) -> Select[tuple[Article]]:
+    return select(Article).outerjoin(
         LocalReadingState,
         and_(LocalReadingState.article_id == Article.id, LocalReadingState.user_id == user_id),
     ).where(
         article_scope(user_id),
         or_(LocalReadingState.article_id.is_(None), LocalReadingState.fraction == 0),
-    ).order_by(Article.id.desc()).limit(limit)
-    return list(db.scalars(statement))
+    ).order_by(Article.id.desc())
 
 
 def has_paragraph(db: Session, article_id: int, index: int) -> bool:

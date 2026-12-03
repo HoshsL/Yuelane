@@ -28,7 +28,7 @@ class Recommendation:
 
 
 def next_reading(session: Session, *, user: User) -> Recommendation | None:
-    candidates = articles.unread_candidates(session, user_id=user.id, limit=100)
+    candidates = list(session.scalars(articles.unread_articles(user_id=user.id).limit(100)))
     if not candidates:
         return None
 

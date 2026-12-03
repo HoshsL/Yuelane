@@ -15,6 +15,8 @@ from sqlalchemy.orm import Mapped, mapped_column
 from app.core.time import utcnow
 from app.db.base import Base
 
+DEFAULT_USER_ID = 1
+
 
 class User(Base):
     """One local profile."""

@@ -6,7 +6,7 @@ from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.orm import Session
 
 from app.api.article_access import require_hosted_article
-from app.core.identity import current_user_id
+from app.api.dependencies import current_user_id
 from app.db.session import get_db
 from app.schemas.insights import DayStatOut, ReadingTimeIn, RecentArticleOut, ReportOut, SkillOut
 from app.services import insights as insights_service

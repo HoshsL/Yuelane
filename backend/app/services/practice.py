@@ -15,7 +15,7 @@ from app.models.lexicon import Lexeme, WordSense
 from app.models.practice import PracticeSession
 from app.models.review import ReviewCard
 from app.providers.dictionary import get_dictionary_provider
-from app.repositories.articles import unread_candidates
+from app.repositories.articles import unread_articles
 from app.services import echo, mastery
 
 RETENTION_WINDOWS = (1, 7, 30)
@@ -58,28 +58,29 @@ def start(session: Session, *, user_id: int, kind: str) -> PracticeSession | Non
 
 
 def _reading_draft(session: Session, *, user_id: int) -> PracticeSession | None:
-    attempted = set(session.scalars(select(PracticeSession.article_id).where(
+    attempted = select(PracticeSession.article_id).where(
         PracticeSession.user_id == user_id, PracticeSession.kind == "reading",
-    )))
-    candidates = unread_candidates(session, user_id=user_id, limit=100)
-    candidate_ids = [article.id for article in candidates if article.uid not in attempted][:40]
-    if not candidate_ids:
-        return None
-    articles = session.scalars(
-        select(Article).where(Article.id.in_(candidate_ids))
-        .options(selectinload(Article.paragraphs)).order_by(Article.id.desc())
+        PracticeSession.article_id.is_not(None),
     )
-    for article in articles:
-        paragraphs = [paragraph.text for paragraph in article.paragraphs]
-        if sum(map(len, paragraphs)) > 14_000:
-            continue
-        questions = comprehension_questions(paragraphs)
-        if len(questions) >= 2:
-            return PracticeSession(
-                user_id=user_id, kind="reading", source_key=f"article:{article.uid}",
-                article_id=article.uid, questions=[asdict(question) for question in questions],
-                reading={"title": article.title, "source": article.source, "paragraphs": paragraphs},
-            )
+    articles = session.scalars(
+        unread_articles(user_id=user_id).where(Article.uid.not_in(attempted))
+        .options(selectinload(Article.paragraphs)),
+        execution_options={"yield_per": 32},
+    )
+    try:
+        for article in articles:
+            paragraphs = [paragraph.text for paragraph in article.paragraphs]
+            if sum(map(len, paragraphs)) > 14_000:
+                continue
+            questions = comprehension_questions(paragraphs)
+            if len(questions) >= 2:
+                return PracticeSession(
+                    user_id=user_id, kind="reading", source_key=f"article:{article.uid}",
+                    article_id=article.uid, questions=[asdict(question) for question in questions],
+                    reading={"title": article.title, "source": article.source, "paragraphs": paragraphs},
+                )
+    finally:
+        articles.close()
     return None
 
 
@@ -104,10 +105,15 @@ def _vocabulary_draft(
         select(Article.uid).join(LocalReadingState, LocalReadingState.article_id == Article.id)
         .where(LocalReadingState.user_id == user_id, LocalReadingState.fraction > 0)
     ))
+    known_articles.update(session.scalars(select(PracticeSession.article_id).where(
+        PracticeSession.user_id == user_id, PracticeSession.kind == "reading",
+        PracticeSession.article_id.is_not(None),
+    )))
     past = list(session.scalars(select(PracticeSession).where(
         PracticeSession.user_id == user_id, PracticeSession.word_sense_id.is_not(None),
     )))
     previous_sentences = {item.sentence_ref for item in past if item.sentence_ref is not None}
+    previous_contexts = {question["context"] for item in past for question in item.questions}
     history: dict[int, list[PracticeSession]] = {}
     for item in past:
         if item.word_sense_id is not None:
@@ -135,16 +141,14 @@ def _vocabulary_draft(
         candidates = echo.candidates(
             session, user_id=user_id, word_sense_id=sense.id, limit=8,
             exclude_articles=excluded, exclude_sentences=previous_sentences,
+            exclude_texts=previous_contexts | ({card.context} if card.context else set()),
         )
         if not candidates:
             continue
         sources = dict(session.execute(
             select(Article.uid, Article.title).where(Article.uid.in_([item.article_id for item in candidates]))
         ).all())
-        candidate = next((
-            item for item in candidates
-            if item.article_id in sources and item.text.strip() != (card.context or "").strip()
-        ), None)
+        candidate = next((item for item in candidates if item.article_id in sources), None)
         if candidate is None:
             continue
         question = choice(

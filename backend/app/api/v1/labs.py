@@ -12,7 +12,7 @@ from app.algorithms.perspective import compare_perspective
 from app.algorithms.syntax import analyze_syntax
 from app.core.config import get_settings
 from app.db.session import get_db
-from app.core.identity import current_user_id
+from app.api.dependencies import current_user_id
 from app.models.user import User
 from app.models.analysis import IndependenceAssessment
 from app.providers.ai import AIProviderError, get_ai_provider

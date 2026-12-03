@@ -9,9 +9,8 @@ from sqlalchemy.pool import StaticPool
 from app.db.base import Base
 from app.db.session import get_db
 from app.main import app
-from app.core.identity import DEFAULT_USER_ID
 from app.models.analysis import AnalysisCache, IndependenceAssessment
-from app.models.user import User
+from app.models.user import DEFAULT_USER_ID, User
 
 test_engine = create_engine(
     "sqlite://",

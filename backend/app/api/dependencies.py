@@ -9,11 +9,9 @@ from app.api.errors import raise_api_error
 from app.core.config import get_settings
 from app.db.session import get_db
 from app.models.account import Account
-from app.models.user import User
+from app.models.user import DEFAULT_USER_ID, User
 from app.services.accounts import verify_session
 
-DEFAULT_USER_ID = 1
-USER_HEADER = "X-Yuelane-User"
 SESSION_COOKIE = "yuelane_session"
 Database = Annotated[Session, Depends(get_db)]
 

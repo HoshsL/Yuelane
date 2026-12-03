@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
 
 from app.api.errors import raise_api_error
-from app.core.identity import current_user_id
+from app.api.dependencies import current_user_id
 from app.core.time import utcnow
 from app.db.session import get_db
 from app.schemas.review import (

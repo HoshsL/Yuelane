@@ -6,7 +6,7 @@ from app.api.v1 import (
     accounts, articles, echo, health, insights, integrations, labs, lexicon,
     mastery, practice, review, tidemap, users, vocabulary,
 )
-from app.core.identity import require_authenticated
+from app.api.dependencies import require_authenticated
 
 router = APIRouter(prefix="/api/v1")
 router.include_router(health.router)

@@ -10,7 +10,7 @@ from sqlalchemy import select
 
 from app.api.errors import raise_api_error
 from app.core.config import get_settings
-from app.core.identity import Database, SESSION_COOKIE, optional_account, require_admin
+from app.api.dependencies import Database, SESSION_COOKIE, optional_account, require_admin
 from app.models.account import Account
 from app.schemas.account import AccountCreate, AccountOut, AccountUpdate, Deployment, LoginIn
 from app.services import accounts

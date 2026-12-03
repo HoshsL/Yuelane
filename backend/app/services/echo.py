@@ -107,6 +107,7 @@ def candidates(
     target_difficulty: float = 50.0,
     exclude_articles: set[UUID] | None = None,
     exclude_sentences: set[int] | None = None,
+    exclude_texts: set[str] | None = None,
 ) -> list[EchoCandidate]:
     """Return sentences that use ``word_sense_id`` in an unfamiliar context."""
     sense = session.get(WordSense, word_sense_id)
@@ -132,9 +133,12 @@ def candidates(
         ))
     pool = session.scalars(query.order_by(EchoSentence.id.desc()).limit(MAX_CANDIDATES_SCANNED)).all()
 
+    excluded_contexts = {_context_key(text) for text in exclude_texts or ()}
     record = _dictionary_senses(sense.sense_key)
     results: list[EchoCandidate] = []
     for sentence in pool:
+        if _context_key(sentence.text) in excluded_contexts:
+            continue
         resolution = lexidna.resolve(sentence.text, lemma, record)
         if resolution.chosen is None or resolution.chosen.sense_key != sense.sense_key:
             continue
@@ -230,6 +234,10 @@ def mark_seen(
 
 def _lemmas(text: str) -> set[str]:
     return {lexidna.lemmatise(word) for word in lexidna.words(text)}
+
+
+def _context_key(text: str) -> str:
+    return " ".join(text.casefold().split())
 
 
 def _dictionary_senses(sense_key: str):
