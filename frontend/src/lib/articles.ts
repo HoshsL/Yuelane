@@ -34,6 +34,7 @@ export type ArticleSummary = {
   topic: Topic;
   intro: string | null;
   cover_key: string | null;
+  cover_url: string | null;
   cover?: ArticleCover;
   reading_minutes: number;
   reading: ReadingState;

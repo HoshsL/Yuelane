@@ -23,6 +23,7 @@ class Article(Base):
     topic: Mapped[str] = mapped_column(String(24))
     intro: Mapped[str | None] = mapped_column(String(320))
     cover_key: Mapped[str | None] = mapped_column(String(40))
+    cover_url: Mapped[str | None] = mapped_column(String(2048))
     edition_rank: Mapped[int | None] = mapped_column(unique=True)
     reading_minutes: Mapped[int]
     origin: Mapped[str] = mapped_column(String(16), default="imported")

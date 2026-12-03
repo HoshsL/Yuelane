@@ -4,7 +4,7 @@ from enum import Enum
 from typing import Annotated
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, computed_field
 
 
 class Topic(str, Enum):
@@ -67,6 +67,7 @@ class ArticleSummary(BaseModel):
     topic: Topic
     intro: str | None
     cover_key: str | None
+    cover_url: str | None = None
     reading_minutes: int
     reading: ReadingState
     origin: Origin = Origin.IMPORTED
@@ -75,6 +76,14 @@ class ArticleSummary(BaseModel):
     original_url: str | None = None
     group_id: int | None = None
     has_history: bool = False
+
+    @computed_field
+    @property
+    def cover(self) -> dict[str, str] | None:
+        """Present the stored cover in the shape the reader already renders."""
+        if not self.cover_url:
+            return None
+        return {"src": self.cover_url, "alt": self.title}
 
 
 class ParagraphText(BaseModel):

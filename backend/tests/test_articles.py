@@ -143,7 +143,7 @@ def test_full_text_feed_refresh_and_combined_filters(client, monkeypatch):
             raise TimeoutError
         return """<rss xmlns:content="http://purl.org/rss/1.0/modules/content/"><channel>
           <item><title>A field report</title><link>https://source.example/report</link>
-          <content:encoded><![CDATA[<p>Clean text.</p><script>Hidden</script><p>Second paragraph.</p>]]></content:encoded></item>
+          <content:encoded><![CDATA[<p><img src="/covers/field-report.jpg" width="800"></p><p>Clean text.</p><script>Hidden</script><p>Second paragraph.</p>]]></content:encoded></item>
           <item><title>Excerpt only</title><link>https://source.example/excerpt</link><description>Preview.</description></item>
         </channel></rss>"""
 
@@ -156,6 +156,8 @@ def test_full_text_feed_refresh_and_combined_filters(client, monkeypatch):
     assert len(records) == 1
     article = records[0]
     assert article["original_url"] == "https://source.example/report"
+    assert article["cover_url"] == "https://source.example/covers/field-report.jpg"
+    assert article["cover"]["src"] == "https://source.example/covers/field-report.jpg"
     assert client.get(BASE, params={**filters, "duration": "long"}).json()["items"] == []
     assert client.get(BASE, params={"origin": "imported"}).json()["items"] == []
     path = f'{BASE}/{article["id"]}'

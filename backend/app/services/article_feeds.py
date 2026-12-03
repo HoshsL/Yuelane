@@ -17,8 +17,10 @@ from app.services.articles import prepare_article, reading_sentences
 
 ATOM = "{http://www.w3.org/2005/Atom}"
 RSS_CONTENT = "{http://purl.org/rss/1.0/modules/content/}"
+MEDIA = "{http://search.yahoo.com/mrss/}"
 MAX_FEED_BYTES = 2 * 1024 * 1024
 MAX_ENTRIES = 20
+MAX_COVER_BYTES = 2048
 
 # urllib identifies itself as "Python-urllib/x.y", which several publishers block
 # outright. The compatible-bot form is the polite convention: it identifies the
@@ -58,6 +60,71 @@ class _ArticleText(HTMLParser):
 
     def text(self) -> str:
         return "\n\n".join(part for block in "".join(self.parts).split("\n\n") if (part := " ".join(block.split())))
+
+
+class _EntryImage(HTMLParser):
+    """Keep the first content image large enough to act as a cover."""
+
+    def __init__(self):
+        super().__init__()
+        self.source = ""
+
+    def handle_starttag(self, tag, attrs):
+        if self.source or tag != "img":
+            return
+        values = dict(attrs)
+        source = (values.get("src") or values.get("data-src") or values.get("data-lazy-src") or "").strip()
+        if not source or source.startswith("data:"):
+            return
+        width, height = values.get("width", ""), values.get("height", "")
+        if width.isdigit() and int(width) < 200:
+            return
+        if height.isdigit() and int(height) < 120:
+            return
+        lowered = source.lower()
+        if any(marker in lowered for marker in ("pixel.", "spacer.", "tracker.", "1x1.", "blank.gif")):
+            return
+        self.source = source
+
+
+def _cover_url(value: str, base: str) -> str | None:
+    if not value:
+        return None
+    candidate = urljoin(base, value.strip())
+    try:
+        parsed = urlsplit(candidate)
+    except ValueError:
+        return None
+    if parsed.scheme not in {"http", "https"} or not parsed.hostname or len(candidate) > MAX_COVER_BYTES:
+        return None
+    return candidate
+
+
+def _entry_cover(entry, atom: bool, html: str, base: str) -> str | None:
+    candidates: list[str] = []
+    if atom:
+        for link in entry.findall(f"{ATOM}link"):
+            if link.get("rel") == "enclosure" and (link.get("type") or "").startswith("image/"):
+                candidates.append(link.get("href", ""))
+    else:
+        for enclosure in entry.findall("enclosure"):
+            if (enclosure.get("type") or "").startswith("image/"):
+                candidates.append(enclosure.get("url", ""))
+    for node in entry.findall(f"{MEDIA}content"):
+        if node.get("medium") == "image" or (node.get("type") or "").startswith("image/"):
+            candidates.append(node.get("url", ""))
+    for node in entry.findall(f"{MEDIA}thumbnail"):
+        candidates.append(node.get("url", ""))
+    for candidate in candidates:
+        resolved = _cover_url(candidate, base)
+        if resolved:
+            return resolved
+    if html:
+        parser = _EntryImage()
+        parser.feed(html)
+        parser.close()
+        return _cover_url(parser.source, base)
+    return None
 
 
 def _fetch_feed(url: str) -> str:
@@ -106,10 +173,12 @@ def _feed_articles(feed: OnlineFeed) -> list[Article]:
         except ValueError:
             continue
         if atom and content.get("type", "text") == "text":
+            html = ""
             text = (content.text or "").strip()
         else:
+            html = "".join(ET.tostring(child, encoding="unicode") for child in content) if len(content) else content.text or ""
             parser = _ArticleText()
-            parser.feed("".join(ET.tostring(child, encoding="unicode") for child in content) if len(content) else content.text or "")
+            parser.feed(html)
             parser.close()
             text = parser.text()
         if not text or len(text) > 120_000:
@@ -122,6 +191,7 @@ def _feed_articles(feed: OnlineFeed) -> list[Article]:
             article.difficulty = feed.difficulty.value
         article.original_url = original
         article.intro = article.paragraphs[0].text[:170].strip()
+        article.cover_url = _entry_cover(entry, atom, html, original)
         found.append(article)
     return found
 
@@ -135,7 +205,10 @@ def refresh_feeds(db: Session, feeds: list[OnlineFeed]) -> tuple[int, int]:
             failed += 1
             continue
         for article in reversed(incoming):
-            if db.scalar(select(Article.id).where(Article.original_url == article.original_url)) is not None:
+            existing = db.scalar(select(Article).where(Article.original_url == article.original_url))
+            if existing is not None:
+                if existing.cover_url is None and article.cover_url:
+                    existing.cover_url = article.cover_url
                 continue
             db.add(article)
             try:
@@ -150,4 +223,5 @@ def refresh_feeds(db: Session, feeds: list[OnlineFeed]) -> tuple[int, int]:
                     raise
             else:
                 added += 1
+        db.commit()
     return added, failed
