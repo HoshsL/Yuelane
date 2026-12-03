@@ -2,7 +2,7 @@
 
 from datetime import datetime
 
-from pydantic import BaseModel, Field, field_serializer
+from pydantic import BaseModel, Field, field_serializer, model_validator
 
 from app.core.time import iso_utc
 
@@ -95,9 +95,16 @@ class ReviewGradeOut(BaseModel):
 class ReviewCardCreate(BaseModel):
     """Manually start a card for a known sense."""
 
-    word_sense_id: int = Field(ge=1)
+    word_sense_id: int | None = Field(default=None, ge=1)
+    sense_key: str | None = Field(default=None, min_length=1, max_length=160)
     context: str | None = Field(default=None, max_length=600)
     source_title: str | None = Field(default=None, max_length=180)
+
+    @model_validator(mode="after")
+    def _need_sense(self) -> "ReviewCardCreate":
+        if self.word_sense_id is None and not self.sense_key:
+            raise ValueError("需要提供 word_sense_id 或 sense_key")
+        return self
 
 
 class ReviewDeferIn(BaseModel):

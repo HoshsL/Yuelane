@@ -7,6 +7,7 @@ from app.api.errors import raise_api_error
 from app.api.dependencies import current_user_id
 from app.core.time import utcnow
 from app.db.session import get_db
+from app.providers.dictionary import get_dictionary_provider
 from app.schemas.review import (
     ReviewActionOut,
     ReviewCardCreate,
@@ -68,18 +69,34 @@ def grade_card(
     )
 
 
+@router.get("/cards", response_model=list[ReviewCardOut])
+def list_cards(
+    session: Session = Depends(get_db), user_id: int = Depends(current_user_id)
+) -> list[ReviewCardOut]:
+    """Every card, including paused ones, for management on the training page."""
+    moment = utcnow()
+    items = review_service.cards_with_sense(session, user_id=user_id, now=moment)
+    return [ReviewCardOut.from_item(item) for item in items]
+
+
 @router.post("/cards", response_model=ReviewCardOut, status_code=201)
 def create_card(
     payload: ReviewCardCreate, session: Session = Depends(get_db),
     user_id: int = Depends(current_user_id),
 ) -> ReviewCardOut:
     """Create a review card by hand from the training page."""
-    try:
-        sense = lexicon_service.sense_detail(
-            session, payload.word_sense_id, user_id=user_id
-        )
-    except lexicon_service.SenseNotFoundError:
-        raise_api_error(404, "word_sense_not_found", "词义不存在")
+    if payload.word_sense_id is not None:
+        try:
+            sense = lexicon_service.sense_detail(
+                session, payload.word_sense_id, user_id=user_id
+            )
+        except lexicon_service.SenseNotFoundError:
+            raise_api_error(404, "word_sense_not_found", "词义不存在")
+    else:
+        record = get_dictionary_provider().find(payload.sense_key or "")
+        if record is None:
+            raise_api_error(422, "sense_key_unknown", "词典中没有该词义标识")
+        sense = lexicon_service.ensure_sense(session, record)
     card = review_service.create_card(
         session,
         user_id=user_id,

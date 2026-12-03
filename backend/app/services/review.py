@@ -366,6 +366,28 @@ def interval_label(days: float) -> str:
     return f"{days / 365:.1f} 年"
 
 
+def cards_with_sense(
+    session: Session, *, user_id: int, now: datetime | None = None
+) -> list[QueueItem]:
+    """All of the learner's cards with their sense, newest first."""
+    moment = now or utcnow()
+    cards = list(session.scalars(
+        select(ReviewCard)
+        .where(ReviewCard.user_id == user_id)
+        .order_by(ReviewCard.created_at.desc(), ReviewCard.id.desc())
+    ))
+    senses = with_sense(session, cards)
+    return [
+        QueueItem(
+            card=card,
+            sense=senses[card.word_sense_id][0],
+            lexeme=senses[card.word_sense_id][1],
+            intervals=preview_intervals(card, now=moment),
+        )
+        for card in cards if card.word_sense_id in senses
+    ]
+
+
 def queue(
     session: Session, *, user_id: int, now: datetime | None = None, limit: int = 40
 ) -> list[QueueItem]:
