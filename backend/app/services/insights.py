@@ -9,6 +9,7 @@ Calendar days are bucketed in the learner's local time. The client supplies its
 offset because the server has no way to know it.
 """
 
+import re
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta
 
@@ -16,15 +17,20 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.time import as_utc, utcnow
-from app.models.article import Article, LocalReadingState
+from app.models.article import Article, LocalReadingState, Paragraph
+from app.models.learning import SenseEventLog
 from app.models.reading import ReadingSession
 from app.models.review import ReviewCard, ReviewLog
+from app.models.tidemap import ParagraphEvent
+from app.models.user import User
 from app.repositories.articles import article_scope
+from app.schemas.user import StudyGoals
 
 CALENDAR_DAYS = 182
 RECENT_ARTICLES = 5
 RETENTION_WINDOW_DAYS = 30
 MAX_SECONDS_PER_DAY = 8 * 3600
+WORD = re.compile(r"[A-Za-z][A-Za-z'\u2019-]*")
 
 
 @dataclass
@@ -36,6 +42,10 @@ class DayStat:
     reviewed: int = 0
     retained: int = 0
     words: int = 0
+    lookups: int = 0
+    words_read: int = 0
+    wpm: int = 0
+    interruptions: int = 0
     article_ids: list[int] = field(default_factory=list)
 
 
@@ -63,6 +73,11 @@ class Report:
     forecast: list[int]
     total_cards: int
     due_today: int
+    goals: StudyGoals
+    streak_days: int
+    goal_met_days: int
+    lookup_density: float
+    reading_speed_trend: list[tuple[str, int]]
 
 
 def build_report(
@@ -91,6 +106,9 @@ def build_report(
         for index in range(CALENDAR_DAYS)
     }
 
+    goals = _goals(session, user_id=user_id)
+    word_counts = _article_word_counts(session)
+
     for session_row in session.scalars(
         select(ReadingSession).where(ReadingSession.user_id == user_id)
     ):
@@ -98,8 +116,34 @@ def build_report(
         if stat is None:
             continue
         stat.minutes += round(session_row.seconds / 60)
+        stat.words_read += word_counts.get(session_row.article_ref, 0)
         if session_row.article_ref not in stat.article_ids:
             stat.article_ids.append(session_row.article_ref)
+
+    for stat in days.values():
+        if stat.minutes:
+            stat.wpm = round(stat.words_read / stat.minutes)
+
+    for event in session.scalars(
+        select(SenseEventLog).where(
+            SenseEventLog.user_id == user_id,
+            SenseEventLog.event_type.in_(("lookup_hit", "lookup_miss")),
+        )
+    ):
+        key = _local_date(event.created_at, offset).isoformat()
+        if key in days:
+            days[key].lookups += 1
+
+    for event in session.scalars(
+        select(ParagraphEvent).where(
+            ParagraphEvent.user_id == user_id,
+            ParagraphEvent.event_type == "paragraph_exit",
+        )
+    ):
+        key = _local_date(event.created_at, offset).isoformat()
+        dwell = event.dwell_seconds
+        if key in days and (dwell is None or dwell < 2 or dwell > 300):
+            days[key].interruptions += 1
 
     for log in session.scalars(select(ReviewLog).where(ReviewLog.user_id == user_id)):
         key = _local_date(log.reviewed_at, offset).isoformat()
@@ -127,7 +171,56 @@ def build_report(
         forecast=_forecast(session, user_id=user_id, now=moment),
         total_cards=total_cards,
         due_today=due_today,
+        goals=goals,
+        streak_days=_streak(ordered, anchor),
+        goal_met_days=sum(
+            1 for day in ordered[-30:] if day.minutes >= goals.daily_minutes
+        ),
+        lookup_density=_lookup_density(ordered),
+        reading_speed_trend=[
+            (day.date, day.wpm) for day in ordered if day.minutes > 0
+        ],
     )
+
+
+def _goals(session: Session, *, user_id: int) -> StudyGoals:
+    user = session.get(User, user_id)
+    raw = (user.settings or {}).get("goals") if user else None
+    if isinstance(raw, dict):
+        try:
+            return StudyGoals.model_validate(raw)
+        except Exception:
+            pass
+    return StudyGoals()
+
+
+def _article_word_counts(session: Session) -> dict[int, int]:
+    counts: dict[int, int] = {}
+    for article_id, text in session.execute(
+        select(Paragraph.article_id, Paragraph.text)
+    ).all():
+        counts[article_id] = counts.get(article_id, 0) + len(WORD.findall(text))
+    return counts
+
+
+def _streak(days: list[DayStat], anchor: date) -> int:
+    streak = 0
+    anchor_key = anchor.isoformat()
+    for day in reversed(days):
+        active = day.minutes > 0 or day.reviewed > 0
+        if active:
+            streak += 1
+        elif day.date == anchor_key:
+            continue
+        else:
+            break
+    return streak
+
+
+def _lookup_density(days: list[DayStat]) -> float:
+    lookups = sum(day.lookups for day in days)
+    words = sum(day.words_read for day in days)
+    return round(1000 * lookups / words, 2) if words else 0.0
 
 
 def _recent_articles(session: Session, *, user_id: int, limit: int) -> list[RecentArticle]:

@@ -8,7 +8,14 @@ from sqlalchemy.orm import Session
 from app.api.article_access import require_hosted_article
 from app.api.dependencies import current_user_id
 from app.db.session import get_db
-from app.schemas.insights import DayStatOut, ReadingTimeIn, RecentArticleOut, ReportOut, SkillOut
+from app.schemas.insights import (
+    DayStatOut,
+    ReadingTimeIn,
+    RecentArticleOut,
+    ReportOut,
+    SkillOut,
+    SpeedPointOut,
+)
 from app.services import insights as insights_service
 
 router = APIRouter(prefix="/insights", tags=["insights"])
@@ -56,6 +63,10 @@ def report(
                 reviewed=day.reviewed,
                 retained=day.retained,
                 words=day.words,
+                lookups=day.lookups,
+                words_read=day.words_read,
+                wpm=day.wpm,
+                interruptions=day.interruptions,
                 article_ids=day.article_ids,
             )
             for day in built.days
@@ -77,4 +88,12 @@ def report(
         forecast=built.forecast,
         total_cards=built.total_cards,
         due_today=built.due_today,
+        goals=built.goals,
+        streak_days=built.streak_days,
+        goal_met_days=built.goal_met_days,
+        lookup_density=built.lookup_density,
+        reading_speed_trend=[
+            SpeedPointOut(date=date, wpm=wpm)
+            for date, wpm in built.reading_speed_trend
+        ],
     )

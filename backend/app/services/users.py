@@ -37,6 +37,7 @@ def update_settings(
     feeds: list[dict] | None = None,
     ai: dict | None = None,
     survey: dict | None = None,
+    goals: dict | None = None,
     onboarded: bool = False,
 ) -> User:
     settings = dict(user.settings or {})
@@ -46,6 +47,8 @@ def update_settings(
         settings["feeds"] = feeds
     if ai is not None:
         settings["ai"] = ai
+    if goals is not None:
+        settings["goals"] = goals
     if onboarded:
         if user.onboarded_at is None or "survey" not in settings:
             user.onboarded_at = utcnow()

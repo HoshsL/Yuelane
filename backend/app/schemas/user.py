@@ -24,6 +24,15 @@ class UserCreate(BaseModel):
     name: str = Field(min_length=1, max_length=60)
 
 
+class StudyGoals(BaseModel):
+    """Daily learning targets kept in the profile settings."""
+
+    daily_minutes: int = Field(default=20, ge=1, le=240)
+    daily_words: int = Field(default=5, ge=1, le=100)
+    reminder_enabled: bool = False
+    reminder_time: str = Field(default="09:00", pattern=r"^([01]\d|2[0-3]):[0-5]\d$")
+
+
 class UserSettingsIn(BaseModel):
     """Settings written by onboarding and the profile page."""
 
@@ -31,12 +40,14 @@ class UserSettingsIn(BaseModel):
     feeds: list[dict] | None = None
     ai: dict | None = None
     survey: dict[str, str] | None = None
+    goals: StudyGoals | None = None
     onboarded: bool = False
 
 
 class UserMeOut(BaseModel):
     profile: UserOut
     settings: dict
+    goals: StudyGoals
     feeds: list[dict]
     feeds_from_profile: bool
 
