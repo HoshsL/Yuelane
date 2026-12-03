@@ -129,8 +129,8 @@ export type StudyReport = {
 };
 
 export type ArticleMark = {
-  word_sense_id: number;
-  sense_key: string;
+  word_sense_id: number | null;
+  sense_key: string | null;
   lemma: string;
   surface: string;
   paragraph_index: number;
@@ -216,40 +216,6 @@ export const setMasteryLevel = (wordSenseId: number, value: number) =>
   });
 
 export const loadReviewQueue = () => apiGet<ReviewQueue>("/review/queue");
-
-export type EchoCandidate = {
-  sentence_ref: number;
-  article_id: string;
-  sentence_id: string;
-  text: string;
-  difficulty_score: number;
-  confidence: number;
-  score: number;
-  reason: string;
-};
-
-export type EchoBatch = {
-  items: { word_sense_id: number; candidates: EchoCandidate[] }[];
-  requested: number;
-  covered: number;
-  missing: number[];
-  note: string;
-};
-
-export function loadEchoCandidates(wordSenseIds: number[], limit = 1) {
-  const params = new URLSearchParams({ limit: String(limit) });
-  for (const id of wordSenseIds) params.append("word_sense_ids", String(id));
-  return apiGet<EchoBatch>(`/echo/candidates/batch?${params}`);
-}
-
-export const recordEchoAttempt = (payload: {
-  sentence_ref: number;
-  word_sense_id: number;
-  correct: boolean;
-}) => apiPost<{ mastery: number; level: number; level_label: string; reason: string }>(
-  "/echo/attempts",
-  payload,
-);
 
 export const gradeCard = (cardId: number, rating: number) =>
   apiPost<GradeResult>(`/review/${cardId}/grade`, { rating });

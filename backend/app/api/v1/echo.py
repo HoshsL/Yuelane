@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 
 from app.algorithms import tidefade
 from app.api.errors import raise_api_error
-from app.core.identity import current_user_id
+from app.api.dependencies import current_user_id, require_local_mode
 from app.db.session import get_db
 from app.schemas.echo import (
     EchoAttemptCreate,
@@ -30,6 +30,7 @@ router = APIRouter(tags=["echo"])
     "/echo/sentences",
     response_model=SentenceIndexResult,
     status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(require_local_mode)],
 )
 def index_sentences(
     payload: SentenceIndexCreate, session: Session = Depends(get_db)
@@ -137,7 +138,7 @@ def find_candidates_batch(
     )
 
 
-@router.post("/echo/attempts", response_model=EchoAttemptOut)
+@router.post("/echo/attempts", response_model=EchoAttemptOut, dependencies=[Depends(require_local_mode)])
 def submit_attempt(
     payload: EchoAttemptCreate, session: Session = Depends(get_db),
     user_id: int = Depends(current_user_id),

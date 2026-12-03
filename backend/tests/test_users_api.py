@@ -1,5 +1,12 @@
 """Local profiles and data isolation."""
 
+from contextlib import closing
+
+from app.core.time import utcnow
+from app.db.session import get_db
+from app.main import app
+from app.models.user import User
+
 from tests.conftest import SENSE_KEY
 
 
@@ -54,6 +61,8 @@ def test_profiles_do_not_share_reading_progress(client) -> None:
     headers = {"X-Yuelane-User": str(other)}
 
     assert client.get(f"/api/v1/articles/{article['id']}", headers=headers).json()["reading"]["fraction"] == 0
+    assert client.get("/api/v1/insights/report").json()["articles"][0]["progress"] == 60
+    assert client.get("/api/v1/insights/report", headers=headers).json()["articles"] == []
 
 
 def test_onboarding_settings_are_saved_per_profile(client) -> None:
@@ -73,11 +82,13 @@ def test_onboarding_settings_are_saved_per_profile(client) -> None:
     assert body["feeds_from_profile"] is True
 
 
-def test_the_default_profile_cannot_be_deleted(client) -> None:
-    response = client.delete("/api/v1/users/1")
+def test_every_profile_can_be_deleted(client) -> None:
+    """Deleting the last profile returns the installation to the welcome state."""
+    removed = client.delete("/api/v1/users/1")
 
-    assert response.status_code == 422
-    assert response.json()["detail"]["code"] == "default_user_immutable"
+    assert removed.json() == {"removed": True}
+    assert client.get("/api/v1/users").json() == []
+    assert client.get("/api/v1/users/me").status_code == 401
 
 
 def test_deleting_a_profile_removes_its_private_data(client) -> None:
@@ -162,10 +173,34 @@ def test_a_fresh_install_has_no_profile_until_welcome(monkeypatch) -> None:
         engine.dispose()
 
 
-def test_new_profiles_are_ready_to_use(client) -> None:
+def test_new_profiles_complete_their_own_survey_explicitly(client) -> None:
     created = client.post("/api/v1/users", json={"name": "另一个人"}).json()
+    headers = {"X-Yuelane-User": str(created["id"])}
 
-    assert created["onboarded_at"]
-    assert "引导" not in "".join(
-        str(value) for value in client.get("/api/v1/users").json()[1].items()
-    )
+    assert created["onboarded_at"] is None
+    settings_only = client.patch("/api/v1/users/me", headers=headers, json={"feeds": []}).json()
+    assert settings_only["profile"]["onboarded_at"] is None
+    completed = client.patch("/api/v1/users/me", headers=headers, json={
+        "survey": {"goal": "保持语感"}, "onboarded": True,
+    }).json()
+    assert completed["profile"]["onboarded_at"]
+    assert completed["settings"]["survey"] == {"goal": "保持语感"}
+    assert "survey" not in client.get("/api/v1/users/me").json()["settings"]
+
+
+def test_legacy_provisional_timestamp_does_not_skip_the_survey(client) -> None:
+    with closing(app.dependency_overrides[get_db]()) as sessions:
+        db = next(sessions)
+        legacy = User(name="旧档案", onboarded_at=utcnow(), settings={"feeds": []})
+        db.add(legacy)
+        db.commit()
+        profile_id = legacy.id
+
+    profiles = client.get("/api/v1/users").json()
+    assert next(profile for profile in profiles if profile["id"] == profile_id)["onboarded_at"] is None
+    headers = {"X-Yuelane-User": str(profile_id)}
+    completed = client.patch("/api/v1/users/me", headers=headers, json={
+        "survey": {"skipped": "true"}, "onboarded": True,
+    }).json()
+    assert completed["profile"]["onboarded_at"]
+    assert completed["settings"] == {"feeds": [], "survey": {"skipped": "true"}}

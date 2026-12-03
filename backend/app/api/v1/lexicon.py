@@ -7,8 +7,9 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.api.errors import raise_api_error
+from app.api.article_access import require_hosted_article
 from app.algorithms import tidefade
-from app.core.identity import current_user_id
+from app.api.dependencies import current_user_id, require_local_mode
 from app.db.session import get_db
 from app.models.lexicon import WordSense
 from app.models.review import ReviewCard
@@ -91,6 +92,7 @@ def resolve_surface(
     "/lexicon/occurrences",
     response_model=OccurrenceOut,
     status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(require_local_mode)],
 )
 def create_occurrence(payload: OccurrenceCreate, session: Session = Depends(get_db)) -> OccurrenceOut:
     """Store that a sentence used a particular sense."""
@@ -125,7 +127,7 @@ def create_occurrence(payload: OccurrenceCreate, session: Session = Depends(get_
     )
 
 
-@router.post("/lexicon/annotate", response_model=AnnotateResponse)
+@router.post("/lexicon/annotate", response_model=AnnotateResponse, dependencies=[Depends(require_local_mode)])
 def annotate_sentences(
     payload: AnnotateRequest, session: Session = Depends(get_db)
 ) -> AnnotateResponse:
@@ -176,6 +178,7 @@ def sense_marks(
     user_id: int = Depends(current_user_id),
 ) -> SenseMarksOut:
     """Return how each known occurrence of an article should be rendered."""
+    require_hosted_article(session, user_id=user_id, reference=article_id)
     rows = lexicon_service.sense_marks(session, article_id=article_id, user_id=user_id)
     marks: list[MarkOut] = []
     for occurrence, mastery, sense in rows:
@@ -217,10 +220,12 @@ def sense_marks(
 
 
 @router.get("/lexicon/senses/{sense_id}", response_model=SenseOut)
-def get_sense(sense_id: int, session: Session = Depends(get_db)) -> SenseOut:
+def get_sense(
+    sense_id: int, session: Session = Depends(get_db), user_id: int = Depends(current_user_id),
+) -> SenseOut:
     """Return one stored word sense."""
     try:
-        sense = lexicon_service.sense_detail(session, sense_id)
+        sense = lexicon_service.sense_detail(session, sense_id, user_id=user_id)
     except lexicon_service.SenseNotFoundError:
         raise_api_error(404, "word_sense_not_found", "词义不存在")
     return SenseOut(

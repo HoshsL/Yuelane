@@ -16,16 +16,19 @@ class Article(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True)
     uid: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), default=uuid4)
+    owner_id: Mapped[int | None] = mapped_column(index=True)
     title: Mapped[str] = mapped_column(String(180))
     source: Mapped[str | None] = mapped_column(String(120))
     author: Mapped[str | None] = mapped_column(String(120))
     topic: Mapped[str] = mapped_column(String(24))
     intro: Mapped[str | None] = mapped_column(String(320))
     cover_key: Mapped[str | None] = mapped_column(String(40))
+    cover_url: Mapped[str | None] = mapped_column(String(2048))
     edition_rank: Mapped[int | None] = mapped_column(unique=True)
     reading_minutes: Mapped[int]
     origin: Mapped[str] = mapped_column(String(16), default="imported")
     difficulty: Mapped[str | None] = mapped_column(String(16))
+    difficulty_score: Mapped[int | None]
     original_url: Mapped[str | None] = mapped_column(String(2048), unique=True)
     group_id: Mapped[int | None] = mapped_column(ForeignKey("article_groups.id"))
 
@@ -46,9 +49,11 @@ class Article(Base):
 
 class ArticleGroup(Base):
     __tablename__ = "article_groups"
+    __table_args__ = (UniqueConstraint("owner_id", "name", name="uq_article_groups_owner_name"),)
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    name: Mapped[str] = mapped_column(String(48), unique=True)
+    name: Mapped[str] = mapped_column(String(48))
+    owner_id: Mapped[int] = mapped_column(default=0)
 
 
 class Paragraph(Base):

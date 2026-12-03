@@ -1,5 +1,31 @@
 # 功能 API
 
+## 部署状态与账户
+
+- `GET /api/v1/deployment` 提供登录要求、已验证的账户以及管理权限。
+- `POST /api/v1/auth/session` 接受 `{handle,password}`，登录成功后写入 HttpOnly 会话 Cookie。 `DELETE /api/v1/auth/session` 撤销当前会话。
+- `GET/POST /api/v1/admin/accounts` 查询和创建读者账户。 `PATCH /api/v1/admin/accounts/{user_id}` 接受 `{active}`，用于启用或停用。三个操作均由服务端验证管理员权限。
+
+## 外部能力契约
+
+下列新增路由在连接相应服务前返回 `501` 和结构化 `detail.code`、`detail.message`。URL 参数接受 HTTP 或 HTTPS。现有纯文本导入与本地起步流程仍使用原 API。
+
+| 路径（均为 `POST`） | 请求 | 接入后的成功响应 |
+| --- | --- | --- |
+| `/api/v1/integrations/articles/import-link` | `{url}` | 标准文章详情 |
+| `/api/v1/integrations/sources/preview` | `{url}` | `{url,source,topic,difficulty}` |
+| `/api/v1/integrations/ai/context-explanation` | `{sentence,surface,sense_key?}` | `{gloss,explanation,example?}` |
+
+阅读器内的句子结构使用 `POST /api/v1/labs/syntax/analyze`，传入 `local_only: true` 时直接运行本地规则。
+
+## 阅读练习
+
+| 方法 | 路径 | 说明 |
+| --- | --- | --- |
+| `POST` | `/api/v1/practice/sessions` | 提交 `{"kind":"reading"}`、`transfer` 或 `retention`。返回尚未作答的练习和可选项。缺少合适语料或未到复测日时返回 `null`。 |
+| `POST` | `/api/v1/practice/sessions/{id}/answers` | 提交当前练习的零起始选项序号 `{"selections":[0,2]}`。返回分数、正确选项和原句证据。重复提交返回首次判分结果。 |
+| `GET` | `/api/v1/practice/history` | 返回当前档案最近 100 次完成记录，包含练习类型、复测天数、正确题数和总题数。 |
+
 本文覆盖学习实验室（SyntaxLab、MirrorRead、Perspective、Independence Index）与差异化功能模块（TideFade、TideMap、LexiDNA、ContextEcho）的接口。文章导入、阅读器、生词本、复习与难度标注由基础功能模块提供，接口不在本文定义。当前接口服务 Local Edition，客户端不传用户 ID。
 
 版本：`v0.1`
@@ -423,7 +449,9 @@
 }
 ```
 
-调查答案原样存入该档案的 `settings.survey`；`goal` 用来在引导末尾推荐来源，`level_index` 决定从词典哪一段取词写入 `POST /users/me/baseline`，两者都服务于 TideFade 的初始化。首个档案建档即视为已完成引导，应用不会再显示第二层引导。`feeds` 是用户一键添加的订阅源，之后「更新外刊」只抓这些。本机已有档案时返回 `409 already_bootstrapped`；后续档案用 `POST /users` 创建。
+调查答案存入该档案的 `settings.survey`。引导根据 `goal` 推荐来源，并根据 `level_index` 从本地词典选择词条，通过 `POST /users/me/baseline` 初始化 TideFade。`feeds` 保存引导中选定的订阅源。本机已有档案时，创建首个档案的接口返回 `409 already_bootstrapped`。
+
+后续本机档案用 `POST /users` 创建。切换到从未完成调查的档案时，应用进入引导。完成或跳过问题后用 `PATCH /users/me` 持久化 `survey` 与显式的 `onboarded: true`。单独保存订阅源或 AI 配置不会完成调查。历史档案只有旧完成时间、未保存调查记录时，需要补做一次调查。托管账户不使用本机档案引导。
 
 ### `GET /users/presets`
 

@@ -1,12 +1,24 @@
 """Queries for the local article library."""
 
-from datetime import datetime, timezone
-
-from sqlalchemy import and_, or_, select
+from sqlalchemy import Select, and_, or_, select
 from sqlalchemy.orm import Session
 
+from app.core.config import get_settings
 from app.models.article import Article, LocalReadingState, Paragraph
 from app.schemas.article import Difficulty, Duration, Origin, Topic
+
+
+def article_scope(user_id: int):
+    if not get_settings().auth_required:
+        return Article.owner_id.is_(None)
+    return or_(
+        Article.owner_id == user_id,
+        and_(Article.owner_id.is_(None), Article.origin == Origin.ONLINE.value),
+    )
+
+
+def group_owner(user_id: int) -> int:
+    return user_id if get_settings().auth_required else 0
 
 
 def list_articles(
@@ -14,7 +26,7 @@ def list_articles(
     limit: int, offset: int, origin: Origin | None = None, difficulty: Difficulty | None = None,
     duration: Duration | None = None, group_id: int | None = None,
 ) -> list[Article]:
-    statement = select(Article).order_by(Article.id.desc())
+    statement = select(Article).where(article_scope(user_id)).order_by(Article.id.desc())
     if topic is not None:
         statement = statement.where(Article.topic == topic.value)
     if bookmarked:
@@ -50,12 +62,14 @@ def list_articles(
 
 
 def editorial_articles(db: Session) -> list[Article]:
-    statement = select(Article).where(Article.edition_rank.is_not(None)).order_by(Article.edition_rank)
+    statement = select(Article).where(
+        Article.edition_rank.is_not(None), article_scope(0),
+    ).order_by(Article.edition_rank)
     return list(db.scalars(statement.limit(4)))
 
 
-def discovery_reading(db: Session, *, user_id: int) -> tuple[Article | None, Article | None]:
-    continuation = db.scalar(
+def last_unfinished(db: Session, *, user_id: int) -> Article | None:
+    return db.scalar(
         select(Article)
         .join(
             LocalReadingState,
@@ -64,18 +78,20 @@ def discovery_reading(db: Session, *, user_id: int) -> tuple[Article | None, Art
                 LocalReadingState.user_id == user_id,
             ),
         )
-        .where(LocalReadingState.fraction > 0, LocalReadingState.fraction < 1)
+        .where(article_scope(user_id), LocalReadingState.fraction > 0, LocalReadingState.fraction < 1)
         .order_by(LocalReadingState.last_read_at.desc().nulls_last(), Article.id.desc())
         .limit(1)
     )
-    recommendation = select(Article).where(
-        Article.origin == Origin.ONLINE.value,
-    ).order_by(Article.edition_rank.asc().nulls_last(), Article.id.desc())
-    if continuation is not None:
-        recommendation = recommendation.where(Article.id != continuation.id)
-    pool = list(db.scalars(recommendation.limit(7)))
-    day = datetime.now(timezone.utc).date().toordinal()
-    return (pool[day % len(pool)] if pool else None), continuation
+
+
+def unread_articles(*, user_id: int) -> Select[tuple[Article]]:
+    return select(Article).outerjoin(
+        LocalReadingState,
+        and_(LocalReadingState.article_id == Article.id, LocalReadingState.user_id == user_id),
+    ).where(
+        article_scope(user_id),
+        or_(LocalReadingState.article_id.is_(None), LocalReadingState.fraction == 0),
+    ).order_by(Article.id.desc())
 
 
 def has_paragraph(db: Session, article_id: int, index: int) -> bool:

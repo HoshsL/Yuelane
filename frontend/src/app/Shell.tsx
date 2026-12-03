@@ -1,7 +1,9 @@
 import type { PropsWithChildren } from "react";
 import { FlaskConical, Menu, Monitor, Moon, Sun } from "lucide-react";
-import logo from "../../../design-system/logo.svg";
 import { ActiveIndicator } from "../components/ActiveIndicator";
+import { Brand } from "../components/Brand";
+import { SiteFooter } from "../components/SiteFooter";
+import { SkipLink } from "../components/SkipLink";
 import { IconLink } from "../components/Controls";
 import { ActionLink, IconButton, Modal } from "../components/Controls";
 import { MastheadSearch } from "../features/library/MastheadSearch";
@@ -18,10 +20,7 @@ export function Masthead({ path, onMenu, appearance }: { path: string; onMenu: (
   return (
     <header className="masthead">
       <div className="masthead-inner shell-width">
-        <a className="brand" href="/" aria-label="阅澜 Yuelane · 发现">
-          <img width={36} height={36} src={logo} alt="" />
-          <span>阅澜</span>
-        </a>
+        <Brand href="/" label="阅澜 Yuelane · 发现" />
         <nav className="desktop-nav" aria-label="主导航">
           {sections.map(({ href, label }) => (
             <a key={href} href={href} aria-current={path === href ? "page" : undefined}>
@@ -61,14 +60,6 @@ export function MobileMenu({ path, close }: { path: string; close: () => void })
   );
 }
 
-export function Footer() {
-  return (
-    <footer className="footer"><div className="shell-width library-content">
-      <span>阅澜</span><span lang="en">Read beyond the words.</span>
-    </div></footer>
-  );
-}
-
 export function SectionPage() {
   return (
     <main id="main-content" className="library-content page-content" tabIndex={-1}>
@@ -87,10 +78,10 @@ export function LibraryShell({ path, onMenu, appearance, children }: PropsWithCh
 }>) {
   return (
     <div className="site-shell">
-      <a className="skip-link" href="#main-content">跳到主要内容</a>
+      <SkipLink />
       <Masthead path={path} onMenu={onMenu} appearance={appearance} />
       {children}
-      <Footer />
+      <SiteFooter />
     </div>
   );
 }

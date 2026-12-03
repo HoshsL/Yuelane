@@ -1,3 +1,4 @@
+import { SurfaceButton } from "../../components/Controls";
 import { Tabs } from "../../components/Tabs";
 import { useState } from "react";
 import type { CSSProperties } from "react";
@@ -53,14 +54,14 @@ export function ReviewForecast({ forecast, due }: { forecast?: number[]; due: nu
     </div>
     {values ? <>
       <div key={period} className="review-chart" data-animate={hasSwitched || undefined} role="group" aria-label={period === 7 ? "未来 7 天的每日复习安排" : "未来 30 天按周汇总的复习安排"}>
-        {buckets.map((bucket, index) => <button type="button" key={bucket.detail} className="review-chart-column"
+        {buckets.map((bucket, index) => <SurfaceButton type="button" key={bucket.detail} className="review-chart-column"
           data-today={period === 7 && index === 0 || undefined} aria-pressed={selected === index}
           aria-label={`${bucket.detail}，预计 ${bucket.count} 个词`}
           onFocus={() => setSelected(index)} onClick={() => setSelected(index)}>
           <span className="review-chart-plot"><span className="review-chart-bar"
             style={{ "--bar-height": `${bucket.count / max * 100}%` } as CSSProperties} /></span>
           <span className="review-chart-label">{bucket.label}</span><span className="review-chart-value">{bucket.count}</span>
-        </button>)}
+        </SurfaceButton>)}
       </div>
       <div className="review-forecast-summary" aria-live="polite">
         <p>{active ? <>{active.detail} <strong>{active.count}</strong> 个词</> : <>未来 {period} 天预计 <strong>{total}</strong> 个词</>}</p>

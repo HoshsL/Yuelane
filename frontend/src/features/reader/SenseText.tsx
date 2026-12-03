@@ -12,18 +12,19 @@ import type { ArticleMark } from "../../lib/learning";
 export function SenseText({ text, marks }: { text: string; marks: ArticleMark[] }) {
   if (!marks.length) return <>{text}</>;
 
+  const characters = Array.from(text);
   const nodes: ReactNode[] = [];
   let cursor = 0;
-  marks.forEach((mark, index) => {
-    if (mark.start < cursor || mark.end > text.length || mark.end <= mark.start) return;
-    if (mark.start > cursor) nodes.push(text.slice(cursor, mark.start));
+  marks.forEach((mark) => {
+    if (mark.level === 3 || mark.start < cursor || mark.end > characters.length || mark.end <= mark.start) return;
+    if (mark.start > cursor) nodes.push(characters.slice(cursor, mark.start).join(""));
     nodes.push(
-      <span key={index} className="sense-mark" data-level={mark.level} data-kept={mark.kept || undefined}>
-        {text.slice(mark.start, mark.end)}
+      <span key={mark.start} className="sense-mark" data-level={mark.level} data-kept={mark.kept || undefined}>
+        {characters.slice(mark.start, mark.end).join("")}
       </span>,
     );
     cursor = mark.end;
   });
-  if (cursor < text.length) nodes.push(text.slice(cursor));
+  if (cursor < characters.length) nodes.push(characters.slice(cursor).join(""));
   return <>{nodes}</>;
 }

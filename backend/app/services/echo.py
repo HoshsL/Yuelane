@@ -21,9 +21,12 @@ from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from app.algorithms import lexidna
+from app.core.config import get_settings
 from app.core.time import utcnow
+from app.models.article import Article
 from app.models.echo import EchoLemma, EchoSeen, EchoSentence
 from app.models.lexicon import Lexeme, WordSense
+from app.repositories.articles import article_scope
 from app.providers.dictionary import get_dictionary_provider
 from app.services.lexicon import SenseNotFoundError
 
@@ -102,6 +105,9 @@ def candidates(
     word_sense_id: int,
     limit: int = 5,
     target_difficulty: float = 50.0,
+    exclude_articles: set[UUID] | None = None,
+    exclude_sentences: set[int] | None = None,
+    exclude_texts: set[str] | None = None,
 ) -> list[EchoCandidate]:
     """Return sentences that use ``word_sense_id`` in an unfamiliar context."""
     sense = session.get(WordSense, word_sense_id)
@@ -110,16 +116,29 @@ def candidates(
     lemma = session.get(Lexeme, sense.lexeme_id).lemma
 
     seen = select(EchoSeen.sentence_ref).where(EchoSeen.user_id == user_id)
-    pool = session.scalars(
+    query = (
         select(EchoSentence)
         .join(EchoLemma, EchoLemma.sentence_ref == EchoSentence.id)
         .where(EchoLemma.lemma == lemma, EchoSentence.id.not_in(seen))
-        .limit(MAX_CANDIDATES_SCANNED)
-    ).all()
+    )
+    if exclude_articles:
+        query = query.where(EchoSentence.article_id.not_in(exclude_articles))
+    if exclude_sentences:
+        query = query.where(EchoSentence.id.not_in(exclude_sentences))
+    if get_settings().auth_required:
+        query = query.join(Article, Article.uid == EchoSentence.article_id).where(article_scope(user_id))
+    else:
+        query = query.where(EchoSentence.article_id.not_in(
+            select(Article.uid).where(Article.owner_id.is_not(None)),
+        ))
+    pool = session.scalars(query.order_by(EchoSentence.id.desc()).limit(MAX_CANDIDATES_SCANNED)).all()
 
+    excluded_contexts = {_context_key(text) for text in exclude_texts or ()}
     record = _dictionary_senses(sense.sense_key)
     results: list[EchoCandidate] = []
     for sentence in pool:
+        if _context_key(sentence.text) in excluded_contexts:
+            continue
         resolution = lexidna.resolve(sentence.text, lemma, record)
         if resolution.chosen is None or resolution.chosen.sense_key != sense.sense_key:
             continue
@@ -189,6 +208,7 @@ def mark_seen(
     user_id: int,
     sentence_ref: int,
     word_sense_id: int,
+    commit: bool = True,
 ) -> EchoSeen:
     """Record that a sentence was shown, so it is not offered again."""
     existing = session.scalars(
@@ -207,12 +227,17 @@ def mark_seen(
         seen_at=utcnow(),
     )
     session.add(seen)
-    session.commit()
+    if commit:
+        session.commit()
     return seen
 
 
 def _lemmas(text: str) -> set[str]:
     return {lexidna.lemmatise(word) for word in lexidna.words(text)}
+
+
+def _context_key(text: str) -> str:
+    return " ".join(text.casefold().split())
 
 
 def _dictionary_senses(sense_key: str):

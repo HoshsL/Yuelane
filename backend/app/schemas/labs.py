@@ -12,6 +12,7 @@ class SyntaxRequest(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True)
 
     sentence: str = Field(min_length=8, max_length=3000)
+    local_only: bool = False
 
 
 class SyntaxSpan(BaseModel):

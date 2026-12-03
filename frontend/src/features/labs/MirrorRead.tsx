@@ -1,16 +1,23 @@
-import { Button } from "../../components/Controls";
+import { useToast } from "../../components/Toast";
+import { Button, SelectControl, Input, TextArea } from "../../components/Controls";
+import { Tabs } from "../../components/Tabs";
 import { useMemo, useState } from "react";
 import type { FormEvent } from "react";
-import { MIRROR_SAMPLE } from "../../data/demo";
 import { apiPost } from "../../lib/api";
 import type { MirrorAnalysis } from "../../types/labs";
 import {
   GeneratedBadge,
   SectionHeading,
   StatusMessage,
-} from "../labs/shared";
+} from "./shared";
 
-type ViewMode = "original" | "simplified" | "explanation";
+const views = [
+  { id: "original", label: "原文" },
+  { id: "simplified", label: "简化英文" },
+  { id: "explanation", label: "中文解释" },
+] as const;
+
+type ViewMode = (typeof views)[number]["id"];
 
 function Paragraphs({ text }: { text: string }) {
   return (
@@ -23,13 +30,13 @@ function Paragraphs({ text }: { text: string }) {
 }
 
 export function MirrorRead() {
-  const [title, setTitle] = useState(MIRROR_SAMPLE.title);
-  const [text, setText] = useState(MIRROR_SAMPLE.text);
+  const notify = useToast();
+  const [title, setTitle] = useState("");
+  const [text, setText] = useState("");
   const [level, setLevel] = useState<"A2" | "B1" | "B2">("B1");
   const [view, setView] = useState<ViewMode>("simplified");
   const [analysis, setAnalysis] = useState<MirrorAnalysis | null>(null);
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
 
   const wordCount = useMemo(
     () => text.trim().split(/\s+/).filter(Boolean).length,
@@ -39,7 +46,6 @@ export function MirrorRead() {
   const generate = async (event: FormEvent) => {
     event.preventDefault();
     setLoading(true);
-    setError("");
     try {
       const result = await apiPost<MirrorAnalysis>("/labs/mirror/read", {
         title,
@@ -49,7 +55,7 @@ export function MirrorRead() {
       setAnalysis(result);
       setView("simplified");
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "生成失败，请重试。");
+      notify(caught instanceof Error ? caught.message : "生成失败，请重试。", "error");
     } finally {
       setLoading(false);
     }
@@ -58,6 +64,7 @@ export function MirrorRead() {
   return (
     <section className="lab-section" aria-labelledby="mirror-heading">
       <SectionHeading
+        id="mirror-heading"
         eyebrow="MirrorRead · 双层文章"
         title="保留事实，换一种阅读坡度"
         description="在原文、简化英文与中文解释之间切换。数字和来源句会逐条核对，生成内容始终与原文明示区分。"
@@ -66,16 +73,17 @@ export function MirrorRead() {
         <div className="field-grid">
           <div className="field">
             <label htmlFor="mirror-title">文章标题</label>
-            <input className="input"
+            <Input
               id="mirror-title"
               value={title}
               onChange={(event) => setTitle(event.target.value)}
               maxLength={300}
+              required
             />
           </div>
           <div className="field">
             <label htmlFor="mirror-level">简化级别</label>
-            <select className="input"
+            <SelectControl
               id="mirror-level"
               value={level}
               onChange={(event) =>
@@ -85,7 +93,7 @@ export function MirrorRead() {
               <option value="A2">A2 · 基础句</option>
               <option value="B1">B1 · 中等</option>
               <option value="B2">B2 · 接近原文</option>
-            </select>
+            </SelectControl>
           </div>
         </div>
         <div className="field">
@@ -93,30 +101,25 @@ export function MirrorRead() {
             <label htmlFor="mirror-text">英文正文</label>
             <span>{wordCount} 词</span>
           </div>
-          <textarea className="input"
+          <TextArea
             id="mirror-text"
             value={text}
             onChange={(event) => setText(event.target.value)}
             rows={7}
+            minLength={40}
             maxLength={20000}
+            placeholder="粘贴要对照阅读的英文正文"
+            required
           />
         </div>
         <div className="form-actions">
-          <Button
-            variant="secondary"
-            onClick={() => {
-              setTitle(MIRROR_SAMPLE.title);
-              setText(MIRROR_SAMPLE.text);
-            setAnalysis(null);
-          }}>
-            载入示例
-          </Button>
-          <Button variant="primary" type="submit" busy={loading}>
+          <Button variant="primary" type="submit" busy={loading}
+            disabled={loading || !title.trim() || text.trim().length < 40}>
             {loading ? "正在生成" : "生成双层文章"}
           </Button>
         </div>
       </form>
-      {error ? <StatusMessage tone="error">{error}</StatusMessage> : null}
+
 
       {analysis ? (
         <div className="mirror-result">
@@ -141,26 +144,10 @@ export function MirrorRead() {
           {analysis.warning ? (
             <StatusMessage>{analysis.warning}</StatusMessage>
           ) : null}
-          <div className="view-switcher" role="group" aria-label="阅读层次">
-            {(
-              [
-                ["original", "原文"],
-                ["simplified", "简化英文"],
-                ["explanation", "中文解释"],
-              ] as const
-            ).map(([value, label]) => (
-              <button
-                key={value}
-                type="button"
-                className={view === value ? "is-active" : ""}
-                aria-pressed={view === value}
-                onClick={() => setView(value)}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-          <div className="mirror-reader">
+          <Tabs className="mirror-view-tabs" items={views} value={view} onChange={setView} label="阅读层次"
+            role="tablist" idPrefix="mirror-view" ariaControls="mirror-content" />
+          <div className="mirror-reader" id="mirror-content" role="tabpanel" tabIndex={0}
+            aria-labelledby={`mirror-view-${view}`}>
             {view === "original" ? (
               <article className="reader-copy">
                 <Paragraphs text={analysis.original} />

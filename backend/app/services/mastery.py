@@ -48,6 +48,7 @@ def apply_event(
     confidence: float = 1.0,
     article_id: UUID | None = None,
     now: datetime | None = None,
+    commit: bool = True,
 ) -> tuple[UserSenseMastery, tidefade.TideFadeDecision]:
     """Apply one event, persist the state and record any level change."""
     if session.get(WordSense, word_sense_id) is None:
@@ -110,8 +111,9 @@ def apply_event(
             )
         )
 
-    session.commit()
-    session.refresh(mastery)
+    if commit:
+        session.commit()
+        session.refresh(mastery)
     return mastery, decision
 
 

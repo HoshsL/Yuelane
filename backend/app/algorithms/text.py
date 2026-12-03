@@ -82,6 +82,18 @@ def split_sentences(text: str) -> list[str]:
     return [part.strip() for part in SENTENCE_BOUNDARY.split(normalized) if part.strip()]
 
 
+def sentence_spans(text: str) -> list[tuple[int, int]]:
+    """Return sentence ranges in the original text for position-aware readers."""
+    spans = []
+    start = 0
+    for boundary in SENTENCE_BOUNDARY.finditer(text):
+        spans.append((start, boundary.start()))
+        start = boundary.end()
+    if start < len(text):
+        spans.append((start, len(text)))
+    return spans
+
+
 def extract_numbers(text: str) -> list[str]:
     return NUMBER_PATTERN.findall(text)
 

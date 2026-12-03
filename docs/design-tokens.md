@@ -1,7 +1,7 @@
 # 阅澜 Yuelane · Design Tokens
 
-> 本文规定 Token 的语义、设计值和使用方式；[`design-system/tokens.css`](../design-system/tokens.css) 是当前运行时变量定义。两者或无障碍要求存在差异时，记录并处理差异，不把任何一方的存在等同于验收通过。
-> 版本 v1.0 · 单位说明：颜色 HEX / 尺寸 px。按任务查找与已知问题见[项目文档索引](./README.md)。
+> 本文记录现有 v1 运行实现的变量及映射。[新版设计目标](./design-language.md)独立于当前运行值，实际运行时变量见 [`design-system/tokens.css`](../design-system/tokens.css)。
+> 单位为颜色 HEX、尺寸 px。按任务查找见[项目文档索引](./README.md)。
 
 ---
 
@@ -463,7 +463,7 @@ Token 本身不随断点变化；页面在 `<768` 使用以下覆盖（Tailwind 
 | `--yl-motion-page` | `240ms cubic-bezier(0.16, 1, 0.30, 1)` |
 | `--yl-motion-page-exit` | `120ms cubic-bezier(0.40, 0, 0.20, 1)` |
 
-一级页面的内容区进入使用 `--yl-motion-enter`。专注面进入使用 `--yl-motion-page`，页面退出使用 `--yl-motion-page-exit`。转场类型与适用场景见[设计语言 §7.6](./design-language.md#76-页面切换)。
+一级页面的内容区进入使用 `--yl-motion-enter`。专注面进入使用 `--yl-motion-page`，页面退出使用 `--yl-motion-page-exit`。新版动效与适用场景见[设计语言 §7](./design-language.md#7-动效与无障碍)。
 
 ### 8.4 降级
 
@@ -769,7 +769,7 @@ rg -n -g '*.tsx' -- '\[[0-9]+px\]|\[#[0-9A-Fa-f]{6}\]|rounded-(3xl|\[[0-9]+px\])
 1. 在本文档新增 / 修改 Token 行。
 2. 同步修改 `design-system/tokens.css`。
 3. 若涉及 Tailwind 类名，同步修改实际的 `frontend/tailwind.config.cjs`。
-4. 更新 `design-system/index.html` 展示。
+4. 更新相应的设计验收说明。
 5. 在 PR 描述中说明：影响范围、对比度是否达标、是否影响既有页面。
 
 > 检查相关文档、CSS、实际映射及展示是否一致；不适用的步骤需说明原因。

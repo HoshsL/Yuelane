@@ -8,10 +8,14 @@ behaviour — mastery updates in particular — must treat an ambiguous result a
 "no evidence" rather than as a wrong answer.
 """
 
+from __future__ import annotations
+
 import re
 from dataclasses import dataclass
+from typing import TYPE_CHECKING
 
-from app.providers.dictionary import SenseRecord
+if TYPE_CHECKING:
+    from app.providers.dictionary import SenseRecord
 
 MIN_CONFIDENCE = 0.5
 SINGLE_SENSE_CONFIDENCE = 1.0

@@ -13,6 +13,22 @@
   to { opacity: 1; transform: translateY(0); }
 }
 
+@keyframes profile-departure {
+  to { opacity: 0; filter: blur(6px); }
+}
+@keyframes profile-arrival {
+  from { opacity: 0; filter: blur(8px); }
+  to { opacity: 1; filter: none; }
+}
+.profile-surface[data-departing] { animation: profile-departure var(--yl-motion-enter) both; }
+.profile-surface[data-arrival] > .welcome,
+.profile-surface[data-arrival] > #route-view { animation: profile-arrival var(--yl-motion-overlay) both; }
+@media (prefers-reduced-motion: reduce) {
+  .profile-surface[data-departing],
+  .profile-surface[data-arrival] > .welcome,
+  .profile-surface[data-arrival] > #route-view { animation: none; }
+}
+
 :root[data-route-motion] { overflow-anchor: none; }
 :root[data-route-motion] #route-view { pointer-events: none; }
 :root[data-route-motion]::view-transition-group(root) { animation-duration: var(--yl-duration-slow); }

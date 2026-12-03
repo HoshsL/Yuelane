@@ -11,8 +11,7 @@ from app.db.base import Base
 from app.db.session import get_db
 from app.main import app
 from app.core.config import get_settings
-from app.core.identity import DEFAULT_USER_ID
-from app.models.user import User
+from app.models.user import DEFAULT_USER_ID, User
 from app.providers.dictionary import get_dictionary_provider
 from tests.ids import ARTICLE_1, SENTENCE_10
 

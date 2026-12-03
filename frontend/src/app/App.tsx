@@ -1,6 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import type { MouseEvent } from "react";
 import { flushSync } from "react-dom";
+import { Button } from "../components/Controls";
+import { useToast } from "../components/Toast";
+import { AdminPage } from "../features/account/AdminPage";
+import { LoginPage } from "../features/account/LoginPage";
 import { Discovery } from "../features/library/Discovery";
 import { useLibrary } from "../features/library/useDiscovery";
 import { useReport } from "../features/learning/useReport";
@@ -10,18 +14,23 @@ import { Vocabulary } from "../features/learning/Vocabulary";
 import { ImportDialog } from "../features/library/LibraryDialogs";
 import { LabsWorkspace } from "../features/labs/LabsWorkspace";
 import { Reader, ReaderState } from "../features/reader/Reader";
+import { Practice } from "../features/practice/Practice";
 import { readPreferences, savePreferences } from "../features/reader/ReaderSettings";
 import type { Preferences } from "../features/reader/ReaderSettings";
 import { ApiError, articleHref, loadArticle, setBookmark } from "../lib/articles";
 import type { Article, ArticleSummary } from "../lib/articles";
-import { waitForExit } from "../lib/motion";
+import { prefersReducedMotion, waitForExit } from "../lib/motion";
 import { LibraryShell, MobileMenu, SectionPage } from "./Shell";
 import { useAppearance } from "./appearance";
 import { readerId, sections, useNavigation } from "./navigation";
 import { UserPage } from "../features/user/UserPage";
 import { Welcome } from "../features/user/Welcome";
 import { listProfiles } from "../lib/users";
+import type { Profile } from "../lib/users";
 import { currentUserId, setCurrentUserId } from "../lib/currentUser";
+import { loadDeployment } from "../lib/accounts";
+import type { Deployment } from "../lib/accounts";
+import { SESSION_EXPIRED } from "../lib/api";
 
 function plainClick(event: MouseEvent) {
   return !event.defaultPrevented && event.button === 0 && !(event.metaKey || event.ctrlKey || event.shiftKey || event.altKey);
@@ -29,7 +38,98 @@ function plainClick(event: MouseEvent) {
 
 const articleError = (reason: unknown) => reason instanceof ApiError && reason.status === 404 ? "missing" : "network";
 
+type LocalEntry = { profile: Profile; deployment: Deployment };
+
 export function App() {
+  const notify = useToast();
+  const [entry, setEntry] = useState<LocalEntry>();
+  const [arriving, setArriving] = useState(false);
+  const surface = useRef<HTMLDivElement>(null);
+  const switching = useRef(false);
+
+  async function depart(animate: boolean) {
+    const node = surface.current;
+    if (node && animate) {
+      node.inert = true;
+      node.dataset.departing = "";
+      const motion = node.getAnimations().find((animation) =>
+        "animationName" in animation && animation.animationName === "profile-departure");
+      await motion?.finished.catch(() => {});
+    }
+  }
+
+  async function settle(animate: boolean) {
+    const node = surface.current;
+    if (node?.isConnected && animate) {
+      const motion = node.getAnimations({ subtree: true }).find((animation) =>
+        "animationName" in animation && animation.animationName === "profile-arrival");
+      await motion?.finished.catch(() => {});
+    }
+    if (surface.current?.isConnected) setArriving(false);
+  }
+
+  async function switchProfile(next: LocalEntry) {
+    if (switching.current || next.profile.id === currentUserId()) return;
+    switching.current = true;
+    notify(null);
+    const animate = !prefersReducedMotion();
+    try {
+      await depart(animate);
+      flushSync(() => {
+        setArriving(animate);
+        setCurrentUserId(next.profile.id);
+        setEntry(next);
+      });
+      window.scrollTo(0, 0);
+    } finally {
+      const node = surface.current;
+      if (node) {
+        node.inert = false;
+        delete node.dataset.departing;
+      }
+      switching.current = false;
+      node?.querySelector<HTMLElement>("#main-content h1")?.focus({ preventScroll: true });
+    }
+    void settle(animate);
+  }
+
+  async function exhaustProfiles() {
+    if (switching.current) return;
+    switching.current = true;
+    notify(null);
+    const animate = !prefersReducedMotion();
+    try {
+      await depart(animate);
+      // Keep the arrival flag: the welcome screen mounts asynchronously after
+      // the bootstrap reload, so the arrival animation must still be armed.
+      flushSync(() => {
+        setArriving(animate);
+        setEntry(undefined);
+      });
+      window.scrollTo(0, 0);
+    } finally {
+      const node = surface.current;
+      if (node) {
+        node.inert = false;
+        delete node.dataset.departing;
+      }
+      switching.current = false;
+    }
+  }
+
+  return <div className="profile-surface"
+    data-arrival={arriving || entry && !entry.profile.onboarded_at || undefined} ref={surface}>
+    <ProfileApp key={entry?.profile.id ?? "initial"} entry={entry} onSwitch={(next) => void switchProfile(next)}
+      onExhausted={() => void exhaustProfiles()} />
+  </div>;
+}
+
+function ProfileApp({ entry, onSwitch, onExhausted }: {
+  entry?: LocalEntry;
+  onSwitch: (next: LocalEntry) => void;
+  onExhausted: () => void;
+}) {
+  const notify = useToast();
   const appearance = useAppearance();
   const [dialog, setDialog] = useState<"menu" | "import" | null>(null);
   const [settings, setSettings] = useState(readPreferences);
@@ -37,9 +137,13 @@ export function App() {
   const [retry, setRetry] = useState(0);
   const [readError, setReadError] = useState<{ id: number; kind: "missing" | "network" }>();
   const [isBookmarking, setIsBookmarking] = useState(false);
-  const [bookmarkError, setBookmarkError] = useState("");
-  const [needsWelcome, setNeedsWelcome] = useState(false);
-  const [ready, setReady] = useState(false);
+  const [welcome, setWelcome] = useState<Profile | "first" | null>(
+    entry && !entry.profile.onboarded_at ? entry.profile : null,
+  );
+  const [ready, setReady] = useState(Boolean(entry));
+  const [deployment, setDeployment] = useState<Deployment | null>(entry?.deployment ?? null);
+  const [bootstrapError, setBootstrapError] = useState(false);
+  const [bootstrapAttempt, setBootstrapAttempt] = useState(0);
   const bookmarking = useRef(false);
   const opened = useRef(new Map<number, Article>());
   const pending = useRef<AbortController | null>(null);
@@ -73,32 +177,49 @@ export function App() {
   }
 
   useEffect(() => {
+    if (entry) return;
     let live = true;
-    // A fresh install has no profile. The welcome page owns the first write;
-    // every other endpoint needs a profile before it can answer.
-    listProfiles()
-      .then((people) => {
+    loadDeployment()
+      .then(async (mode) => {
+        if (!live) return;
+        setDeployment(mode);
+        if (mode.authentication_required) {
+          setReady(mode.authenticated);
+          return;
+        }
+        const people = await listProfiles();
         if (!live) return;
         if (!people.length) {
-          setNeedsWelcome(true);
+          setWelcome("first");
           setReady(true);
           return;
         }
-        if (!people.some((profile) => profile.id === currentUserId())) {
-          setCurrentUserId(people[0].id);
-          window.location.reload();
-          return;
-        }
+        const chosen = people.find((profile) => profile.id === currentUserId()) ?? people[0];
+        if (chosen.id !== currentUserId()) setCurrentUserId(chosen.id);
+        if (!chosen.onboarded_at) setWelcome(chosen);
         setReady(true);
       })
-      .catch(() => { /* Discovery will surface its own load error. */ });
+      .catch(() => { if (live) setBootstrapError(true); });
     return () => { live = false; };
+  }, [bootstrapAttempt, entry]);
+
+  useEffect(() => {
+    function onSessionExpired() {
+      opened.current.clear();
+      pending.current?.abort();
+      setDialog(null);
+      setReady(false);
+      setDeployment((mode) => mode?.authentication_required
+        ? { ...mode, authenticated: false, can_administer: false, account: null }
+        : mode);
+    }
+    window.addEventListener(SESSION_EXPIRED, onSessionExpired);
+    return () => window.removeEventListener(SESSION_EXPIRED, onSessionExpired);
   }, []);
 
   const navigation = useNavigation({
     onLeave: () => {
       cancelPending();
-      setBookmarkError("");
       return dismissDialog();
     },
     canAnimate: (path) => {
@@ -106,21 +227,17 @@ export function App() {
       return !id || opened.current.has(id);
     },
   });
-  useEffect(() => {
-    const path = sessionStorage.getItem("yuelane:return-path");
-    if (!path) return;
-    sessionStorage.removeItem("yuelane:return-path");
-    if (path !== window.location.pathname) navigation.navigate(path);
-  }, []);
+  useEffect(() => () => pending.current?.abort(), []);
 
   const id = readerId(navigation.path);
-  const report = useReport(navigation.path === "/reports");
-  const library = useLibrary(navigation.path === "/", revision);
+  const canLoad = ready && !welcome;
+  const report = useReport(canLoad && navigation.path === "/reports");
+  const library = useLibrary(canLoad && navigation.path === "/", revision);
   const article = id ? opened.current.get(id) : undefined;
   const readingError = readError?.id === id ? readError?.kind : undefined;
 
   useEffect(() => {
-    if (!id || article || readingError) return;
+    if (!canLoad || !id || article || readingError) return;
     const controller = new AbortController();
     loadArticle(id, controller.signal).then((loaded) => {
       if (controller.signal.aborted) return;
@@ -132,19 +249,21 @@ export function App() {
       if (!controller.signal.aborted) setReadError({ id, kind: articleError(error) });
     });
     return () => controller.abort();
-  }, [id, article, readingError, retry]);
+  }, [canLoad, id, article, readingError, retry]);
 
   useEffect(() => {
-    const title = navigation.path === "/labs"
-      ? "学习实验室"
+    const extraTitles: Record<string, string> = { "/labs": "学习实验室", "/practice": "阅读练习", "/admin": "账户管理" };
+    const title = extraTitles[navigation.path]
+      ? extraTitles[navigation.path]
       : article?.title ?? (id ? "阅读" : navigation.path === "/review/session" ? "复习会话"
         : sections.find(({ href }) => href === navigation.path)?.label);
-    document.title = navigation.path === "/" ? "阅澜 Yuelane" : (title ?? "找不到页面") + " · 阅澜";
+    document.title = welcome ? "初始调查 · 阅澜"
+      : navigation.path === "/" ? "阅澜 Yuelane" : (title ?? "找不到页面") + " · 阅澜";
     const reader = document.querySelector(".reader-shell[data-reading-theme]");
     const color = getComputedStyle(reader ?? document.documentElement)
       .getPropertyValue(reader ? "--yl-reader-bg" : "--yl-surface-canvas").trim();
     document.querySelector('meta[name="theme-color"]')?.setAttribute("content", color);
-  }, [article, id, navigation.path, settings.theme, appearance.resolved]);
+  }, [article, id, navigation.path, settings.theme, appearance.resolved, welcome]);
 
   function updateSettings(next: Preferences) {
     setSettings(next);
@@ -204,14 +323,14 @@ export function App() {
     if (bookmarking.current) return;
     bookmarking.current = true;
     setIsBookmarking(true);
-    setBookmarkError("");
     try {
       const reading = await setBookmark(chosen.id, !chosen.reading.bookmarked);
       const cached = opened.current.get(chosen.id);
       if (cached) opened.current.set(chosen.id, { ...cached, reading });
       setRevision((count) => count + 1);
+      notify(reading.bookmarked ? "已加入收藏。" : "已取消收藏。", "success");
     } catch {
-      setBookmarkError("收藏状态未保存，请再试一次。");
+      notify("收藏状态未保存，请再试一次。", "error");
     } finally {
       bookmarking.current = false;
       setIsBookmarking(false);
@@ -225,28 +344,44 @@ export function App() {
   }
 
   function afterWelcome() {
-    setNeedsWelcome(false);
+    setWelcome(null);
+    if (navigation.path !== "/") navigation.navigate("/");
     setReady(true);
   }
 
   const pages = {
     "/": <Discovery library={library} onImport={() => setDialog("import")} onBookmark={bookmark}
-      isBookmarking={isBookmarking} bookmarkError={bookmarkError} />,
+      isBookmarking={isBookmarking} />,
     "/vocabulary": <Vocabulary active={navigation.path === "/vocabulary"} />,
     "/review": <Review active={navigation.path === "/review"} />,
+    "/practice": <Practice />,
     "/reports": <Reports data={report.data} loading={report.loading} theme={appearance.resolved} />,
-    "/user": <UserPage />,
+    "/user": <UserPage deployment={deployment} onSwitch={(profile) => {
+      if (deployment && !deployment.authentication_required) onSwitch({ profile, deployment });
+    }} onExhausted={onExhausted} />,
+    "/admin": deployment?.administration_enabled && deployment.can_administer && deployment.account
+      ? <AdminPage currentId={deployment.account.user_id} />
+      : <SectionPage />,
   };
   const section = pages[navigation.path as keyof typeof pages] ?? <SectionPage />;
 
-  if (needsWelcome) return <Welcome onDone={afterWelcome} />;
-  if (!ready) return <div className="app-boot" aria-hidden="true" />;
+  if (bootstrapError) return <main id="main-content" className="account-entry">
+    <h1 className="page-title">阅澜暂时无法打开</h1>
+    <p role="alert">应用状态未能载入。确认服务已启动后再试。</p>
+    <Button variant="primary" onClick={() => {
+      setBootstrapError(false);
+      setBootstrapAttempt((value) => value + 1);
+    }}>重新载入</Button>
+  </main>;
+  if (deployment?.authentication_required && !deployment.authenticated) return <LoginPage />;
+  if (welcome) return <Welcome profile={welcome === "first" ? undefined : welcome} onDone={afterWelcome} />;
+  if (!ready) return <div className="app-boot" role="status"><span className="sr-only">正在打开阅澜…</span></div>;
 
   return (
     <div onClick={follow} id="route-view">
       {navigation.path === "/labs" ? <LabsWorkspace /> : id ? article
         ? <Reader key={id} article={article} settings={settings} setSettings={updateSettings} onBack={back}
-            onBookmark={() => void bookmark(article)} isBookmarking={isBookmarking} bookmarkError={bookmarkError} />
+            onBookmark={() => void bookmark(article)} isBookmarking={isBookmarking} />
         : <ReaderState onBack={back} error={readingError} onRetry={() => { setReadError(undefined); setRetry((count) => count + 1); }} />
         : navigation.path === "/review/session" ? <ReviewSession active={navigation.path === "/review/session"} />
           : <LibraryShell path={navigation.path} appearance={appearance} onMenu={() => setDialog("menu")}>{section}</LibraryShell>}

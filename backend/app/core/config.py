@@ -73,6 +73,9 @@ class Settings(BaseSettings):
         default_factory=lambda: list(DEFAULT_FEEDS), max_length=5
     )
     auto_create_schema: bool = True
+    auth_required: bool = False
+    session_cookie_secure: bool = True
+    session_hours: int = Field(default=24, ge=1, le=168)
     ai_base_url: str = ""
     ai_api_key: str = ""
     ai_model: str = ""

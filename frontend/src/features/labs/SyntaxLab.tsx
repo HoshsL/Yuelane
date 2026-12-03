@@ -1,8 +1,8 @@
-import { Button } from "../../components/Controls";
+import { useToast } from "../../components/Toast";
+import { Button, TextArea, SurfaceButton } from "../../components/Controls";
 import { useMemo, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
-import { SYNTAX_SAMPLE } from "../../data/demo";
-import { apiPost } from "../../lib/api";
+import { analyzeSyntax } from "../../lib/labs";
 import type {
   DependencyNode,
   SpanRole,
@@ -11,8 +11,7 @@ import type {
 } from "../../types/labs";
 import {
   SectionHeading,
-  StatusMessage,
-} from "../labs/shared";
+} from "./shared";
 
 function roleAt(analysis: SyntaxAnalysis, position: number): SpanRole {
   return (
@@ -66,7 +65,7 @@ function SentenceMarkup({
     }
     if (folded.has(clause.id)) {
       parts.push(
-        <button
+        <SurfaceButton
           className="folded-clause"
           key={clause.id}
           type="button"
@@ -74,7 +73,7 @@ function SentenceMarkup({
           aria-label={`展开 ${clause.label} 从句`}
         >
           {clause.label} · 已折叠
-        </button>,
+        </SurfaceButton>,
       );
     } else {
       addText(clause.start, clause.end, clause.id);
@@ -106,11 +105,11 @@ function DependencyTree({ nodes, depth = 0 }: { nodes: DependencyNode[]; depth?:
 }
 
 export function SyntaxLab() {
-  const [sentence, setSentence] = useState(SYNTAX_SAMPLE);
+  const notify = useToast();
+  const [sentence, setSentence] = useState("");
   const [analysis, setAnalysis] = useState<SyntaxAnalysis | null>(null);
   const [foldedIds, setFoldedIds] = useState<Set<string>>(new Set());
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
 
   const modifierClauses = useMemo(
     () =>
@@ -122,15 +121,12 @@ export function SyntaxLab() {
   const analyze = async (event: FormEvent) => {
     event.preventDefault();
     setLoading(true);
-    setError("");
     try {
-      const result = await apiPost<SyntaxAnalysis>("/labs/syntax/analyze", {
-        sentence,
-      });
+      const result = await analyzeSyntax(sentence);
       setAnalysis(result);
       setFoldedIds(new Set());
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "解析失败，请重试。");
+      notify(caught instanceof Error ? caught.message : "解析失败，请重试。", "error");
     } finally {
       setLoading(false);
     }
@@ -151,35 +147,30 @@ export function SyntaxLab() {
   return (
     <section className="lab-section" aria-labelledby="syntax-heading">
       <SectionHeading
+        id="syntax-heading"
         eyebrow="SyntaxLab · 结构解析"
         title="先看见骨架，再恢复细节"
         description="提取主干、折叠从句并展开可追溯的语法解释。分析按需触发，不打断原文阅读。"
       />
       <form className="lab-input-panel" onSubmit={analyze}>
         <label htmlFor="syntax-input">英文句子</label>
-        <textarea className="input"
+        <TextArea
           id="syntax-input"
           value={sentence}
           onChange={(event) => setSentence(event.target.value)}
           rows={4}
           maxLength={3000}
+          minLength={8}
+          placeholder="粘贴要拆解的英文句子"
+          required
         />
         <div className="form-actions">
-          <Button variant="secondary"
-            type="button"
-            onClick={() => {
-              setSentence(SYNTAX_SAMPLE);
-              setAnalysis(null);
-            }}
-          >
-            载入示例
-          </Button>
-          <Button variant="primary" type="submit" busy={loading}>
+          <Button variant="primary" type="submit" busy={loading} disabled={loading || sentence.trim().length < 8}>
             {loading ? "解析中" : "拆解句子"}
           </Button>
         </div>
       </form>
-      {error ? <StatusMessage tone="error">{error}</StatusMessage> : null}
+
 
       {analysis ? (
         <div className="analysis-layout syntax-layout">
@@ -242,7 +233,7 @@ export function SyntaxLab() {
             <h3>从句结构</h3>
             <div className="clause-list">
               {modifierClauses.map((clause) => (
-                <button
+                <SurfaceButton
                   className={`clause-item ${folded.has(clause.id) ? "is-folded" : ""}`}
                   key={clause.id}
                   type="button"
@@ -252,7 +243,7 @@ export function SyntaxLab() {
                   <span className="eyebrow">{clause.label}</span>
                   <span>{clause.text}</span>
                   <small>{folded.has(clause.id) ? "展开这一层" : "折叠这一层"}</small>
-                </button>
+                </SurfaceButton>
               ))}
             </div>
             <h3>依存关系</h3>

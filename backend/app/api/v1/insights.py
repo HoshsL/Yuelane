@@ -5,7 +5,8 @@ from datetime import date
 from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.orm import Session
 
-from app.core.identity import current_user_id
+from app.api.article_access import require_hosted_article
+from app.api.dependencies import current_user_id
 from app.db.session import get_db
 from app.schemas.insights import DayStatOut, ReadingTimeIn, RecentArticleOut, ReportOut, SkillOut
 from app.services import insights as insights_service
@@ -19,6 +20,9 @@ def record_reading_time(
     user_id: int = Depends(current_user_id),
 ) -> None:
     """Accumulate foreground reading time into the learner's local day."""
+    require_hosted_article(session, user_id=user_id, reference=payload.article_ref)
+    if payload.article_id is not None:
+        require_hosted_article(session, user_id=user_id, reference=payload.article_id)
     insights_service.record_reading(
         session,
         user_id=user_id,

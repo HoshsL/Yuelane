@@ -161,6 +161,14 @@
   --yl-syntax-connector: var(--yl-text-secondary);
   --yl-analysis-generated-bg: var(--yl-surface-subtle);
   --yl-analysis-evidence-border: var(--yl-border-strong);
+
+  /* 2.10 Brand surfaces — 深绿扉页在浅色与深色下都保持品牌重量 */
+  --yl-surface-brand: var(--yl-sea-800);
+  --yl-surface-brand-deep: var(--yl-sea-900);
+  --yl-text-on-brand: #F7F2E5;
+  --yl-text-on-brand-muted: var(--yl-sea-300);
+  --yl-border-on-brand: rgba(247, 242, 229, 0.18);
+  --yl-accent-on-brand: var(--yl-sand-500);
 }
 
 /* ---------------------------------------------------------------------------
@@ -169,7 +177,7 @@
    --------------------------------------------------------------------------- */
 :root {
   --yl-font-serif: "Source Serif 4", "Source Serif Pro", "Iowan Old Style", Georgia,
-                   "Songti SC", "Noto Serif CJK SC", "SimSun", serif;
+                   "Source Han Serif SC", "Noto Serif SC", "Songti SC", "Noto Serif CJK SC", "SimSun", serif;
   --yl-font-sans:  Inter, "Noto Sans SC", "PingFang SC", "Hiragino Sans GB",
                    "Microsoft YaHei", "Segoe UI", system-ui, sans-serif;
   --yl-font-mono:  "JetBrains Mono", "SFMono-Regular", ui-monospace, Consolas, monospace;
@@ -515,6 +523,11 @@
   --yl-chart-baseline: var(--yl-border-strong);
   --yl-chart-fill-top: rgba(129, 165, 151, 0.24);
   --yl-chart-fill-bottom: rgba(129, 165, 151, 0);
+  --yl-heatmap-0: var(--yl-surface-sunken);
+  --yl-heatmap-1: var(--yl-mastery-1);
+  --yl-heatmap-2: var(--yl-mastery-2);
+  --yl-heatmap-3: var(--yl-mastery-3);
+  --yl-heatmap-4: var(--yl-mastery-4);
 
   --yl-shadow-1: 0 1px 2px rgba(0, 0, 0, 0.32);
   --yl-shadow-2: 0 2px 8px rgba(0, 0, 0, 0.36);

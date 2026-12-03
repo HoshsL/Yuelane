@@ -1,10 +1,14 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Check, Plus, Trash2, UserRound } from "lucide-react";
 import { FeedPicker } from "./FeedPicker";
+import { CustomSourceForm } from "./CustomSourceForm";
 import { Tabs } from "../../components/Tabs";
-import { Button, Icon, IconButton } from "../../components/Controls";
+import { ActionLink, Button, Icon, IconButton, Input } from "../../components/Controls";
+import { useToast } from "../../components/Toast";
+import { signOut } from "../../lib/accounts";
+import type { Deployment } from "../../lib/accounts";
 import { ApiError } from "../../lib/api";
-import { currentUserId, setCurrentUserId, USER_CHANGED } from "../../lib/currentUser";
+import { currentUserId } from "../../lib/currentUser";
 import { loadReport } from "../../lib/learning";
 import type { StudyReport } from "../../lib/learning";
 import {
@@ -15,8 +19,8 @@ import {
   removeProfile,
   updateMe,
 } from "../../lib/users";
-import type { FeedSetting, Me, Profile } from "../../lib/users";
-import { StudyPage } from "../learning/StudyPage";
+import type { FeedSetting, Profile } from "../../lib/users";
+import { StudyPage } from "../../components/StudyPage";
 
 type Tab = "profile" | "feeds" | "ai" | "history";
 const TABS: { id: Tab; label: string }[] = [
@@ -26,26 +30,39 @@ const TABS: { id: Tab; label: string }[] = [
   { id: "history", label: "阅读历史" },
 ];
 
-export function UserPage() {
+export function UserPage({ deployment, onSwitch, onExhausted }: {
+  deployment: Deployment | null;
+  onSwitch: (profile: Profile) => void;
+  onExhausted: () => void;
+}) {
+  const notify = useToast();
+  const hosted = deployment?.authentication_required ?? false;
   const [tab, setTab] = useState<Tab>("profile");
-  const [me, setMe] = useState<Me | null>(null);
   const [profiles, setProfiles] = useState<Profile[]>([]);
   const [presets, setPresets] = useState<FeedSetting[]>([]);
   const [report, setReport] = useState<StudyReport | null>(null);
   const [selected, setSelected] = useState<string[]>([]);
   const [name, setName] = useState("");
   const [ai, setAi] = useState({ base_url: "", api_key: "", model: "" });
-  const [notice, setNotice] = useState("");
-  const [error, setError] = useState("");
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [creating, setCreating] = useState(false);
+  const [confirming, setConfirming] = useState<number | null>(null);
+  const [removing, setRemoving] = useState(false);
+  const focusAfterRemoval = useRef(false);
+  const nameInput = useRef<HTMLInputElement>(null);
+  const profileList = useRef<HTMLUListElement>(null);
 
   function refresh() {
-    setError("");
-    setNotice("");
-    void Promise.all([readMe(), listProfiles(), listPresetFeeds(), loadReport()])
+    setLoadFailed(false);
+    void Promise.all([
+      readMe(),
+      hosted ? Promise.resolve([]) : listProfiles(),
+      hosted ? Promise.resolve([]) : listPresetFeeds(),
+      loadReport(),
+    ])
       .then(([identity, people, sources, history]) => {
-        setMe(identity);
         setProfiles(people);
-        setPresets(sources);
+        setPresets([...new Map([...sources, ...identity.feeds].map((feed) => [feed.url, feed])).values()]);
         setReport(history);
         setSelected(identity.feeds.map((feed) => feed.url));
         const saved = (identity.settings.ai ?? {}) as Record<string, string>;
@@ -55,135 +72,194 @@ export function UserPage() {
           model: saved.model ?? "",
         });
       })
-      .catch((reason: unknown) => setError(reason instanceof ApiError ? reason.message : "用户数据未能载入。"));
+      .catch((reason: unknown) => {
+        setLoadFailed(true);
+        notify(reason instanceof ApiError ? reason.message : "用户数据未能载入。", "error");
+      });
   }
 
   useEffect(() => {
     refresh();
-    window.addEventListener(USER_CHANGED, refresh);
-    return () => window.removeEventListener(USER_CHANGED, refresh);
-  }, []);
+  }, [hosted]);
 
-  const active = useMemo(() => profiles.find((item) => item.id === currentUserId()), [profiles]);
+  useLayoutEffect(() => {
+    if (confirming) {
+      profileList.current?.querySelector<HTMLElement>("li[data-confirming] .profile-confirm .button")?.focus();
+      return;
+    }
+    if (focusAfterRemoval.current) {
+      focusAfterRemoval.current = false;
+      nameInput.current?.focus();
+    }
+  }, [confirming]);
+
+  function cancelConfirm(id: number) {
+    setConfirming(null);
+    profileList.current?.querySelector<HTMLElement>(`[data-profile-delete="${id}"]`)?.focus();
+  }
 
   async function create() {
-    if (!name.trim()) return;
-    setError("");
+    if (!name.trim() || creating) return;
+    setCreating(true);
     try {
       await createProfile(name.trim());
       setName("");
       refresh();
+      notify("档案已创建。切换到新档案即可完成初始调查。", "success");
     } catch (reason) {
-      setError(reason instanceof ApiError ? reason.message : "创建失败。");
+      notify(reason instanceof ApiError ? reason.message : "创建失败。", "error");
+    } finally {
+      setCreating(false);
     }
   }
 
-  function switchTo(id: number) {
-    if (id === currentUserId()) return;
-    // Remember where we were: reloading is what clears every cached hook's
-    // private data, but it must not throw the reader back to the first page.
-    sessionStorage.setItem("yuelane:return-path", window.location.pathname);
-    setCurrentUserId(id);
-    window.location.reload();
-  }
-
   async function remove(id: number) {
-    setError("");
+    setRemoving(true);
     try {
       await removeProfile(id);
-      if (id === currentUserId()) setCurrentUserId(1);
+      setConfirming(null);
+      if (id === currentUserId()) {
+        const fallback = profiles.find((profile) => profile.id !== id);
+        if (fallback) {
+          onSwitch(fallback);
+          return;
+        }
+        onExhausted();
+        return;
+      }
+      focusAfterRemoval.current = true;
+      setProfiles((current) => current.filter((profile) => profile.id !== id));
       refresh();
+      notify("档案已删除。", "success");
     } catch (reason) {
-      setError(reason instanceof ApiError ? reason.message : "删除失败。");
+      notify(reason instanceof ApiError ? reason.message : "删除失败。", "error");
+    } finally {
+      setRemoving(false);
     }
   }
 
   async function saveFeeds() {
-    setError("");
-    setNotice("");
     try {
       const chosen = presets.filter((feed) => selected.includes(feed.url));
-      await updateMe({ feeds: chosen });
-      setNotice("订阅源已保存，到发现页点「更新外刊」即可抓取。");
-      refresh();
+      const updated = await updateMe({ feeds: chosen });
+      setSelected(updated.feeds.map((feed) => feed.url));
+      notify("订阅源已保存。可在发现页更新外刊。", "success");
     } catch (reason) {
-      setError(reason instanceof ApiError ? reason.message : "保存失败。");
+      notify(reason instanceof ApiError ? reason.message : "保存失败。", "error");
     }
   }
 
   async function saveAi() {
-    setError("");
-    setNotice("");
     try {
       await updateMe({ ai });
-      setNotice("AI 配置已保存到当前档案，密钥只留在本机。");
+      notify("AI 配置已保存到当前档案。", "success");
     } catch (reason) {
-      setError(reason instanceof ApiError ? reason.message : "保存失败。");
+      notify(reason instanceof ApiError ? reason.message : "保存失败。", "error");
     }
   }
 
-  return <StudyPage title="用户">
+  async function leave() {
+    try {
+      await signOut();
+      window.location.reload();
+    } catch (reason) {
+      notify(reason instanceof ApiError ? reason.message : "未能退出账户，请重试。", "error");
+    }
+  }
+
+  return <StudyPage title="用户" eyebrow="USER PROFILES">
     <div className="user-page">
-      <Tabs role="tablist" label="用户设置" value={tab} items={TABS}
-        onChange={(id) => setTab(id as Tab)} />
-      {error && <p className="error-text" role="alert">{error}</p>}
-      {notice && <p className="user-notice" role="status">{notice}</p>}
+      <Tabs role="tablist" label="用户设置" value={tab} idPrefix="user-tab" ariaControls="user-settings-panel"
+        items={hosted ? TABS.filter((item) => item.id === "profile" || item.id === "history") : TABS}
+        onChange={setTab} />
+      {loadFailed && <Button onClick={refresh}>重新载入用户资料</Button>}
 
-      {tab === "profile" && <section className="user-panel">
-        <h2 className="section-title">本机档案</h2>
-        <p className="muted">每个人的生词本、阅读进度与复习记录彼此独立，文章库共用。</p>
-        <ul className="profile-list">
-          {profiles.map((profile) => <li key={profile.id} data-current={profile.id === currentUserId() || undefined}>
-            <span className="profile-avatar"><Icon icon={UserRound} size={18} /></span>
-            <span className="profile-name"><strong>{profile.name}</strong>
-              <small>本机档案 · {profile.created_at.slice(0, 10)}</small></span>
-            {profile.id === currentUserId()
-              ? <span className="profile-current"><Icon icon={Check} size={15} />当前</span>
-              : <Button variant="ghost" onClick={() => switchTo(profile.id)}>切换</Button>}
-            {profile.id !== 1 && <IconButton icon={Trash2} label={`删除 ${profile.name}`}
-              onClick={() => void remove(profile.id)} />}
-          </li>)}
-        </ul>
-        <form className="profile-create" onSubmit={(event) => { event.preventDefault(); void create(); }}>
-          <input className="input" value={name} maxLength={60} placeholder="新档案的名字"
-            onChange={(event) => setName(event.target.value)} />
-          <Button variant="primary" type="submit" disabled={!name.trim()}><Icon icon={Plus} size={16} />新建档案</Button>
-        </form>
-      </section>}
+      <div id="user-settings-panel" role="tabpanel" aria-labelledby={`user-tab-${tab}`} tabIndex={0}>
+        {tab === "profile" && hosted && <section className="user-panel">
+          <h2 className="section-title">我的账户</h2>
+          <p>{deployment?.account?.handle}</p>
+          <div className="hero-actions">
+            {deployment?.administration_enabled && deployment.can_administer && <ActionLink href="/admin">账户管理</ActionLink>}
+            <Button onClick={() => void leave()}>退出登录</Button>
+          </div>
+        </section>}
 
-      {tab === "feeds" && <section className="user-panel">
-        <h2 className="section-title">外刊订阅源</h2>
-        <p className="muted">只有订阅自带全文的来源才会被导入；摘要型订阅会被跳过。</p>
-        <FeedPicker feeds={presets} selected={selected}
-          onToggle={(url) => setSelected((current) => current.includes(url)
-            ? current.filter((item) => item !== url)
-            : [...current, url])} />
-        <Button variant="primary" onClick={() => void saveFeeds()}>保存订阅源</Button>
-      </section>}
+        {tab === "profile" && !hosted && <section className="user-panel">
+          <h2 className="section-title">本机档案</h2>
+          <p className="muted">每个人的生词本、阅读进度与复习记录彼此独立，文章库共用。</p>
+          <ul className="profile-list" ref={profileList}>
+            {profiles.map((profile) => {
+              const confirmingRow = confirming === profile.id;
+              return <li key={profile.id} data-current={profile.id === currentUserId() || undefined}
+                data-confirming={confirmingRow || undefined}
+                onKeyDown={(event) => {
+                  if (confirmingRow && event.key === "Escape" && !event.nativeEvent.isComposing) cancelConfirm(profile.id);
+                }}>
+                <div className="profile-line">
+                  <span className="profile-avatar"><Icon icon={UserRound} size={18} /></span>
+                  <span className="profile-name"><strong>{profile.name}</strong>
+                    <small>{profile.onboarded_at ? `建立于 ${profile.created_at.slice(0, 10)}` : "待完成初始调查"}</small></span>
+                  {profile.id === currentUserId()
+                    ? <span className="profile-current"><Icon icon={Check} size={15} />当前</span>
+                    : <Button variant="secondary" onClick={() => onSwitch(profile)} aria-label={`切换到 ${profile.name}`}>切换</Button>}
+                  <IconButton icon={Trash2} label={`删除 ${profile.name}`} data-profile-delete={profile.id}
+                    aria-expanded={confirmingRow || undefined}
+                    onClick={() => setConfirming(confirmingRow ? null : profile.id)} />
+                </div>
+                <div className="profile-confirm" inert={!confirmingRow || undefined}>
+                  <Button variant="danger" busy={removing} disabled={removing}
+                    onClick={() => void remove(profile.id)}>确认删除</Button>
+                  <Button variant="ghost" disabled={removing} onClick={() => cancelConfirm(profile.id)}>取消</Button>
+                </div>
+              </li>;
+            })}
+          </ul>
+          <form className="profile-create" onSubmit={(event) => { event.preventDefault(); void create(); }}>
+            <Input value={name} maxLength={60} placeholder="新档案的名字" aria-label="新档案名称" ref={nameInput}
+              onChange={(event) => setName(event.target.value)} />
+            <Button variant="primary" type="submit" busy={creating} disabled={!name.trim()}><Icon icon={Plus} size={16} />新建档案</Button>
+          </form>
+        </section>}
 
-      {tab === "ai" && <section className="user-panel">
-        <h2 className="section-title">AI 接口</h2>
-        <p className="muted">可选。密钥保存在本机当前档案里，不会写进浏览器之外的任何地方；查词与复习不依赖它。</p>
-        <div className="ai-form">
-          <label className="field">接口地址<input className="input" value={ai.base_url}
-            placeholder="https://api.example.com/v1" onChange={(event) => setAi({ ...ai, base_url: event.target.value })} /></label>
-          <label className="field">模型<input className="input" value={ai.model}
-            placeholder="model-name" onChange={(event) => setAi({ ...ai, model: event.target.value })} /></label>
-          <label className="field">密钥<input className="input" type="password" value={ai.api_key}
-            placeholder="仅保存在本机" onChange={(event) => setAi({ ...ai, api_key: event.target.value })} /></label>
-        </div>
-        <Button variant="primary" onClick={() => void saveAi()}>保存配置</Button>
-      </section>}
+        {tab === "feeds" && <section className="user-panel">
+          <h2 className="section-title">外刊订阅源</h2>
+          <p className="muted">只有订阅自带全文的来源才会被导入；摘要型订阅会被跳过。</p>
+          <FeedPicker feeds={presets} selected={selected}
+            onToggle={(url) => setSelected((current) => current.includes(url)
+              ? current.filter((item) => item !== url)
+              : [...current, url])} />
+          <Button variant="primary" onClick={() => void saveFeeds()}>保存订阅源</Button>
+          <CustomSourceForm onPreview={(source) => {
+            setPresets((current) => current.some((feed) => feed.url === source.url) ? current : [...current, source]);
+            setSelected((current) => current.includes(source.url) ? current : [...current, source.url]);
+          }} />
+        </section>}
 
-      {tab === "history" && <section className="user-panel">
-        <h2 className="section-title">阅读历史</h2>
-        {!report?.articles.length
-          ? <p className="muted">还没有阅读记录。</p>
-          : <ul className="history-list">{report.articles.map((article) => <li key={article.id}>
-            <a href={`/read/${article.id}`}><strong lang="en">{article.title}</strong>
-              <small>{article.source ?? ""} · {article.date.slice(5)} · {article.progress}%</small></a>
-          </li>)}</ul>}
-      </section>}
+        {tab === "ai" && <section className="user-panel">
+          <h2 className="section-title">AI 接口</h2>
+          <p className="muted">可选。密钥保存在本机当前档案里，不会写进浏览器之外的任何地方；查词与复习不依赖它。</p>
+          <p className="muted">阅读器的 AI 语境解释将通过单独的接口接入。目前可以使用本地句子结构和词典释义。</p>
+          <div className="ai-form">
+            <label className="field">接口地址<Input value={ai.base_url}
+              placeholder="https://api.example.com/v1" onChange={(event) => setAi({ ...ai, base_url: event.target.value })} /></label>
+            <label className="field">模型<Input value={ai.model}
+              placeholder="model-name" onChange={(event) => setAi({ ...ai, model: event.target.value })} /></label>
+            <label className="field">密钥<Input type="password" value={ai.api_key}
+              placeholder="仅保存在本机" onChange={(event) => setAi({ ...ai, api_key: event.target.value })} /></label>
+          </div>
+          <Button variant="primary" onClick={() => void saveAi()}>保存配置</Button>
+        </section>}
+
+        {tab === "history" && <section className="user-panel">
+          <h2 className="section-title">阅读历史</h2>
+          {!report?.articles.length
+            ? <p className="muted">还没有阅读记录。</p>
+            : <ul className="history-list">{report.articles.map((article) => <li key={article.id}>
+              <a href={`/read/${article.id}`}><strong lang="en">{article.title}</strong>
+                <small>{article.source ?? ""} · {article.date.slice(5)} · {article.progress}%</small></a>
+            </li>)}</ul>}
+        </section>}
+      </div>
     </div>
   </StudyPage>;
 }

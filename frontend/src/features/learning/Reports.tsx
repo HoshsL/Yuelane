@@ -4,17 +4,18 @@ import { ArrowUpRight, BookOpen } from "lucide-react";
 import { Icon } from "../../components/Controls";
 import { articleHref } from "../../lib/articles";
 import type { StudyReport } from "./types";
-import { StudyEmpty, StudyLoading, StudyPage } from "./StudyPage";
+import { StudyEmpty, StudyLoading, StudyPage } from "../../components/StudyPage";
 import { AbilityRadar } from "./AbilityRadar";
 import { StudyCalendar } from "./StudyCalendar";
 import { ReadingTrend } from "./ReadingTrend";
+import { PracticeEvidence } from "../practice/PracticeEvidence";
 
 const ranges = [{ label: "近 7 天", length: 7 }, { label: "近 30 天", length: 30 }, { label: "全部", length: 182 }];
 
 export function Reports({ data, loading, theme }: { data: StudyReport | null; loading: boolean; theme: "light" | "dark" }) {
   const [period, setPeriod] = useState(1);
-  if (loading) return <StudyPage title="学习报告"><StudyLoading /></StudyPage>;
-  if (!data) return <StudyPage title="学习报告">
+  if (loading) return <StudyPage title="学习报告" eyebrow="READING JOURNAL"><StudyLoading /></StudyPage>;
+  if (!data) return <StudyPage title="学习报告" eyebrow="READING JOURNAL">
     <StudyEmpty href="/">学习报告暂时不可用。请确认本地服务已启动。</StudyEmpty>
   </StudyPage>;
   return <ReportBody data={data} period={period} setPeriod={setPeriod} theme={theme} />;
@@ -30,7 +31,7 @@ function ReportBody({ data, period, setPeriod, theme }: {
   const newWords = shown.reduce((sum, day) => sum + day.words, 0);
   const reviewed = shown.reduce((sum, day) => sum + day.reviewed, 0);
   const retained = shown.reduce((sum, day) => sum + day.retained, 0);
-  return <StudyPage title="学习报告"
+  return <StudyPage title="学习报告" eyebrow="READING JOURNAL"
     aside={<Tabs label="报告周期" value={String(period)}
       items={ranges.map(({ label }, index) => ({ id: String(index), label }))}
       onChange={(id) => setPeriod(Number(id))} />}>
@@ -40,11 +41,12 @@ function ReportBody({ data, period, setPeriod, theme }: {
       <div><dt>新增词汇</dt><dd>{newWords}<small> 个</small></dd></div>
       <div><dt>复习保持率</dt><dd>{reviewed ? Math.round(100 * retained / reviewed) + "%" : "—"}</dd></div>
     </dl>
+    <PracticeEvidence from={shown[0]?.date} />
     <div className="report-overview report-band">
       <StudyCalendar data={data} />
       <section className="report-panel" aria-labelledby="ability-heading">
         <div className="section-heading"><h2 className="section-title" id="ability-heading">能力画像</h2><small className="muted">满分 100</small></div>
-        <AbilityRadar skills={data.skills} theme={theme} />
+        <AbilityRadar skills={data.skills} />
       </section>
     </div>
     <ReadingTrend days={shown} theme={theme} />

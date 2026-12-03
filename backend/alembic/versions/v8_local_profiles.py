@@ -37,7 +37,11 @@ def upgrade() -> None:
         "WHERE EXISTS (SELECT 1 FROM local_reading_state)"
     )
 
-    with op.batch_alter_table("local_reading_state") as batch:
+    existing_pk = sa.inspect(op.get_bind()).get_pk_constraint("local_reading_state")["name"]
+    with op.batch_alter_table(
+        "local_reading_state", naming_convention={"pk": "pk_%(table_name)s"},
+    ) as batch:
+        batch.drop_constraint(existing_pk or "pk_local_reading_state", type_="primary")
         batch.add_column(sa.Column("user_id", sa.Integer(), nullable=False, server_default="1"))
         batch.create_primary_key("pk_local_reading_state", ["user_id", "article_id"])
         batch.create_foreign_key(

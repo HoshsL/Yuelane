@@ -44,8 +44,8 @@
   └─ GET  /articles/{article_id}/tide-map        困难段落与建议复习义项
 
 复习
-  ├─ GET  /echo/candidates/batch         按到期义项批量取陌生语境
-  └─ POST /echo/attempts                 作答结果回写掌握度与辅助等级
+  ├─ POST /practice/sessions           从已收义项准备陌生语境或延迟复测
+  └─ POST /practice/sessions/{id}/answers  服务端判分并回写掌握度与辅助等级
 ```
 
 标记必须一次取全，不要逐词请求：阅读页每划一次词打一次后端会把阅读体验打碎。
@@ -66,9 +66,8 @@
 | TideMap | POST | `/articles/{article_id}/paragraph-events` | 前端 | 阅读过程中 |
 | TideMap | GET | `/articles/{article_id}/tide-map` | 前端 | 阅读结束 |
 | ContextEcho | 内部服务 | `index_article_sentences()` | 阅读模块 | 文章入库后 |
-| ContextEcho | GET | `/echo/candidates` | 前端 | 复习单个义项 |
-| ContextEcho | GET | `/echo/candidates/batch` | 前端 | 复习多个到期义项 |
-| ContextEcho | POST | `/echo/attempts` | 前端 | 用户作答后 |
+| ContextEcho | POST | `/practice/sessions` | 前端 | 开始新语境或复测 |
+| ContextEcho | POST | `/practice/sessions/{id}/answers` | 前端 | 按选项提交待判分答案 |
 
 字段细节见 [API 契约](./API.md)，判定逻辑见 [差异化功能算法](./ALGORITHM.md)。
 
@@ -137,7 +136,7 @@
 
 ## 7. 联调验收清单
 
-- [ ] 空库执行 `python -m alembic -c backend/alembic.ini upgrade head`，创建 10 张业务表
+- [ ] 空库执行 `python -m alembic -c backend/alembic.ini upgrade head`，检查当前迁移版本
 - [ ] 文章入库后调用 `POST /echo/sentences`，返回的 `indexed` 与提交句数一致
 - [ ] 调用 `POST /lexicon/annotate`（`persist=true`）后，`sense-marks` 能返回标记
 - [ ] 词义判定为歧义时，`sense_key` 为 `null`，且不产生 `sense-marks` 记录
@@ -146,12 +145,12 @@
 - [ ] 删除文章后，`GET /mastery/{word_sense_id}` 仍返回原有掌握度
 - [ ] 同一句子作答后，再次 `GET /echo/candidates` 不再返回该句
 
-可执行版本：`python scripts/demo_differentiation.py` 用内存数据库跑完整动线，不触碰本地数据库。
+自动验收使用 `python -m pytest backend/tests`，通过临时或内存数据库验证阅读、词义退潮、练习和复测。
 
 ## 8. 已知限制
 
 - 完整 ECDICT 由 `EcdictDictionary` 读取本地 SQLite，不随仓库分发。下载 `ecdict.csv` 后运行 `python scripts/import_ecdict.py ecdict.csv --target data/ecdict.db`，再设置 `YUELANE_ECDICT_PATH`。内置词典子集由 `scripts/build_bundled_dictionary.py` 从同一份 CSV 生成，遵守上游 MIT 许可。
 - ECDICT 的英文释义被用作区分线索，属于近似匹配；当一个词有多个义项且上下文没有足够线索时仍返回歧义，不自动猜测。
-- TideMap 的切屏判断依赖停留时长上限的推断，不是 `Page Visibility API` 的真实事件。前端若能上报可见性，应改为显式标记。
+- 阅读器在标签页隐藏时暂停段落停留计时。TideMap 同时过滤异常时长。
 - 没有时间衰减：长期不复习的词掌握度不会自然下降，待接入 FSRS 复习记录后补充。
-- 本地版为单用户形态，服务端使用预置本地用户；认证与多用户隔离属于 Phase 3，本模块未定义相关接口。
+- 本地使用档案 ID，托管模式使用服务端会话验证后的账户 ID。管理与部署方式见[部署说明](./DEPLOYMENT.md)。

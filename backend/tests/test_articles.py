@@ -143,7 +143,7 @@ def test_full_text_feed_refresh_and_combined_filters(client, monkeypatch):
             raise TimeoutError
         return """<rss xmlns:content="http://purl.org/rss/1.0/modules/content/"><channel>
           <item><title>A field report</title><link>https://source.example/report</link>
-          <content:encoded><![CDATA[<p>Clean text.</p><script>Hidden</script><p>Second paragraph.</p>]]></content:encoded></item>
+          <content:encoded><![CDATA[<p><img src="/covers/field-report.jpg" width="800"></p><p>Clean text.</p><script>Hidden</script><p>Second paragraph.</p>]]></content:encoded></item>
           <item><title>Excerpt only</title><link>https://source.example/excerpt</link><description>Preview.</description></item>
         </channel></rss>"""
 
@@ -156,6 +156,8 @@ def test_full_text_feed_refresh_and_combined_filters(client, monkeypatch):
     assert len(records) == 1
     article = records[0]
     assert article["original_url"] == "https://source.example/report"
+    assert article["cover_url"] == "https://source.example/covers/field-report.jpg"
+    assert article["cover"]["src"] == "https://source.example/covers/field-report.jpg"
     assert client.get(BASE, params={**filters, "duration": "long"}).json()["items"] == []
     assert client.get(BASE, params={"origin": "imported"}).json()["items"] == []
     path = f'{BASE}/{article["id"]}'
@@ -176,8 +178,36 @@ def test_discovery_migration_keeps_existing_imports_and_progress(client):
     command.upgrade(config, "head")
     existing = client.get(path).json()
     assert existing["origin"] == "imported" and existing["group_id"] is None
+    assert existing["difficulty_score"] == created["difficulty_score"]
     assert existing["paragraphs"] == created["paragraphs"]
     assert existing["reading"] == {**position, "bookmarked": True}
+
+
+def test_discovery_matches_difficulty_to_each_profile(client):
+    simple = client.post(BASE, json={
+        "title": "A day at sea", "text": "The sea is calm. We can take a boat.",
+    }).json()
+    advanced = client.post(BASE, json={
+        "title": "A study of inference",
+        "text": "Competing interpretations of environmental instability frequently underestimate interconnected mechanisms, intergenerational consequences, and methodological uncertainty across observational disciplines.",
+    }).json()
+    other = client.post("/api/v1/users", json={"name": "进阶读者"}).json()
+    headers = {"X-Yuelane-User": str(other["id"])}
+    with get_session_factory()() as db:
+        db.get(User, 1).settings = {"survey": {"level_index": "0"}}
+        db.get(User, other["id"]).settings = {"survey": {"level_index": "3"}}
+        db.commit()
+
+    assert simple["difficulty"] == "easy"
+    assert advanced["difficulty"] == "advanced"
+    assert client.get(f"{BASE}/discovery").json()["recommended"]["id"] == simple["id"]
+    matched = client.get(f"{BASE}/discovery", headers=headers).json()
+    assert matched["recommended"]["id"] == advanced["id"]
+    assert matched["recommendation_reason"] == "按你填写的阅读水平匹配难度。"
+
+    progress = {"paragraph_index": 0, "paragraph_offset": 1, "fraction": 1}
+    client.put(f"{BASE}/{advanced['id']}/progress", json=progress, headers=headers).raise_for_status()
+    assert client.get(f"{BASE}/discovery", headers=headers).json()["recommended"]["id"] == simple["id"]
 
 
 def test_import_indexes_sentences_and_opening_marks_senses(client):
