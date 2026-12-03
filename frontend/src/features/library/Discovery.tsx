@@ -1,7 +1,8 @@
-import { useEffect, useState } from "react";
-import { ArrowUpRight, Bookmark, FileText, RefreshCw, X } from "lucide-react";
+import { useState } from "react";
+import { ArrowUpRight, Bookmark, FileText, RefreshCw } from "lucide-react";
 import { Tabs } from "../../components/Tabs";
-import { ActionLink, Button, Icon, IconButton, SelectControl } from "../../components/Controls";
+import { ActionLink, Button, Icon, SelectControl } from "../../components/Controls";
+import { useToast } from "../../components/Toast";
 import { articleHref, DIFFICULTIES, refreshOnlineArticles, TOPICS } from "../../lib/articles";
 import type { ArticleSummary, Difficulty, Duration } from "../../lib/articles";
 import { titleLanguage } from "../../lib/articleTitle";
@@ -13,21 +14,14 @@ import type { DiscoveryLibrary } from "./useDiscovery";
 const themes = [["", "全部"], ...Object.entries(TOPICS)] as const;
 const durations = { short: "不到 5 分钟", medium: "5–10 分钟", long: "超过 10 分钟" } as const;
 
-export function Discovery({ library, onImport, onBookmark, isBookmarking, bookmarkError }: {
+export function Discovery({ library, onImport, onBookmark, isBookmarking }: {
   library: DiscoveryLibrary;
   onImport: () => void;
   onBookmark: (article: ArticleSummary) => void;
   isBookmarking: boolean;
-  bookmarkError: string;
 }) {
+  const notify = useToast();
   const [refreshing, setRefreshing] = useState(false);
-  const [refreshStatus, setRefreshStatus] = useState<{ message: string; failed: boolean } | null>(null);
-
-  useEffect(() => {
-    if (!refreshStatus || refreshStatus.failed) return;
-    const timer = window.setTimeout(() => setRefreshStatus(null), 3500);
-    return () => window.clearTimeout(timer);
-  }, [refreshStatus]);
   const recommended = library.reading.data?.recommended;
   const continuation = library.reading.data?.continuation;
   const recommendationReason = library.reading.data?.recommendation_reason;
@@ -36,17 +30,14 @@ export function Discovery({ library, onImport, onBookmark, isBookmarking, bookma
   async function refresh() {
     if (refreshing) return;
     setRefreshing(true);
-    setRefreshStatus(null);
     try {
       const result = await refreshOnlineArticles();
-      setRefreshStatus({
-        message: (result.added ? "新增 " + result.added + " 篇文章。" : "没有新增文章。")
-          + (result.failed ? " 有 " + result.failed + " 个来源暂时无法更新。" : ""),
-        failed: result.failed > 0,
-      });
+      const summary = result.added ? `新增 ${result.added} 篇文章。` : "没有新增文章。";
+      notify(summary + (result.failed ? ` 有 ${result.failed} 个来源暂时无法更新。` : ""),
+        result.failed ? "info" : "success");
       library.reload();
     } catch {
-      setRefreshStatus({ message: "外刊暂时无法更新，请重试。", failed: true });
+      notify("外刊暂时无法更新，请重试。", "error");
     } finally {
       setRefreshing(false);
     }
@@ -76,7 +67,6 @@ export function Discovery({ library, onImport, onBookmark, isBookmarking, bookma
                 <Icon icon={Bookmark} />{feature.reading.bookmarked ? "已收藏" : "收藏"}
               </Button>
             </div>
-            {bookmarkError && <p className="error-text" role="alert">{bookmarkError}</p>}
           </> : library.reading.failed
             ? <div className="list-message"><p role="alert">今日推荐暂时无法载入。</p><Button onClick={library.reload}>重试</Button></div>
             : library.reading.data ? <div className="discovery-start">
@@ -102,24 +92,18 @@ export function Discovery({ library, onImport, onBookmark, isBookmarking, bookma
         {library.reading.data?.feeds_configured && <Button variant="ghost" onClick={() => void refresh()}
           busy={refreshing} disabled={refreshing}><Icon icon={RefreshCw} />更新外刊</Button>}
       </div>
-      <div className="refresh-status-region" role="status" aria-live="polite" aria-atomic="true">
-        {refreshStatus && <div className="refresh-status">
-          <span>{refreshStatus.message}</span>
-          {refreshStatus.failed && <IconButton icon={X} label="关闭更新提示" onClick={() => setRefreshStatus(null)} />}
-        </div>}
-      </div>
       <div className="catalog-filters">
         <Tabs role="tablist" label="文章主题" value={library.topic} idPrefix="topic"
           ariaControls="browse-results"
           items={themes.map(([value, label]) => ({ id: value, label }))}
           onChange={(value) => library.changeTopic(value as DiscoveryLibrary["topic"])} />
         <div className="catalog-controls">
-          <label>难度<SelectControl className="difficulty-filter" value={library.difficulty}
+          <label>难度<SelectControl variant="toolbar" className="difficulty-filter" value={library.difficulty}
             onChange={(event) => library.changeDifficulty(event.target.value as Difficulty | "")}>
             <option value="">不限</option>
             {Object.entries(DIFFICULTIES).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
           </SelectControl></label>
-          <label>阅读时长<SelectControl className="duration-filter" value={library.duration}
+          <label>阅读时长<SelectControl variant="toolbar" className="duration-filter" value={library.duration}
             onChange={(event) => library.changeDuration(event.target.value as Duration | "")}>
             <option value="">不限</option>
             {Object.entries(durations).map(([value, label]) => <option key={value} value={value}>{label}</option>)}

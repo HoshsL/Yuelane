@@ -1,4 +1,5 @@
-import { Button, SelectControl } from "../../components/Controls";
+import { useToast } from "../../components/Toast";
+import { Button, SelectControl, Input, TextArea } from "../../components/Controls";
 import { Tabs } from "../../components/Tabs";
 import { useMemo, useState } from "react";
 import type { FormEvent } from "react";
@@ -29,13 +30,13 @@ function Paragraphs({ text }: { text: string }) {
 }
 
 export function MirrorRead() {
+  const notify = useToast();
   const [title, setTitle] = useState("");
   const [text, setText] = useState("");
   const [level, setLevel] = useState<"A2" | "B1" | "B2">("B1");
   const [view, setView] = useState<ViewMode>("simplified");
   const [analysis, setAnalysis] = useState<MirrorAnalysis | null>(null);
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
 
   const wordCount = useMemo(
     () => text.trim().split(/\s+/).filter(Boolean).length,
@@ -45,7 +46,6 @@ export function MirrorRead() {
   const generate = async (event: FormEvent) => {
     event.preventDefault();
     setLoading(true);
-    setError("");
     try {
       const result = await apiPost<MirrorAnalysis>("/labs/mirror/read", {
         title,
@@ -55,7 +55,7 @@ export function MirrorRead() {
       setAnalysis(result);
       setView("simplified");
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "生成失败，请重试。");
+      notify(caught instanceof Error ? caught.message : "生成失败，请重试。", "error");
     } finally {
       setLoading(false);
     }
@@ -73,7 +73,7 @@ export function MirrorRead() {
         <div className="field-grid">
           <div className="field">
             <label htmlFor="mirror-title">文章标题</label>
-            <input className="input"
+            <Input
               id="mirror-title"
               value={title}
               onChange={(event) => setTitle(event.target.value)}
@@ -101,7 +101,7 @@ export function MirrorRead() {
             <label htmlFor="mirror-text">英文正文</label>
             <span>{wordCount} 词</span>
           </div>
-          <textarea className="input"
+          <TextArea
             id="mirror-text"
             value={text}
             onChange={(event) => setText(event.target.value)}
@@ -119,7 +119,7 @@ export function MirrorRead() {
           </Button>
         </div>
       </form>
-      {error ? <StatusMessage tone="error">{error}</StatusMessage> : null}
+
 
       {analysis ? (
         <div className="mirror-result">

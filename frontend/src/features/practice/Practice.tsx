@@ -1,6 +1,7 @@
+import { useToast } from "../../components/Toast";
 import { useEffect, useRef, useState } from "react";
 import { BookOpen, Check, CircleHelp, FileCheck2, ListChecks } from "lucide-react";
-import { ActionLink, Button, Icon } from "../../components/Controls";
+import { ActionLink, Button, Icon, Radio } from "../../components/Controls";
 import { Tabs } from "../../components/Tabs";
 import { ApiError } from "../../lib/api";
 import { practiceLabels, startPractice, submitPractice } from "../../lib/practice";
@@ -30,6 +31,7 @@ const empty: Record<PracticeKind, string> = {
 };
 
 export function Practice() {
+  const notify = useToast();
   const [kind, setKind] = useState<PracticeKind>("reading");
   const [exercise, setExercise] = useState<PracticeExercise | null>(null);
   const [reading, setReading] = useState(false);
@@ -37,7 +39,6 @@ export function Practice() {
   const [result, setResult] = useState<PracticeSubmission | null>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
-  const [error, setError] = useState("");
   const title = useRef<HTMLHeadingElement>(null);
 
   useEffect(() => {
@@ -49,14 +50,12 @@ export function Practice() {
     setKind(value as PracticeKind);
     setExercise(null);
     setMessage("");
-    setError("");
     setResult(null);
   }
 
   async function begin() {
     setBusy(true);
     setMessage("");
-    setError("");
     try {
       const next = await startPractice(kind);
       setExercise(next);
@@ -65,7 +64,7 @@ export function Practice() {
       setResult(null);
       if (!next) setMessage(empty[kind]);
     } catch (reason) {
-      setError(reason instanceof ApiError ? reason.message : "练习暂时无法载入，请重试。");
+      notify(reason instanceof ApiError ? reason.message : "练习暂时无法载入，请重试。", "error");
     } finally {
       setBusy(false);
     }
@@ -75,11 +74,10 @@ export function Practice() {
     event.preventDefault();
     if (!exercise || busy || selections.includes(-1)) return;
     setBusy(true);
-    setError("");
     try {
       setResult(await submitPractice(exercise.id, selections));
     } catch (reason) {
-      setError(reason instanceof ApiError ? reason.message : "答案未能保存，请重试。");
+      notify(reason instanceof ApiError ? reason.message : "答案未能保存，请重试。", "error");
     } finally {
       setBusy(false);
     }
@@ -123,13 +121,12 @@ export function Practice() {
             <legend>{exercise.questions.length > 1 ? `${questionIndex + 1}. ` : ""}{question.prompt}</legend>
             <blockquote lang="en">{question.context}</blockquote>
             <div className="practice-options">
-              {question.options.map((option, index) => <label className="practice-option" key={option}>
-                <input type="radio" name={`question-${questionIndex}`} value={index}
+              {question.options.map((option, index) => <Radio className="practice-option" key={option} name={`question-${questionIndex}`} value={index}
                   checked={selections[questionIndex] === index}
                   onChange={() => setSelections((answers) => answers.map((answer, i) => i === questionIndex ? index : answer))}
-                  required />
+                  required>
                 <span>{option}</span>
-              </label>)}
+              </Radio>)}
             </div>
           </fieldset>)}
           <Button type="submit" variant="primary" busy={busy} disabled={busy || selections.includes(-1)}>提交答案</Button>
@@ -155,7 +152,7 @@ export function Practice() {
           </li>)}
         </ol>
       </div>}
-      {error && <p className="error-text practice-description" role="alert">{error}</p>}
+
     </section>
   </StudyPage>;
 }

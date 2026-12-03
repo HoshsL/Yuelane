@@ -1,4 +1,5 @@
-import { Button } from "../../components/Controls";
+import { useToast } from "../../components/Toast";
+import { Button, Input, TextArea } from "../../components/Controls";
 import { useState } from "react";
 import type { FormEvent } from "react";
 import { apiPost } from "../../lib/api";
@@ -38,11 +39,11 @@ function emptyReport(index: number): PerspectiveReport {
 }
 
 export function Perspective() {
+  const notify = useToast();
   const [event, setEvent] = useState("");
   const [reports, setReports] = useState(() => [emptyReport(1), emptyReport(2)]);
   const [analysis, setAnalysis] = useState<PerspectiveAnalysis | null>(null);
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
   const ready = event.trim().length >= 4 && reports.every(
     (report) => report.source.trim() && report.title.trim() && report.text.trim().length >= 40,
   );
@@ -62,7 +63,6 @@ export function Perspective() {
   const compare = async (formEvent: FormEvent) => {
     formEvent.preventDefault();
     setLoading(true);
-    setError("");
     try {
       const result = await apiPost<PerspectiveAnalysis>(
         "/labs/perspective/compare",
@@ -70,7 +70,7 @@ export function Perspective() {
       );
       setAnalysis(result);
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "对比失败，请重试。");
+      notify(caught instanceof Error ? caught.message : "对比失败，请重试。", "error");
     } finally {
       setLoading(false);
     }
@@ -87,7 +87,7 @@ export function Perspective() {
       <form className="lab-input-panel" onSubmit={compare}>
         <div className="field">
           <label htmlFor="perspective-event">共同事件</label>
-          <input className="input"
+          <Input
             id="perspective-event"
             value={event}
             onChange={(inputEvent) => setEvent(inputEvent.target.value)}
@@ -102,7 +102,7 @@ export function Perspective() {
               <legend>报道 {index + 1}</legend>
               <div className="field">
                 <label htmlFor={`${report.id}-source`}>来源</label>
-                <input className="input"
+                <Input
                   id={`${report.id}-source`}
                   value={report.source}
                   maxLength={120}
@@ -114,7 +114,7 @@ export function Perspective() {
               </div>
               <div className="field">
                 <label htmlFor={`${report.id}-title`}>标题</label>
-                <input className="input"
+                <Input
                   id={`${report.id}-title`}
                   value={report.title}
                   maxLength={300}
@@ -126,7 +126,7 @@ export function Perspective() {
               </div>
               <div className="field">
                 <label htmlFor={`${report.id}-text`}>报道正文</label>
-                <textarea className="input"
+                <TextArea
                   id={`${report.id}-text`}
                   value={report.text}
                   rows={7}
@@ -151,7 +151,7 @@ export function Perspective() {
           </Button>
         </div>
       </form>
-      {error ? <StatusMessage tone="error">{error}</StatusMessage> : null}
+
 
       {analysis ? (
         <div className="perspective-result">

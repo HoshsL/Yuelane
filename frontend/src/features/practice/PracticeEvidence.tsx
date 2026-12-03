@@ -1,5 +1,6 @@
 import { useEffect, useId, useState } from "react";
-import { ActionLink } from "../../components/Controls";
+import { ArrowRight } from "lucide-react";
+import { ActionLink, Icon } from "../../components/Controls";
 import { localDay } from "../../lib/learning";
 import { loadPracticeHistory, practiceLabels } from "../../lib/practice";
 import type { PracticeKind, PracticeResult } from "../../lib/practice";
@@ -24,7 +25,7 @@ export function PracticeEvidence({ from }: { from?: string }) {
   return <section className="report-band practice-evidence" aria-labelledby={heading}>
     <div className="section-heading">
       <h2 className="section-title" id={heading}>独立阅读记录</h2>
-      <ActionLink href="/practice" variant="secondary">去练习</ActionLink>
+      <ActionLink href="/practice" variant="secondary">去练习<Icon icon={ArrowRight} /></ActionLink>
     </div>
     {failed ? <p role="alert" className="muted">练习记录暂时无法载入。</p>
       : !records ? <p role="status" className="muted">正在载入练习记录…</p>

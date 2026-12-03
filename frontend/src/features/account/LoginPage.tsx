@@ -1,25 +1,26 @@
+import { useToast } from "../../components/Toast";
 import { useState } from "react";
 import type { FormEvent } from "react";
 import { Brand } from "../../components/Brand";
-import { Button } from "../../components/Controls";
+import { Button, Input } from "../../components/Controls";
 import { signIn } from "../../lib/accounts";
 import { ApiError } from "../../lib/api";
 
 export function LoginPage() {
+  const notify = useToast();
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
+
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (busy) return;
     const values = new FormData(event.currentTarget);
-    setError("");
     setBusy(true);
     try {
       await signIn(String(values.get("handle") ?? ""), String(values.get("password") ?? ""));
       window.location.reload();
     } catch (reason) {
-      setError(reason instanceof ApiError ? reason.message : "登录未完成，请重试。");
+      notify(reason instanceof ApiError ? reason.message : "登录未完成，请重试。", "error");
       setBusy(false);
     }
   }
@@ -35,12 +36,12 @@ export function LoginPage() {
       <p className="muted">请使用管理员提供的账户。</p>
       <form className="account-form" onSubmit={(event) => void submit(event)}>
         <label className="field">账户名
-          <input className="input" name="handle" autoComplete="username" maxLength={48} required />
+          <Input name="handle" autoComplete="username" maxLength={48} required />
         </label>
         <label className="field">密码
-          <input className="input" name="password" type="password" autoComplete="current-password" maxLength={256} required />
+          <Input name="password" type="password" autoComplete="current-password" maxLength={256} required />
         </label>
-        {error && <p className="error-text" role="alert">{error}</p>}
+
         <Button variant="primary" type="submit" busy={busy} disabled={busy}>登录</Button>
       </form>
     </div>

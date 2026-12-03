@@ -1,6 +1,6 @@
 import type { CSSProperties } from "react";
 import { Minus, Plus } from "lucide-react";
-import { IconButton, SelectControl } from "../../components/Controls";
+import { IconButton, SelectControl, SurfaceButton } from "../../components/Controls";
 
 const key = "yuelane.reader.settings";
 const fonts = ["serif", "sans"] as const;
@@ -74,8 +74,8 @@ function Choices<T extends string | number>({ label, options, selected, onSelect
       <legend>{label}</legend>
       <div className="setting-choices">
         {options.map((option) => (
-          <button type="button" key={option.value} aria-pressed={option.value === selected}
-            onClick={() => onSelect(option.value)}>{option.label}</button>
+          <SurfaceButton type="button" key={option.value} aria-pressed={option.value === selected}
+            onClick={() => onSelect(option.value)}>{option.label}</SurfaceButton>
         ))}
       </div>
     </fieldset>
@@ -84,7 +84,7 @@ function Choices<T extends string | number>({ label, options, selected, onSelect
 
 export function RateSelect({ rate, setRate }: { rate: VoiceRate; setRate: (rate: VoiceRate) => void }) {
   return (
-    <SelectControl className="rate-input" aria-label="朗读语速" value={rate}
+    <SelectControl variant="toolbar" className="rate-input" aria-label="朗读语速" value={rate}
       onChange={(event) => setRate(Number(event.target.value) as VoiceRate)}>
       {rates.map((value) => <option key={value} value={value}>{value.toFixed(1)}×</option>)}
     </SelectControl>
@@ -120,11 +120,11 @@ export function ReaderSettings({ settings, mobile, onChange }: {
         <legend>主题</legend>
         <div className="reading-themes">
           {(Object.keys(themes) as ReadingTheme[]).map((theme) => (
-            <button type="button" key={theme} aria-pressed={settings.theme === theme}
+            <SurfaceButton type="button" key={theme} aria-pressed={settings.theme === theme}
               onClick={() => onChange({ ...settings, theme })}>
               <span className="theme-swatch" data-reading-theme={theme} aria-hidden="true" />
               {themes[theme]}
-            </button>
+            </SurfaceButton>
           ))}
         </div>
       </fieldset>

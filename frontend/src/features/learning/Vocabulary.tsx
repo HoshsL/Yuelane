@@ -1,8 +1,9 @@
+import { useToast } from "../../components/Toast";
 import { Tabs } from "../../components/Tabs";
 import { useEffect, useId, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { ArrowUpRight, ChevronDown, Plus } from "lucide-react";
-import { ActionLink, Button, Icon, Modal, SearchInput, SelectControl } from "../../components/Controls";
+import { ActionLink, Button, Icon, Modal, SearchInput, SelectControl, Input, TextArea, SurfaceButton } from "../../components/Controls";
 import { ResultsMotion } from "../../components/ResultsMotion";
 import { articleHref } from "../../lib/articles";
 import { ApiError } from "../../lib/api";
@@ -71,7 +72,7 @@ export function Vocabulary({ active }: { active: boolean }) {
   const [limit, setLimit] = useState(6);
   const [overlay, setOverlay] = useState<"add" | "details" | "remove">();
   const [selected, setSelected] = useState<number>();
-  const [problem, setProblem] = useState("");
+  const notify = useToast();
   const [busy, setBusy] = useState(false);
   const search = useRef<HTMLInputElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -113,9 +114,9 @@ export function Vocabulary({ active }: { active: boolean }) {
     const body = new FormData(event.currentTarget);
     const term = String(body.get("term") ?? "").trim();
     const definition = String(body.get("definition") ?? "").trim();
-    if (!term || !definition) { setProblem("请填写单词和释义。"); return; }
+    if (!term || !definition) { notify("请填写单词和释义。", "error"); return; }
     if (entries.some((entry) => entry.term.toLowerCase() === term.toLowerCase())) {
-      setProblem("这个单词已经在生词本中。");
+      notify("这个单词已经在生词本中。", "error");
       return;
     }
     setBusy(true);
@@ -124,8 +125,9 @@ export function Vocabulary({ active }: { active: boolean }) {
       setQuery(""); setFilter("全部"); setSource(""); setSort("recent"); setLimit(6);
       notebook.refresh();
       close();
+      notify("单词已收进生词本。", "success");
     } catch (reason) {
-      setProblem(reason instanceof ApiError ? reason.message : "未能添加，请稍后再试。");
+      notify(reason instanceof ApiError ? reason.message : "未能添加，请稍后再试。", "error");
     } finally {
       setBusy(false);
     }
@@ -137,8 +139,9 @@ export function Vocabulary({ active }: { active: boolean }) {
       await dropWord(entry.id);
       setOverlay(undefined);
       notebook.refresh();
+      notify("单词已移出。", "success");
     } catch (reason) {
-      setProblem(reason instanceof ApiError ? reason.message : "未能移除，请稍后再试。");
+      notify(reason instanceof ApiError ? reason.message : "未能移除，请稍后再试。", "error");
     } finally {
       setBusy(false);
     }
@@ -150,11 +153,11 @@ export function Vocabulary({ active }: { active: boolean }) {
       await setMasteryLevel(entry.id, manualValues[level]);
       notebook.refresh();
     } catch (reason) {
-      setProblem(reason instanceof ApiError ? reason.message : "掌握度未保存。");
+      notify(reason instanceof ApiError ? reason.message : "掌握度未保存。", "error");
     }
   }
 
-  const addButton = <Button variant="primary" onClick={() => { setProblem(""); setOverlay("add"); }}>
+  const addButton = <Button variant="primary" onClick={() => { setOverlay("add"); }}>
     <Icon icon={Plus} />添加单词</Button>;
 
   if (!active) return <StudyPage title="生词本"><StudyLoading /></StudyPage>;
@@ -177,11 +180,11 @@ export function Vocabulary({ active }: { active: boolean }) {
         <div className="word-controls-fields">
           <SearchInput withIcon ref={search} className="word-search" aria-label="搜索生词" placeholder="搜索生词或语境" value={query}
             onChange={(event) => { setQuery(event.target.value); setLimit(6); }} />
-          <SelectControl className="word-source" aria-label="按来源筛选" value={source}
+          <SelectControl variant="toolbar" className="word-source" aria-label="按来源筛选" value={source}
             onChange={(event) => { setSource(event.target.value); setLimit(6); }}>
             <option value="">全部来源</option>{sources.map((value) => <option key={value} value={value}>{value}</option>)}
           </SelectControl>
-          <SelectControl className="word-order" aria-label="生词排序" value={sort}
+          <SelectControl variant="toolbar" className="word-order" aria-label="生词排序" value={sort}
             onChange={(event) => { setSort(event.target.value); setLimit(6); }}>
             <option value="recent">最近添加</option><option value="alphabetical">按字母排序</option>
           </SelectControl>
@@ -192,13 +195,13 @@ export function Vocabulary({ active }: { active: boolean }) {
         <div className="catalog-page-enter" key={JSON.stringify([filter, source, sort, query])}>
           {visible.length ? <ul className="word-ledger" id={id}>
             {visible.map((word) => <li key={word.id}>
-              <button type="button" className="word-row" onClick={() => { setProblem(""); setSelected(word.id); setOverlay("details"); }} aria-haspopup="dialog">
+              <SurfaceButton type="button" className="word-row" onClick={() => { setSelected(word.id); setOverlay("details"); }} aria-haspopup="dialog">
                 <span className="word-entry"><strong lang="en">{word.term}</strong><small>{[word.pronunciation, word.part].filter(Boolean).join(" · ")}</small></span>
                 <span className="word-definition">{word.definition}</span>
                 <span className="word-evidence">{word.context && <em><WordContext word={word} /></em>}
                   <small>{[word.source, word.added.slice(5)].filter(Boolean).join(" · ")}</small></span>
                 <Mastery level={word.level} label={word.levelLabel} /><Icon icon={ArrowUpRight} />
-              </button>
+              </SurfaceButton>
             </li>)}
           </ul> : <div className="section-empty study-empty"><p>没有匹配的词。</p>
             <Button variant="ghost" onClick={() => { setQuery(""); setSource(""); setFilter("全部"); }}>清除筛选</Button></div>}
@@ -209,9 +212,9 @@ export function Vocabulary({ active }: { active: boolean }) {
     </>}
     {overlay === "add" && <Modal title="添加单词" onClose={() => close()}>
       <form className="import-form" onSubmit={add} ref={(node) => { heading.current = node?.closest("dialog")?.querySelector("h2") ?? null; }}>
-        <label className="field">单词<input className="input" name="term" required maxLength={60} data-initial-focus /></label>
-        <label className="field">释义<textarea className="input" name="definition" required maxLength={180} rows={3} /></label>
-        {problem && <p role="alert" className="error-text">{problem}</p>}
+        <label className="field">单词<Input name="term" required maxLength={60} data-initial-focus /></label>
+        <label className="field">释义<TextArea name="definition" required maxLength={180} rows={3} /></label>
+
         <Button type="submit" variant="primary" busy={busy}>添加</Button>
       </form>
     </Modal>}
@@ -219,7 +222,7 @@ export function Vocabulary({ active }: { active: boolean }) {
       <div className="word-detail" ref={(node) => { heading.current = node?.closest("dialog")?.querySelector("h2") ?? null; }}>
         <div className="word-phonetic" lang="en">{selectedWord.pronunciation} <Pronounce term={selectedWord.term} /></div>
         <label className="word-level-label">辅助等级
-          <SelectControl className="word-order" value={selectedWord.level}
+          <SelectControl variant="toolbar" className="word-order" value={selectedWord.level}
             onChange={(event) => void changeLevel(selectedWord, Number(event.target.value))}>
             {levels.map((label, value) => <option key={label} value={value}>{label}</option>)}
           </SelectControl>

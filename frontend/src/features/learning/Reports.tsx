@@ -46,7 +46,7 @@ function ReportBody({ data, period, setPeriod, theme }: {
       <StudyCalendar data={data} />
       <section className="report-panel" aria-labelledby="ability-heading">
         <div className="section-heading"><h2 className="section-title" id="ability-heading">能力画像</h2><small className="muted">满分 100</small></div>
-        <AbilityRadar skills={data.skills} theme={theme} />
+        <AbilityRadar skills={data.skills} />
       </section>
     </div>
     <ReadingTrend days={shown} theme={theme} />

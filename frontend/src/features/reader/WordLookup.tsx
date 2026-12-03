@@ -1,7 +1,8 @@
+import { useToast } from "../../components/Toast";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { MouseEvent } from "react";
 import { X } from "lucide-react";
-import { Button, IconButton } from "../../components/Controls";
+import { Button, IconButton, Input } from "../../components/Controls";
 import { ApiError } from "../../lib/api";
 import { keepWord, resolveWord, setMasteryLevel } from "../../lib/learning";
 import type { ArticleMark, ResolveResult } from "../../lib/learning";
@@ -66,8 +67,7 @@ type Target = {
 
 type State =
   | { status: "loading" }
-  | { status: "ready"; result: ResolveResult }
-  | { status: "error"; message: string };
+  | { status: "ready"; result: ResolveResult };
 
 export type WordLookup = ReturnType<typeof useWordLookup>;
 
@@ -77,18 +77,17 @@ type LookupOptions = {
 };
 
 export function useWordLookup(article: Article, options: LookupOptions = {}) {
+  const notify = useToast();
   const handlers = useRef(options);
   handlers.current = options;
   const [target, setTarget] = useState<Target | null>(null);
   const [state, setState] = useState<State>({ status: "loading" });
   const [keptAs, setKeptAs] = useState<number | null>(null);
-  const [notice, setNotice] = useState("");
 
   const open = useCallback((surface: string, sentence: string, paragraphIndex: number, x: number, y: number) => {
     const width = Math.min(POPOVER_WIDTH, window.innerWidth - 24);
     const left = Math.min(Math.max(12, x - width / 2), window.innerWidth - width - 12);
     const top = y + POPOVER_HEIGHT > window.innerHeight - 12 ? Math.max(12, y - POPOVER_HEIGHT - 16) : y + 16;
-    setNotice("");
     setKeptAs(null);
     setState({ status: "loading" });
     setTarget({ surface, sentence, paragraphIndex, left, top });
@@ -96,7 +95,6 @@ export function useWordLookup(article: Article, options: LookupOptions = {}) {
 
   const close = useCallback(() => {
     setTarget(null);
-    setNotice("");
   }, []);
 
   const onClick = useCallback((event: MouseEvent<HTMLDivElement>) => {
@@ -128,10 +126,11 @@ export function useWordLookup(article: Article, options: LookupOptions = {}) {
       .catch((error: unknown) => {
         if (!active) return;
         const message = error instanceof ApiError ? error.message : "查词失败，请稍后再试。";
-        setState({ status: "error", message });
+        notify(message, "error");
+        close();
       });
     return () => { active = false; };
-  }, [target]);
+  }, [target, close, notify]);
 
   async function keep(payload: { sense_key?: string; term?: string; definition?: string; pos?: string | null }) {
     if (!target) return;
@@ -144,14 +143,14 @@ export function useWordLookup(article: Article, options: LookupOptions = {}) {
         context: target.sentence,
       });
       setKeptAs(word.word_sense_id);
-      setNotice("已收进生词本，今天复习时会出现。");
+      notify("已收进生词本，今天复习时会出现。", "success");
       handlers.current.onMarksChanged?.();
     } catch (error) {
-      setNotice(error instanceof ApiError ? error.message : "未能收进生词本，请稍后再试。");
+      notify(error instanceof ApiError ? error.message : "未能收进生词本，请稍后再试。", "error");
     }
   }
 
-  return { target, state, keptAs, notice, onClick, close, keep };
+  return { target, state, keptAs, onClick, close, keep };
 }
 
 export function WordPopover({ lookup, onClose, marks, onMarksChanged, onExplain }: {
@@ -162,7 +161,7 @@ export function WordPopover({ lookup, onClose, marks, onMarksChanged, onExplain 
   onExplain: (paragraphIndex: number) => void;
 }) {
   const node = useRef<HTMLDivElement>(null);
-  const { target, state, keptAs, notice } = lookup;
+  const { target, state, keptAs } = lookup;
 
   useEffect(() => {
     if (!target) return;
@@ -192,14 +191,12 @@ export function WordPopover({ lookup, onClose, marks, onMarksChanged, onExplain 
         <IconButton icon={X} label="关闭释义" onClick={onClose} />
       </div>
 
-      {state.status === "loading" && <p className="word-popover-muted">正在查词典…</p>}
-      {state.status === "error" && <p className="word-popover-muted" role="alert">{state.message}</p>}
+      {state.status === "loading" && <p className="word-popover-muted" role="status">正在查词典…</p>}
 
       {state.status === "ready" && <PopoverBody result={state.result} kept={kept} onKeep={lookup.keep}
         mark={state.result.word_sense_id ? marks.get(state.result.word_sense_id) : undefined}
         onMarksChanged={onMarksChanged} />}
 
-      {notice && <p className="word-popover-notice" role="status">{notice}</p>}
       {target.sentence && <blockquote className="word-popover-context" lang="en">{target.sentence}</blockquote>}
       {state.status === "ready" && <SentenceHelp
         key={target.sentence + target.surface}
@@ -259,7 +256,7 @@ function PopoverBody({ result, kept, onKeep, mark, onMarksChanged }: {
     <p className="word-popover-muted">本地词典没有收录 <strong lang="en">{result.surface}</strong>。写一句自己的释义，同样可以收进生词本。</p>
     <label className="field word-popover-field">
       <span className="sr-only">释义</span>
-      <input className="input" value={draft} maxLength={300} placeholder="例如：港口；避风处"
+      <Input value={draft} maxLength={300} placeholder="例如：港口；避风处"
         onChange={(event) => setDraft(event.target.value)} />
     </label>
     <Button variant="primary" disabled={!draft.trim() || kept}

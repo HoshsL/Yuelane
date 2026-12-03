@@ -170,7 +170,7 @@ svg { flex: none; }
 }
 
 .button-label { display: inline-flex; gap: var(--yl-btn-gap); align-items: center; }
-.button-spinner { position: absolute; inset-inline-start: var(--yl-space-2); }
+.button-spinner { display: inline-flex; }
 .button-spinner svg { animation: spin var(--yl-duration-deliberate) linear infinite; }
 .button[aria-busy="true"] { cursor: progress; }
 @keyframes spin { to { transform: rotate(1turn); } }
@@ -261,9 +261,14 @@ svg { flex: none; }
 
 .input:hover:not(:disabled, :read-only), select.input:hover:not(:disabled) { border-color: var(--yl-action-secondary-border-hover); }
 .input:focus-visible { outline-offset: calc(-1 * var(--yl-focus-width)); }
+.input:is([aria-invalid="true"], :user-invalid) { border-color: var(--yl-action-danger); }
 .input:disabled { background: var(--yl-action-disabled-bg); color: var(--yl-action-disabled-fg); border-color: var(--yl-border-default); }
 .input::placeholder { color: var(--yl-input-placeholder); }
 textarea.input { display: block; padding-block: var(--yl-space-2); resize: vertical; }
+
+@media (max-width: 767px) {
+  .input, .button, .icon-button { min-block-size: var(--yl-tap-target-min); }
+}
 
 body:has(dialog[open]) { overflow: hidden; }
 .modal {

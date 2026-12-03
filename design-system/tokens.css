@@ -515,6 +515,11 @@
   --yl-chart-baseline: var(--yl-border-strong);
   --yl-chart-fill-top: rgba(129, 165, 151, 0.24);
   --yl-chart-fill-bottom: rgba(129, 165, 151, 0);
+  --yl-heatmap-0: var(--yl-surface-sunken);
+  --yl-heatmap-1: var(--yl-mastery-1);
+  --yl-heatmap-2: var(--yl-mastery-2);
+  --yl-heatmap-3: var(--yl-mastery-3);
+  --yl-heatmap-4: var(--yl-mastery-4);
 
   --yl-shadow-1: 0 1px 2px rgba(0, 0, 0, 0.32);
   --yl-shadow-2: 0 2px 8px rgba(0, 0, 0, 0.36);

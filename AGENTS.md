@@ -56,6 +56,8 @@ Before work, read `docs/PRODUCT_BRIEF.md`, `docs/FEATURES.md`, `docs/ARCHITECTUR
 
 ## Project design standards
 - Before undertaking design work, consult and strictly follow the current design specifications in `design-system/` that are relevant to the task. This requirement also applies to specifications subsequently added or updated in that directory.
+- Reuse the styled building blocks in `frontend/src/components` before implementing product UI. Ordinary actions, links styled as actions, text inputs, selects, checkboxes, radio options, dialogs and popovers must use the shared controls. Add any missing reusable component or explicit style variant there first, using the semantic tokens, then use it in the feature. Keep feature CSS for layout, content and purpose-specific controls such as calendar cells and flashcards. Native control markup and shared interaction states belong in the component layer.
+- Use the shared lower-right Toast for the result of a user action, including errors, saved changes and unsupported operations. Keep field labels, persistent instructions, loading and empty states in the relevant content. Details associated with a specific control use the shared anchored popover. Verify new variants in light and dark appearance, with keyboard focus and on narrow screens.
 - Do not substitute summaries or excerpts in `AGENTS.md` or other files for consulting the design specifications. If specifications conflict or are unclear, explain the specific issue; do not silently deviate from the specifications or invent confirmed design decisions.
 
 ## Scaffold definition of done

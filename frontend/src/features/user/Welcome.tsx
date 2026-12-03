@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight } from "lucide-react";
-import { Button, Icon } from "../../components/Controls";
+import { Button, Icon, Input, SurfaceButton } from "../../components/Controls";
+import { useToast } from "../../components/Toast";
 import { ApiError } from "../../lib/api";
 import { setCurrentUserId } from "../../lib/currentUser";
-import { createFirstUser, listDictionaryEntries, listPresetFeeds, seedBaseline } from "../../lib/users";
+import { createFirstUser, listDictionaryEntries, listPresetFeeds, readMe, seedBaseline, updateMe } from "../../lib/users";
 import type { FeedSetting, Profile } from "../../lib/users";
 import { FeedPicker } from "./FeedPicker";
 
@@ -72,24 +73,31 @@ async function seedLevel(levelIndex: number) {
 }
 
 /** The opening spread: an editorial poster and a short, skippable interview. */
-export function Welcome({ onDone }: { onDone: (id: number) => void }) {
+export function Welcome({ profile, onDone }: { profile?: Profile; onDone: () => void }) {
+  const notify = useToast();
+  const finalStep = profile ? 4 : 5;
   const [step, setStep] = useState(0);
   const [direction, setDirection] = useState<"forward" | "back">("forward");
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [presets, setPresets] = useState<FeedSetting[]>([]);
   const [selected, setSelected] = useState<string[]>([]);
+  const [selectionEdited, setSelectionEdited] = useState(false);
   const [name, setName] = useState("");
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
   const primary = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     let live = true;
-    listPresetFeeds()
-      .then((feeds) => { if (live) setPresets(feeds); })
-      .catch(() => { if (live) setError("订阅源没能载入，稍后可以在用户页添加。"); });
+    Promise.all([listPresetFeeds(), profile ? readMe() : null])
+      .then(([feeds, identity]) => {
+        if (!live) return;
+        const saved = identity?.feeds_from_profile ? identity.feeds : [];
+        setPresets([...new Map([...feeds, ...saved].map((item) => [item.url, item])).values()]);
+        setSelected(saved.map((item) => item.url));
+      })
+      .catch(() => { if (live) notify("订阅源没能载入，稍后可以在用户页添加。", "error"); });
     return () => { live = false; };
-  }, []);
+  }, [profile, notify]);
 
   useEffect(() => {
     primary.current?.focus({ preventScroll: true });
@@ -98,7 +106,7 @@ export function Welcome({ onDone }: { onDone: (id: number) => void }) {
   const question = QUESTIONS[step - 1];
   const goal = answers.goal;
   const recommended = goal
-    ? presets.filter((feed) => SUGGESTIONS[goal]?.includes(feed.source))
+    ? presets.filter((feed) => SUGGESTIONS[goal]?.includes(feed.source) || selected.includes(feed.url))
     : presets;
 
   function go(delta: number) {
@@ -121,21 +129,21 @@ export function Welcome({ onDone }: { onDone: (id: number) => void }) {
   }
 
   function toggle(url: string) {
+    setSelectionEdited(true);
     setSelected((current) => current.includes(url) ? current.filter((item) => item !== url) : [...current, url]);
   }
 
   async function finish() {
-    if (!name.trim()) return;
+    if (busy || (!profile && !name.trim())) return;
     setBusy(true);
-    setError("");
     try {
       const feeds = presets.filter((feed) => selected.includes(feed.url));
-      const profile: Profile = await createFirstUser({
-        name: name.trim(),
-        survey: answers,
-        feeds,
-      });
-      setCurrentUserId(profile.id);
+      if (profile) {
+        await updateMe({ survey: answers, feeds: selectionEdited ? feeds : undefined, onboarded: true });
+      } else {
+        const created = await createFirstUser({ name: name.trim(), survey: answers, feeds });
+        setCurrentUserId(created.id);
+      }
       const levelIndex = Number(answers.level_index);
       if (Number.isInteger(levelIndex) && levelIndex >= 0 && levelIndex <= 3) {
         try {
@@ -144,9 +152,9 @@ export function Welcome({ onDone }: { onDone: (id: number) => void }) {
           // The profile is usable without a calibrated baseline.
         }
       }
-      onDone(profile.id);
+      onDone();
     } catch (reason) {
-      setError(reason instanceof ApiError ? reason.message : "档案没能建立，请再试一次。");
+      notify(reason instanceof ApiError ? reason.message : "初始调查没能保存，请再试一次。", "error");
       setBusy(false);
     }
   }
@@ -155,7 +163,8 @@ export function Welcome({ onDone }: { onDone: (id: number) => void }) {
     <main className="welcome" id="main-content" tabIndex={-1}
       onKeyDown={(event) => {
         if (event.key !== "Enter" || busy) return;
-        if ((step === 0 || step === 5) && !(event.target instanceof HTMLButtonElement)) {
+        if ((step === 0 || step === finalStep) && !(event.target instanceof HTMLButtonElement) &&
+          !(event.target instanceof HTMLInputElement && event.target.type === "checkbox")) {
           event.preventDefault();
           if (step === 0) go(1); else void finish();
         }
@@ -184,13 +193,15 @@ export function Welcome({ onDone }: { onDone: (id: number) => void }) {
 
       <section className="welcome-panel">
         <div className="welcome-stage" key={`${step}-${direction}`} data-direction={direction}>
-          <div className="welcome-progress" aria-label={`第 ${step + 1} 步，共 6 步`}>
-            {[0, 1, 2, 3, 4, 5].map((index) => <i key={index} data-active={index <= step || undefined} />)}
+          <div className="welcome-progress" role="progressbar" aria-label="初始调查进度"
+            aria-valuemin={1} aria-valuenow={step + 1} aria-valuemax={finalStep + 1}
+            aria-valuetext={`第 ${step + 1} 步，共 ${finalStep + 1} 步`}>
+            {Array.from({ length: finalStep + 1 }, (_, index) => <i key={index} data-active={index <= step || undefined} />)}
           </div>
 
           {step === 0 && <>
-            <p className="welcome-eyebrow">读前小记</p>
-            <h1 className="welcome-statement">在文字之间，<br /><em>读见</em>更广阔的世界。</h1>
+            <p className="welcome-eyebrow">初始调查</p>
+            <h1 className="welcome-statement" tabIndex={-1}>{profile ? `${profile.name}，选定你的阅读起点。` : <>在文字之间，<br />读见更广阔的世界。</>}</h1>
             <p className="welcome-manifest">用真实的英文文章练阅读。遇到生词时按需查阅，随着掌握程度提高，提示会逐步淡出。</p>
             <div className="welcome-dimensions" aria-label="三层价值">
               <span>词义</span><i aria-hidden="true" /><span>句法</span><i aria-hidden="true" /><span>视野</span>
@@ -203,11 +214,11 @@ export function Welcome({ onDone }: { onDone: (id: number) => void }) {
             <h1 className="welcome-question">{question.title}</h1>
             <div className="welcome-options" role="group" aria-label={question.title}>
               {question.options.map((option, index) => (
-                <button key={option} type="button" aria-pressed={answers[question.key] === option}
+                <SurfaceButton key={option} className="choice-control" aria-pressed={answers[question.key] === option}
                   style={{ animationDelay: `${80 + index * 50}ms` }}
                   onClick={() => choose(question.key, option, index)}>
-                  <span>{option}</span><span className="welcome-option-mark" aria-hidden="true" />
-                </button>
+                  <span className="choice-indicator" data-shape="radio" aria-hidden="true" /><span>{option}</span>
+                </SurfaceButton>
               ))}
             </div>
             <Button variant="ghost" className="welcome-secondary" onClick={skipSurvey}>跳过调查</Button>
@@ -224,34 +235,35 @@ export function Welcome({ onDone }: { onDone: (id: number) => void }) {
               describe={(feed) => REASONS[feed.source] ?? "全文订阅源"} />
             <Button variant="ghost" className="welcome-secondary"
               disabled={!recommended.length}
-              onClick={() => setSelected((current) => [...new Set([...current, ...recommended.map((feed) => feed.url)])])}>
+              onClick={() => {
+                setSelectionEdited(true);
+                setSelected((current) => [...new Set([...current, ...recommended.map((feed) => feed.url)])]);
+              }}>
               一键添加全部
             </Button>
           </>}
 
-          {step === 5 && <>
+          {step === 5 && !profile && <>
             <p className="welcome-eyebrow">最后一个问题</p>
             <h1 className="welcome-question">怎么称呼你？</h1>
             <p className="welcome-note">昵称用于区分这台设备上的阅读档案。</p>
-            <input className="welcome-name" value={name} maxLength={60}
+            <Input className="welcome-name" value={name} maxLength={60}
               autoComplete="nickname" placeholder="输入一个昵称"
               aria-label="昵称" onChange={(event) => setName(event.target.value)} />
             <p className="welcome-counter">{name.length} / 60</p>
           </>}
 
-          {error && <p className="error-text" role="alert">{error}</p>}
-
           <footer className="welcome-actions">
-            {step > 0 && <Button variant="ghost" ref={primary} onClick={() => go(-1)}>
+            {step > 0 && <Button variant="ghost" ref={primary} disabled={busy} onClick={() => go(-1)}>
               <Icon icon={ArrowLeft} size={16} />上一步</Button>}
             {step === 0
               ? <Button variant="primary" ref={primary} onClick={() => go(1)}>
                 开始<Icon icon={ArrowRight} size={16} /></Button>
-              : step === 4
+              : step === 4 && !profile
                 ? <Button variant="primary" ref={primary} onClick={() => go(1)}>
                   下一步<Icon icon={ArrowRight} size={16} /></Button>
-                : step === 5
-                  ? <Button variant="primary" ref={primary} busy={busy} disabled={!name.trim()}
+                : step === finalStep
+                  ? <Button variant="primary" ref={primary} busy={busy} disabled={!profile && !name.trim()}
                       onClick={() => void finish()}>
                     进入阅澜<Icon icon={ArrowRight} size={16} /></Button>
                   : null}

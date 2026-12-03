@@ -1,8 +1,9 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { ComponentProps, MouseEvent } from "react";
 import { ArrowLeft, Bookmark, List, Pause, Play, Settings2, Volume2, X } from "lucide-react";
-import { ActionLink, Button, Icon, IconButton } from "../../components/Controls";
+import { ActionLink, Button, Icon, IconButton, SurfaceButton } from "../../components/Controls";
 import { SkipLink } from "../../components/SkipLink";
+import { useToast } from "../../components/Toast";
 import { TOPICS } from "../../lib/articles";
 import type { Article } from "../../lib/articles";
 import { titleLanguage } from "../../lib/articleTitle";
@@ -56,15 +57,15 @@ function ReaderControl({ text, icon, ...props }: ComponentProps<typeof IconButto
   );
 }
 
-export function Reader({ article, settings, setSettings, onBack, onBookmark, isBookmarking, bookmarkError }: {
+export function Reader({ article, settings, setSettings, onBack, onBookmark, isBookmarking }: {
   article: Article;
   settings: Preferences;
   setSettings: (settings: Preferences) => void;
   onBack: (event: MouseEvent<HTMLAnchorElement>) => void;
   onBookmark: () => void;
   isBookmarking: boolean;
-  bookmarkError: string;
 }) {
+  const notify = useToast();
   const body = useRef<HTMLDivElement>(null);
   const panelNode = useRef<HTMLDivElement>(null);
   const opener = useRef<HTMLElement | null>(null);
@@ -82,6 +83,16 @@ export function Reader({ article, settings, setSettings, onBack, onBookmark, isB
     .sort((a, b) => b.difficulty_signal - a.difficulty_signal).slice(0, 3);
   useReadingTime(article);
   const playing = !!speech.current;
+
+  useEffect(() => {
+    if (!speech.error) return;
+    notify(speech.error, "error");
+    speech.clearError();
+  }, [speech.error, notify]);
+
+  useEffect(() => {
+    if (progress.saveFailed) notify("阅读进度未保存。", "error", { label: "重试", run: progress.retry });
+  }, [progress.saveFailed, notify]);
 
   useEffect(() => {
     const media = window.matchMedia("(max-width: 767px)");
@@ -212,7 +223,7 @@ export function Reader({ article, settings, setSettings, onBack, onBookmark, isB
                     const signal = signalByParagraph.get(position);
                     return (
                       <li key={position}>
-                        <button type="button" onClick={() => { closePanel(false); scrollToParagraph(position); }}>
+                        <SurfaceButton type="button" onClick={() => { closePanel(false); scrollToParagraph(position); }}>
                           <span>第 {position + 1} 段</span>
                           <span className="toc-text" lang="en">{text}</span>
                           {signal && signal.difficulty_signal > 0 && (
@@ -221,7 +232,7 @@ export function Reader({ article, settings, setSettings, onBack, onBookmark, isB
                               <i style={{ width: `${Math.round(signal.difficulty_signal * 100)}%` }} />
                             </span>
                           )}
-                        </button>
+                        </SurfaceButton>
                       </li>
                     );
                   })}
@@ -230,13 +241,6 @@ export function Reader({ article, settings, setSettings, onBack, onBookmark, isB
           </div>
         )}
       </header>
-      {(speech.error || bookmarkError || progress.saveFailed) && (
-        <div className="reader-status" role="status">
-          <span>{speech.error || bookmarkError || "阅读进度未保存。"}</span>
-          {speech.error && <IconButton icon={X} label="关闭朗读提示" onClick={speech.clearError} />}
-          {!speech.error && !bookmarkError && <Button variant="ghost" onClick={progress.retry}>重试</Button>}
-        </div>
-      )}
 
       <main id="main-content" className="reader-main" tabIndex={-1}>
         <article className="reading-article" style={preferenceStyle(settings)}>

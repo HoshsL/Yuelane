@@ -33,6 +33,7 @@ export function updateMe(payload: {
   level_baseline?: Record<string, unknown>;
   feeds?: FeedSetting[];
   ai?: Record<string, string>;
+  survey?: Record<string, string>;
   onboarded?: boolean;
 }) {
   return apiPatch<Me>("/users/me", payload);

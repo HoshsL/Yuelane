@@ -1,6 +1,7 @@
+import { useToast } from "../../components/Toast";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowRight, X } from "lucide-react";
-import { ActionLink, Button, Icon, IconLink } from "../../components/Controls";
+import { ActionLink, Button, Icon, IconLink, SurfaceButton } from "../../components/Controls";
 import { ApiError } from "../../lib/api";
 import { gradeCard, loadForecast, loadReviewQueue } from "../../lib/learning";
 import type { ReviewCard } from "../../lib/learning";
@@ -75,7 +76,7 @@ export function Review({ active }: { active: boolean }) {
     <section className="report-band" aria-labelledby="review-practice">
       <div className="section-heading">
         <h2 className="section-title" id="review-practice">语境重逢与复测</h2>
-        <ActionLink href="/practice" variant="secondary">去练习</ActionLink>
+        <ActionLink href="/practice" variant="secondary">去练习<Icon icon={ArrowRight} /></ActionLink>
       </div>
     </section>
   </StudyPage>;
@@ -102,7 +103,7 @@ function ReviewDeck({ cards }: { cards: ReviewCard[] }) {
   const [departing, setDeparting] = useState(false);
   const [remembered, setRemembered] = useState(0);
   const [elapsed, setElapsed] = useState(0);
-  const [failure, setFailure] = useState("");
+  const notify = useToast();
   const startedAt = useRef(Date.now());
   const advance = useRef<number | undefined>(undefined);
   const grading = useRef(false);
@@ -125,7 +126,6 @@ function ReviewDeck({ cards }: { cards: ReviewCard[] }) {
   const grade = useCallback(async (value: number) => {
     if (!word || !ready || grading.current) return;
     grading.current = true;
-    setFailure("");
     try {
       await gradeCard(word.card_id, value + RATING_OFFSET);
       if (value >= 2) setRemembered((count) => count + 1);
@@ -137,9 +137,9 @@ function ReviewDeck({ cards }: { cards: ReviewCard[] }) {
       }, prefersReducedMotion() ? 0 : 160);
     } catch (reason) {
       grading.current = false;
-      setFailure(reason instanceof ApiError ? reason.message : "这次评分没有保存，请再试一次。");
+      notify(reason instanceof ApiError ? reason.message : "这次评分没有保存，请再试一次。", "error");
     }
-  }, [cards.length, index, ready, word]);
+  }, [cards.length, index, notify, ready, word]);
 
   function onKey(event: React.KeyboardEvent) {
     if (event.metaKey || event.ctrlKey || event.altKey || event.nativeEvent.isComposing) return;
@@ -172,11 +172,11 @@ function ReviewDeck({ cards }: { cards: ReviewCard[] }) {
             }}>
             <div className="review-card-inner">
               <div className="review-face review-front" inert={flipped} aria-hidden={flipped || undefined}>
-                <button type="button" className="review-reveal" ref={face} onClick={() => setFlipped(true)}>
+                <SurfaceButton type="button" className="review-reveal" ref={face} onClick={() => setFlipped(true)}>
                   <strong lang="en">{word.term}</strong><span>{word.phonetic ?? ""}</span>
                   <em><WordContext word={word} masked /></em>
                   <small>点击或按空格查看释义</small>
-                </button>
+                </SurfaceButton>
                 <Pronounce term={word.term} />
               </div>
               <div className="review-face review-back" inert={!flipped} aria-hidden={!flipped || undefined}>
@@ -195,7 +195,7 @@ function ReviewDeck({ cards }: { cards: ReviewCard[] }) {
             ref={value === 0 ? firstRating : undefined} data-rating={value} onClick={() => void grade(value)}
             aria-keyshortcuts={String(value + 1)}><span>{label}</span><small>{word.intervals[value]}</small></Button>)}
         </div>
-        {failure && <p className="review-keyboard error-text" role="alert">{failure}</p>}
+
         <p className="review-keyboard muted">空格翻面 · 1–4 评价 · Esc 退出</p>
       </> : <section className="review-summary content-change">
         <h2 className="page-title">{cards.length ? "今日复习完成" : "今天没有待复习的词"}</h2>

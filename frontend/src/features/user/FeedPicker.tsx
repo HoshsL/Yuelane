@@ -1,3 +1,4 @@
+import { Checkbox } from "../../components/Controls";
 import { DIFFICULTIES, TOPICS } from "../../lib/articles";
 import type { Difficulty, Topic } from "../../lib/articles";
 import type { FeedSetting } from "../../lib/users";
@@ -17,13 +18,12 @@ export function FeedPicker({ feeds, selected, onToggle, describe = describeFeed 
   return <ul className="feed-list">
     {feeds.map((feed) => (
       <li key={feed.url}>
-        <label className="feed-option">
-          <input type="checkbox" checked={selected.includes(feed.url)} onChange={() => onToggle(feed.url)} />
+        <Checkbox className="feed-option" checked={selected.includes(feed.url)} onChange={() => onToggle(feed.url)}>
           <span className="feed-copy">
             <strong>{feed.source}</strong>
             <small>{describe(feed)}</small>
           </span>
-        </label>
+        </Checkbox>
       </li>
     ))}
   </ul>;

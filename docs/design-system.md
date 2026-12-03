@@ -209,7 +209,7 @@ const button = cva("inline-flex items-center justify-center ...", {
 | Hover | `--yl-action-secondary-border-hover` | `#FFFFFF` | — |
 | Focus | 2px `--yl-focus-ring` | `#FFFFFF` | 内描边与控件边缘重合 |
 | Filled | `#7E8C82` | `#FFFFFF` | — |
-| Error | `#B96E60` | `#FFFFFF` | 下方 12px 处 12/18 `#8A4A3E` 说明 |
+| Error | `--yl-action-danger` | `--yl-input-bg` | 保留焦点与错误描边，提交反馈使用统一 Toast |
 | Disabled | `#DDE3DC` | `#E9ECE7` | 文字 `#8B958E` |
 | Readonly | `#DDE3DC` | `#F3F7F3` | 无 hover 变化 |
 
@@ -490,6 +490,12 @@ Input 的专用变体，用于全局搜索与列表筛选。
 
 - 与触发元素间距 8px；空间不足时自动翻转。
 - 移动端：宽度 ≥ 360 的 Popover 改为底部抽屉。
+
+日期详情使用共享锚点浮层。浮层贴近触发日期格，靠近屏幕边缘时翻转或收进可视区域。关闭按钮和 Escape 将焦点还给触发日期。
+
+#### 操作反馈
+
+已保存、校验失败、服务暂不可用等操作结果使用同一视口右下角 Toast。常驻说明、页面空态和加载状态随对应内容展示。Toast 具备关闭按钮与状态播报，在对话框内提交时仍能看见和关闭。
 
 ---
 

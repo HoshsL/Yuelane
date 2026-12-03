@@ -67,6 +67,8 @@
   display: block;
   max-width: 760px;
   margin-bottom: var(--yl-space-8);
+  padding-block-start: var(--yl-space-4);
+  border-block-start: 2px solid var(--yl-border-strong);
 }
 
 .labs-workspace .eyebrow {

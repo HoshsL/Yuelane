@@ -1,5 +1,4 @@
 const STORAGE_KEY = "yuelane.user";
-export const USER_CHANGED = "yuelane:user-changed";
 
 export function currentUserId(): number {
   const value = Number(localStorage.getItem(STORAGE_KEY));
@@ -8,7 +7,6 @@ export function currentUserId(): number {
 
 export function setCurrentUserId(id: number): void {
   localStorage.setItem(STORAGE_KEY, String(id));
-  window.dispatchEvent(new Event(USER_CHANGED));
 }
 
 export function userHeaders(): Record<string, string> {

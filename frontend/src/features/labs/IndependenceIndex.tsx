@@ -1,4 +1,5 @@
-import { Button } from "../../components/Controls";
+import { useToast } from "../../components/Toast";
+import { Button, Input } from "../../components/Controls";
 import { useEffect, useMemo, useState } from "react";
 import type { FormEvent } from "react";
 import { apiGet, apiPost } from "../../lib/api";
@@ -8,7 +9,6 @@ import type {
 } from "../../types/labs";
 import {
   SectionHeading,
-  StatusMessage,
 } from "./shared";
 import { PracticeEvidence } from "../practice/PracticeEvidence";
 
@@ -172,13 +172,13 @@ function TrendChart({ items }: { items: IndependenceResult[] }) {
 }
 
 export function IndependenceIndex() {
+  const notify = useToast();
   const [values, setValues] = useState<Partial<Record<keyof IndependenceMetrics, string>>>({});
   const hasValues = METRIC_FIELDS.every(({ key }) => values[key]?.trim());
   const [note, setNote] = useState("");
   const [result, setResult] = useState<IndependenceResult | null>(null);
   const [history, setHistory] = useState<IndependenceResult[]>([]);
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
 
   useEffect(() => {
     apiGet<{ items: IndependenceResult[] }>("/labs/independence/history?limit=12")
@@ -204,7 +204,6 @@ export function IndependenceIndex() {
       assistance_dependency: Number(values.assistance_dependency),
     };
     setLoading(true);
-    setError("");
     try {
       const next = await apiPost<IndependenceResult>(
         "/labs/independence/assess",
@@ -222,7 +221,7 @@ export function IndependenceIndex() {
       );
       setNote("");
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "提交失败，请重试。");
+      notify(caught instanceof Error ? caught.message : "提交失败，请重试。", "error");
     } finally {
       setLoading(false);
     }
@@ -246,7 +245,7 @@ export function IndependenceIndex() {
           {METRIC_FIELDS.map((field) => (
             <div className="field metric-field" key={field.key}>
               <label htmlFor={`metric-${field.key}`}>{field.label}（{field.unit}）</label>
-              <input className="input"
+              <Input
                 id={`metric-${field.key}`}
                 type="number"
                 min={field.min}
@@ -265,7 +264,7 @@ export function IndependenceIndex() {
           ))}
           <div className="field">
             <label htmlFor="independence-note">备注（可选）</label>
-            <input className="input"
+            <Input
               id="independence-note"
               value={note}
               onChange={(event) => setNote(event.target.value)}
@@ -313,7 +312,7 @@ export function IndependenceIndex() {
               <p>提交本次观测值后显示能力画像。</p>
             </div>
           )}
-          {error ? <StatusMessage tone="error">{error}</StatusMessage> : null}
+
         </div>
       </div>
 

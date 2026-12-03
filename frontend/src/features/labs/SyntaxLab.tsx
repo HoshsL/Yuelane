@@ -1,4 +1,5 @@
-import { Button } from "../../components/Controls";
+import { useToast } from "../../components/Toast";
+import { Button, TextArea, SurfaceButton } from "../../components/Controls";
 import { useMemo, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
 import { analyzeSyntax } from "../../lib/labs";
@@ -10,7 +11,6 @@ import type {
 } from "../../types/labs";
 import {
   SectionHeading,
-  StatusMessage,
 } from "./shared";
 
 function roleAt(analysis: SyntaxAnalysis, position: number): SpanRole {
@@ -65,7 +65,7 @@ function SentenceMarkup({
     }
     if (folded.has(clause.id)) {
       parts.push(
-        <button
+        <SurfaceButton
           className="folded-clause"
           key={clause.id}
           type="button"
@@ -73,7 +73,7 @@ function SentenceMarkup({
           aria-label={`展开 ${clause.label} 从句`}
         >
           {clause.label} · 已折叠
-        </button>,
+        </SurfaceButton>,
       );
     } else {
       addText(clause.start, clause.end, clause.id);
@@ -105,11 +105,11 @@ function DependencyTree({ nodes, depth = 0 }: { nodes: DependencyNode[]; depth?:
 }
 
 export function SyntaxLab() {
+  const notify = useToast();
   const [sentence, setSentence] = useState("");
   const [analysis, setAnalysis] = useState<SyntaxAnalysis | null>(null);
   const [foldedIds, setFoldedIds] = useState<Set<string>>(new Set());
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
 
   const modifierClauses = useMemo(
     () =>
@@ -121,13 +121,12 @@ export function SyntaxLab() {
   const analyze = async (event: FormEvent) => {
     event.preventDefault();
     setLoading(true);
-    setError("");
     try {
       const result = await analyzeSyntax(sentence);
       setAnalysis(result);
       setFoldedIds(new Set());
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "解析失败，请重试。");
+      notify(caught instanceof Error ? caught.message : "解析失败，请重试。", "error");
     } finally {
       setLoading(false);
     }
@@ -155,7 +154,7 @@ export function SyntaxLab() {
       />
       <form className="lab-input-panel" onSubmit={analyze}>
         <label htmlFor="syntax-input">英文句子</label>
-        <textarea className="input"
+        <TextArea
           id="syntax-input"
           value={sentence}
           onChange={(event) => setSentence(event.target.value)}
@@ -171,7 +170,7 @@ export function SyntaxLab() {
           </Button>
         </div>
       </form>
-      {error ? <StatusMessage tone="error">{error}</StatusMessage> : null}
+
 
       {analysis ? (
         <div className="analysis-layout syntax-layout">
@@ -234,7 +233,7 @@ export function SyntaxLab() {
             <h3>从句结构</h3>
             <div className="clause-list">
               {modifierClauses.map((clause) => (
-                <button
+                <SurfaceButton
                   className={`clause-item ${folded.has(clause.id) ? "is-folded" : ""}`}
                   key={clause.id}
                   type="button"
@@ -244,7 +243,7 @@ export function SyntaxLab() {
                   <span className="eyebrow">{clause.label}</span>
                   <span>{clause.text}</span>
                   <small>{folded.has(clause.id) ? "展开这一层" : "折叠这一层"}</small>
-                </button>
+                </SurfaceButton>
               ))}
             </div>
             <h3>依存关系</h3>

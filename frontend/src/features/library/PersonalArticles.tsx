@@ -1,18 +1,18 @@
+import { useToast } from "../../components/Toast";
 import { Tabs } from "../../components/Tabs";
 import { useState } from "react";
 import type { FormEvent } from "react";
 import { Plus } from "lucide-react";
-import { Button, Icon, SelectControl } from "../../components/Controls";
+import { Button, Icon, SelectControl, Input } from "../../components/Controls";
 import { ApiError, createGroup, moveToGroup } from "../../lib/articles";
 import type { ArticleSummary } from "../../lib/articles";
 import { ArticleList } from "./ArticleList";
 import type { DiscoveryLibrary } from "./useDiscovery";
 
 export function PersonalArticles({ library, onImport }: { library: DiscoveryLibrary; onImport: () => void }) {
+  const notify = useToast();
   const [creating, setCreating] = useState(false);
   const [pending, setPending] = useState(false);
-  const [message, setMessage] = useState("");
-  const [notice, setNotice] = useState("");
   const grouped = library.shelf === "imported";
   const groups = library.groups.data;
 
@@ -21,15 +21,15 @@ export function PersonalArticles({ library, onImport }: { library: DiscoveryLibr
     const name = String(new FormData(event.currentTarget).get("name") ?? "").trim();
     if (!name || pending) return;
     setPending(true);
-    setMessage("");
-    setNotice("");
+
+
     try {
       const created = await createGroup(name);
       library.reload();
       setCreating(false);
-      setNotice("已创建「" + created.name + "」。");
+      notify("已创建「" + created.name + "」。", "success");
     } catch (error) {
-      setMessage(error instanceof ApiError && error.status === 409 ? "这个分组名称已经存在。" : "分组未保存，请重试。");
+      notify(error instanceof ApiError && error.status === 409 ? "这个分组名称已经存在。" : "分组未保存，请重试。", "error");
     } finally {
       setPending(false);
     }
@@ -37,14 +37,14 @@ export function PersonalArticles({ library, onImport }: { library: DiscoveryLibr
 
   async function move(article: ArticleSummary, value: string) {
     setPending(true);
-    setMessage("");
-    setNotice("");
+
+
     try {
       await moveToGroup(article.id, value ? Number(value) : null);
       library.reload();
-      setNotice("文章分组已更新。");
+      notify("文章分组已更新。", "success");
     } catch {
-      setMessage("文章分组未更新，请重试。");
+      notify("文章分组未更新，请重试。", "error");
     } finally {
       setPending(false);
     }
@@ -64,7 +64,7 @@ export function PersonalArticles({ library, onImport }: { library: DiscoveryLibr
         onChange={(id) => library.changeShelf(id as "imported" | "saved")} />
       {groups && <div className="catalog-controls shelf-controls" data-hidden={!grouped || undefined} inert={!grouped}>
         <label>分组
-          <SelectControl className="group-filter" value={library.group ?? ""} onChange={(event) => library.changeGroup(
+          <SelectControl variant="toolbar" className="group-filter" value={library.group ?? ""} onChange={(event) => library.changeGroup(
             event.target.value === "" ? undefined : Number(event.target.value)
           )}>
             <option value="">全部分组</option>
@@ -81,17 +81,17 @@ export function PersonalArticles({ library, onImport }: { library: DiscoveryLibr
       <p role="alert">无法载入分组。</p><Button onClick={library.reload}>重试</Button>
     </div>}
     {grouped && creating && <form className="group-editor content-change" onSubmit={addGroup}>
-      <label className="field">分组名称<input className="input" name="name" maxLength={48} required /></label>
+      <label className="field">分组名称<Input name="name" maxLength={48} required /></label>
       <Button type="submit" variant="primary" busy={pending} disabled={pending}>创建</Button>
-      <Button disabled={pending} onClick={() => { setCreating(false); setMessage(""); }}>取消</Button>
+      <Button disabled={pending} onClick={() => { setCreating(false); }}>取消</Button>
     </form>}
-    {grouped && message && <p role="alert" className="error-text">{message}</p>}
-    {grouped && notice && <p role="status" className="discovery-note">{notice}</p>}
+
+
     <ArticleList {...library.personal} setOffset={library.setShelfOffset}
       empty={grouped ? (library.group === undefined ? "还没有导入文章。" : "这个分组还没有文章。") : "还没有收藏文章。"}
       retry={library.reload} origin={library.personal.saved}
       actions={!library.personal.saved && groups?.length ? (item) =>
-        <SelectControl className="article-group" value={item.group_id ?? ""} disabled={pending || library.personal.pending}
+        <SelectControl variant="toolbar" className="article-group" value={item.group_id ?? ""} disabled={pending || library.personal.pending}
           aria-label={"为 " + item.title + " 选择分组"} onChange={(event) => void move(item, event.target.value)}>
           <option value="">未分组</option>
           {groups.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}

@@ -1,3 +1,4 @@
+import { useToast } from "../../components/Toast";
 import { useId, useState } from "react";
 import { Button } from "../../components/Controls";
 import { ApiError } from "../../lib/api";
@@ -16,10 +17,10 @@ export function SentenceHelp({ sentence, surface, senseKey, onExplain }: {
   onExplain: () => void;
 }) {
   const id = useId();
+  const notify = useToast();
   const [expanded, setExpanded] = useState<Help["kind"] | null>(null);
   const [help, setHelp] = useState<Help | null>(null);
   const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState<{ text: string; error: boolean } | null>(null);
 
   async function open(kind: Help["kind"]) {
     if (busy) return;
@@ -28,7 +29,6 @@ export function SentenceHelp({ sentence, surface, senseKey, onExplain }: {
       return;
     }
     setExpanded(kind);
-    setMessage(null);
     if (help?.kind === kind) return;
     setBusy(true);
     try {
@@ -40,10 +40,9 @@ export function SentenceHelp({ sentence, surface, senseKey, onExplain }: {
       }
       onExplain();
     } catch (reason) {
-      setMessage({
-        text: reason instanceof ApiError ? reason.message : "暂时无法获取解释，请再试一次。",
-        error: !(reason instanceof ApiError && reason.status === 501),
-      });
+      notify(reason instanceof ApiError ? reason.message : "暂时无法获取解释，请再试一次。",
+        reason instanceof ApiError && reason.status === 501 ? "info" : "error");
+      setExpanded(null);
     } finally {
       setBusy(false);
     }
@@ -58,8 +57,6 @@ export function SentenceHelp({ sentence, surface, senseKey, onExplain }: {
     </div>
     <div id={id} hidden={expanded === null}>
       {busy && <p className="word-popover-muted" role="status">正在载入…</p>}
-      {message && <p className={message.error ? "error-text" : "word-popover-muted"}
-        role={message.error ? "alert" : "status"}>{message.text}</p>}
       {expanded === "syntax" && help?.kind === "syntax" && <>
         <p className="word-popover-muted">本地句法 · 主干</p>
         <blockquote className="word-popover-context" lang="en">{help.result.main_clause}</blockquote>
