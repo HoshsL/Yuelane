@@ -53,6 +53,7 @@ export function PersonalArticles({ library, onImport }: { library: DiscoveryLibr
   return <section className="catalog" aria-labelledby="personal-title">
     <div className="section-heading">
       <div>
+        <span className="section-eyebrow">MY ARCHIVE</span>
         <h2 className="section-title" id="personal-title">我的文章</h2>
         <p className="discovery-note">粘贴英文正文，即可保存为自己的读本。</p>
       </div>

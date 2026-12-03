@@ -14,8 +14,8 @@ const ranges = [{ label: "近 7 天", length: 7 }, { label: "近 30 天", length
 
 export function Reports({ data, loading, theme }: { data: StudyReport | null; loading: boolean; theme: "light" | "dark" }) {
   const [period, setPeriod] = useState(1);
-  if (loading) return <StudyPage title="学习报告"><StudyLoading /></StudyPage>;
-  if (!data) return <StudyPage title="学习报告">
+  if (loading) return <StudyPage title="学习报告" eyebrow="READING JOURNAL"><StudyLoading /></StudyPage>;
+  if (!data) return <StudyPage title="学习报告" eyebrow="READING JOURNAL">
     <StudyEmpty href="/">学习报告暂时不可用。请确认本地服务已启动。</StudyEmpty>
   </StudyPage>;
   return <ReportBody data={data} period={period} setPeriod={setPeriod} theme={theme} />;
@@ -31,7 +31,7 @@ function ReportBody({ data, period, setPeriod, theme }: {
   const newWords = shown.reduce((sum, day) => sum + day.words, 0);
   const reviewed = shown.reduce((sum, day) => sum + day.reviewed, 0);
   const retained = shown.reduce((sum, day) => sum + day.retained, 0);
-  return <StudyPage title="学习报告"
+  return <StudyPage title="学习报告" eyebrow="READING JOURNAL"
     aside={<Tabs label="报告周期" value={String(period)}
       items={ranges.map(({ label }, index) => ({ id: String(index), label }))}
       onChange={(id) => setPeriod(Number(id))} />}>

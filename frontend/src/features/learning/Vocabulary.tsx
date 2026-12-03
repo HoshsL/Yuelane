@@ -160,12 +160,12 @@ export function Vocabulary({ active }: { active: boolean }) {
   const addButton = <Button variant="primary" onClick={() => { setOverlay("add"); }}>
     <Icon icon={Plus} />添加单词</Button>;
 
-  if (!active) return <StudyPage title="生词本"><StudyLoading /></StudyPage>;
-  if (notebook.error) return <StudyPage title="生词本">
+  if (!active) return <StudyPage title="生词本" eyebrow="VOCABULARY NOTEBOOK"><StudyLoading /></StudyPage>;
+  if (notebook.error) return <StudyPage title="生词本" eyebrow="VOCABULARY NOTEBOOK">
     <StudyEmpty href="/">生词本暂时不可用。请确认本地服务已启动。</StudyEmpty>
   </StudyPage>;
 
-  return <StudyPage title="生词本" aside={!notebook.loading && !counts?.all && addButton}>
+  return <StudyPage title="生词本" eyebrow="VOCABULARY NOTEBOOK" aside={!notebook.loading && !counts?.all && addButton}>
     {notebook.loading && !notebook.page ? <StudyLoading /> : !counts?.all ? <StudyEmpty>生词本还没有词条。阅读时点一个词就能收进来。</StudyEmpty> : <>
       <div className="study-stat-strip">
         <span>全部 <strong>{counts.all}</strong></span>

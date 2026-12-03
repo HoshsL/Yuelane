@@ -80,13 +80,16 @@ export function Discovery({ library, onImport, onBookmark, isBookmarking }: {
         </div>
         {feature?.cover && <img className="article-cover" src={feature.cover.src}
           srcSet={feature.cover.srcSet} sizes="(max-width: 767px) 90vw, 548px" width={1104} height={736}
-          alt={feature.cover.alt} fetchPriority="high" />}
+          alt={feature.cover.alt} fetchPriority="high" referrerPolicy="no-referrer" />}
       </section>
     </div>
 
     <section className="catalog" aria-labelledby="browse-title">
       <div className="section-heading">
-        <h2 className="section-title" id="browse-title">分类浏览</h2>
+        <div>
+          <span className="section-eyebrow">BROWSE BY TOPIC</span>
+          <h2 className="section-title" id="browse-title">分类浏览</h2>
+        </div>
         {library.reading.data?.feeds_configured && <Button variant="ghost" onClick={() => void refresh()}
           busy={refreshing} disabled={refreshing}><Icon icon={RefreshCw} />更新外刊</Button>}
       </div>

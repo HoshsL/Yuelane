@@ -175,10 +175,10 @@ svg { flex: none; }
 .button[aria-busy="true"] { cursor: progress; }
 @keyframes spin { to { transform: rotate(1turn); } }
 
-.button[data-variant="primary"] { background: var(--yl-action-primary); color: var(--yl-action-primary-fg); }
-.button[data-variant="primary"]:hover:not([aria-disabled="true"], :disabled) { background: var(--yl-action-primary-hover); }
-.button[data-variant="primary"]:active:not([aria-disabled="true"], :disabled) { background: var(--yl-action-primary-active); }
-.button[data-variant="primary"]:disabled { background: var(--yl-action-primary-disabled); color: var(--yl-action-disabled-fg); }
+.button[data-variant="primary"] { background: var(--yl-action-primary); color: var(--yl-action-primary-fg); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 1px 2px rgba(23, 38, 31, 0.12); }
+.button[data-variant="primary"]:hover:not([aria-disabled="true"], :disabled) { background: var(--yl-action-primary-hover); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 2px 4px rgba(23, 38, 31, 0.14); }
+.button[data-variant="primary"]:active:not([aria-disabled="true"], :disabled) { background: var(--yl-action-primary-active); box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.12); }
+.button[data-variant="primary"]:disabled { background: var(--yl-action-primary-disabled); color: var(--yl-action-disabled-fg); box-shadow: none; }
 .button[data-variant="danger"] {
   border-color: var(--yl-action-danger);
   background: var(--yl-action-danger-bg);
@@ -193,6 +193,7 @@ svg { flex: none; }
   background: var(--yl-action-secondary-bg);
   color: var(--yl-action-secondary-fg);
   border-color: var(--yl-action-secondary-border);
+  box-shadow: var(--yl-shadow-1);
 }
 .button[data-variant="secondary"]:hover:not([aria-disabled="true"], :disabled) {
   background: var(--yl-action-secondary-bg-hover);
@@ -256,7 +257,8 @@ svg { flex: none; }
   font-size: var(--yl-text-body-size);
   line-height: var(--yl-text-body-lh);
   font-weight: var(--yl-weight-regular);
-  transition: background-color var(--yl-motion-hover), border-color var(--yl-motion-hover), color var(--yl-motion-hover);
+  box-shadow: inset 0 1px 2px rgba(23, 38, 31, 0.04);
+  transition: background-color var(--yl-motion-hover), border-color var(--yl-motion-hover), color var(--yl-motion-hover), box-shadow var(--yl-motion-hover);
 }
 
 .input:hover:not(:disabled, :read-only), select.input:hover:not(:disabled) { border-color: var(--yl-action-secondary-border-hover); }
@@ -272,6 +274,7 @@ textarea.input { display: block; padding-block: var(--yl-space-2); resize: verti
 
 body:has(dialog[open]) { overflow: hidden; }
 .modal {
+  position: relative;
   width: min(calc(100% - 2 * var(--yl-gutter-mobile)), var(--yl-measure-narrow));
   max-width: none;
   max-height: calc(100dvh - 2 * var(--yl-gutter-mobile));
@@ -284,6 +287,15 @@ body:has(dialog[open]) { overflow: hidden; }
   border-radius: var(--yl-radius-xl);
   background: var(--yl-surface-raised);
   box-shadow: var(--yl-shadow-4);
+}
+.modal:not(.mobile-sheet, .word-drawer)::before {
+  content: "";
+  position: absolute;
+  z-index: 0;
+  inset: var(--yl-space-2);
+  border: 1px solid var(--yl-border-subtle);
+  border-radius: calc(var(--yl-radius-xl) - var(--yl-space-1));
+  pointer-events: none;
 }
 .modal[open] { animation: dialog-in var(--yl-motion-dialog) both; }
 .modal.mobile-sheet[open] { animation: settle-up var(--yl-motion-overlay) both; }

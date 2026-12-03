@@ -56,13 +56,13 @@ function useReviewQueue(active: boolean) {
 export function Review({ active }: { active: boolean }) {
   const { queue, loading, error } = useReviewQueue(active);
 
-  if (!active || (loading && !queue)) return <StudyPage title="复习"><StudyLoading /></StudyPage>;
-  if (error) return <StudyPage title="复习">
+  if (!active || (loading && !queue)) return <StudyPage title="复习" eyebrow="REVIEW"><StudyLoading /></StudyPage>;
+  if (error) return <StudyPage title="复习" eyebrow="REVIEW">
     <StudyEmpty href="/">复习数据暂时不可用。请确认本地服务已启动。</StudyEmpty>
   </StudyPage>;
 
   const due = queue?.due ?? 0;
-  return <StudyPage title="复习">
+  return <StudyPage title="复习" eyebrow="REVIEW">
     <section className="review-entry" aria-labelledby="review-plan">
       <h2 className="review-entry-label" id="review-plan">今日待复习</h2>
       {queue ? <>
@@ -85,11 +85,11 @@ export function Review({ active }: { active: boolean }) {
 export function ReviewSession({ active }: { active: boolean }) {
   const { queue, loading, error } = useReviewQueue(active);
 
-  if (!active || (loading && !queue)) return <StudyPage title="复习会话"><StudyLoading /></StudyPage>;
-  if (error) return <StudyPage title="复习会话">
+  if (!active || (loading && !queue)) return <StudyPage title="复习会话" eyebrow="REVIEW SESSION"><StudyLoading /></StudyPage>;
+  if (error) return <StudyPage title="复习会话" eyebrow="REVIEW SESSION">
     <StudyEmpty href="/review" action="返回复习">复习数据暂时不可用。</StudyEmpty>
   </StudyPage>;
-  if (!queue?.cards.length) return <StudyPage title="复习会话">
+  if (!queue?.cards.length) return <StudyPage title="复习会话" eyebrow="REVIEW SESSION">
     <StudyEmpty href="/review" action="返回复习">今天没有待复习的词。</StudyEmpty>
   </StudyPage>;
 

@@ -16,6 +16,14 @@
   backdrop-filter: blur(12px);
   transition: background-color var(--yl-motion-enter);
 }
+.reader-bar::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 2px;
+  height: 1px;
+  background: var(--yl-border-subtle);
+  pointer-events: none;
+}
 .reader-bar-inner {
   display: flex;
   align-items: center;
@@ -29,6 +37,7 @@
   overflow: hidden;
   color: var(--yl-text-link);
   font-size: var(--yl-text-body-s-size);
+  letter-spacing: 0.08em;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -72,14 +81,29 @@
   --reader-default-leading: calc(32 / 19);
   width: min(100%, var(--reader-user-width, var(--yl-container-reading)));
   margin-inline: auto;
-  padding-block: var(--yl-space-16) var(--yl-space-24);
+  padding-block: var(--yl-space-12) var(--yl-space-24);
+}
+.article-heading {
+  position: relative;
+  padding-block-start: var(--yl-space-5);
+  border-block-start: 3px double var(--yl-border-mid);
+}
+.article-heading::before {
+  content: "";
+  position: absolute;
+  inset: -3px auto auto 0;
+  width: 56px;
+  height: 3px;
+  background: var(--yl-reader-text);
+  opacity: 0.82;
 }
 .reader-title {
   font-family: var(--yl-font-serif);
-  font-size: var(--yl-text-display-m-size);
-  line-height: var(--yl-text-display-m-lh);
+  font-size: clamp(34px, 4vw, 46px);
+  line-height: 1.16;
   font-weight: var(--yl-text-display-m-weight);
-  letter-spacing: var(--yl-text-display-m-ls);
+  letter-spacing: -0.018em;
+  text-wrap: balance;
   overflow-wrap: anywhere;
 }
 .reader-title:lang(zh-CN) { font-family: var(--yl-font-sans); letter-spacing: normal; }
@@ -88,23 +112,33 @@
   color: var(--yl-reader-text-secondary);
   font: var(--yl-text-article-lead-size) / var(--yl-text-article-lead-lh) var(--yl-font-serif);
 }
-.article-heading .article-meta { margin-top: var(--yl-space-6); color: var(--yl-reader-text-secondary); }
+.article-heading .article-meta { margin-top: var(--yl-space-6); color: var(--yl-reader-text-secondary); letter-spacing: 0.04em; }
 .article-heading::after, .article-end {
   display: block;
   content: "";
-  width: var(--yl-space-12);
+  width: var(--yl-space-16);
   margin-block-start: var(--yl-space-6);
-  border-top: 1px solid var(--yl-border-strong);
+  border-top: 1px solid var(--yl-border-accent);
 }
+.article-end { border-top: 3px double var(--yl-border-mid); }
 .article-body {
   margin-top: var(--yl-space-6);
   font-family: var(--reader-user-font, var(--yl-font-serif));
   font-size: var(--reader-body-size);
   line-height: var(--reader-user-line, calc(var(--reader-body-size) * var(--reader-default-leading)));
   letter-spacing: var(--yl-text-article-ls);
-  text-align: start;
+  text-align: justify;
   hyphens: auto;
   overflow-wrap: anywhere;
+}
+.article-body > p:first-of-type::first-letter {
+  float: left;
+  margin: var(--yl-space-1) var(--yl-space-2) 0 0;
+  color: var(--yl-reader-text);
+  font-family: var(--yl-font-serif);
+  font-size: 3.2em;
+  line-height: 0.82;
+  opacity: 0.92;
 }
 .article-body > p + p { margin-top: var(--yl-space-6); }
 .article-body, .article-body > p { scroll-margin-top: calc(var(--reader-bar-size) + var(--yl-space-4)); }
@@ -124,6 +158,7 @@
   overflow: auto;
   overscroll-behavior: contain;
   border: 1px solid var(--yl-popover-border);
+  border-block-start: 3px double var(--yl-border-mid);
   border-radius: var(--yl-popover-radius);
   background: var(--yl-popover-bg);
   box-shadow: var(--yl-popover-shadow);
@@ -221,12 +256,15 @@
 .reading-time-hint {
   position: fixed;
   inset: auto var(--page-gutter) calc(var(--yl-space-6) + env(safe-area-inset-bottom)) auto;
-  padding: var(--yl-space-2);
-  animation: fade-in var(--yl-motion-enter), fade-out var(--yl-motion-exit) 4s forwards;
-  pointer-events: none;
-  background: var(--yl-reader-bg);
+  padding: var(--yl-space-2) var(--yl-space-3);
+  border: 1px solid var(--yl-border-default);
+  background: var(--yl-surface-raised);
+  box-shadow: var(--yl-shadow-2);
   color: var(--yl-reader-text-secondary);
   font-size: var(--yl-text-caption-size);
+  letter-spacing: 0.08em;
+  animation: fade-in var(--yl-motion-enter), fade-out var(--yl-motion-exit) 4s forwards;
+  pointer-events: none;
 }
 .speech-bar {
   position: fixed;
@@ -237,7 +275,7 @@
   align-items: center;
   min-height: calc(var(--yl-btn-height-lg) + env(safe-area-inset-bottom));
   padding: 0 var(--page-gutter) env(safe-area-inset-bottom);
-  border-top: 1px solid var(--yl-border-default);
+  border-top: 3px double var(--yl-border-mid);
   background: var(--yl-reader-bg);
   opacity: 0;
   visibility: hidden;
@@ -296,20 +334,21 @@
   padding: var(--yl-popover-padding);
   color: var(--yl-text-primary);
   border: 1px solid var(--yl-popover-border);
+  border-block-start: 3px double var(--yl-border-mid);
   border-radius: var(--yl-popover-radius);
   background: var(--yl-popover-bg);
   box-shadow: var(--yl-popover-shadow);
   animation: dialog-in var(--yl-motion-dialog) both;
 }
 .word-popover-head { display: flex; align-items: center; justify-content: space-between; gap: var(--yl-space-2); }
-.word-popover-term { font-size: var(--yl-text-h3-size); line-height: var(--yl-text-h3-lh); font-weight: var(--yl-weight-semibold); }
+.word-popover-term { font-family: var(--yl-font-serif); font-size: var(--yl-text-h3-size); line-height: var(--yl-text-h3-lh); font-weight: var(--yl-weight-semibold); }
 .word-popover-muted { color: var(--yl-text-secondary); font-size: var(--yl-text-body-s-size); }
 .word-popover-def { font-size: var(--yl-text-body-size); }
 .word-popover-en { color: var(--yl-text-secondary); font-size: var(--yl-text-body-s-size); }
 .word-popover-context {
   margin: 0;
   padding: var(--yl-space-2) var(--yl-space-3);
-  border-inline-start: 2px solid var(--yl-border-control);
+  border-inline-start: 2px solid var(--yl-border-accent);
   color: var(--yl-text-secondary);
   font-size: var(--yl-text-body-s-size);
   line-height: var(--yl-text-body-s-lh);
@@ -338,7 +377,7 @@
 .tide-summary {
   margin-top: var(--yl-space-12);
   padding-top: var(--yl-space-6);
-  border-top: 1px solid var(--yl-border-subtle);
+  border-top: 3px double var(--yl-border-mid);
 }
 .tide-note { margin-top: var(--yl-space-2); color: var(--yl-text-secondary); font-size: var(--yl-text-caption-size); }
 .tide-list { display: grid; gap: var(--yl-space-3); margin-top: var(--yl-space-4); padding: 0; list-style: none; }

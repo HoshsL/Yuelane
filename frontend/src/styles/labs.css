@@ -64,11 +64,20 @@
 }
 
 .labs-workspace .section-heading {
+  position: relative;
   display: block;
   max-width: 760px;
   margin-bottom: var(--yl-space-8);
   padding-block-start: var(--yl-space-4);
-  border-block-start: 2px solid var(--yl-border-strong);
+  border-block-start: 3px double var(--yl-border-mid);
+}
+.labs-workspace .section-heading::before {
+  content: "";
+  position: absolute;
+  inset: -3px auto auto 0;
+  width: 48px;
+  height: 3px;
+  background: var(--yl-action-primary);
 }
 
 .labs-workspace .eyebrow {
@@ -126,8 +135,10 @@
 .labs-workspace .history-section {
   padding: var(--yl-space-6);
   border: 1px solid var(--yl-border-default);
-  border-radius: var(--yl-radius-lg);
+  border-block-start: 2px solid var(--yl-action-primary);
+  border-radius: var(--yl-radius-md);
   background: var(--yl-surface-raised);
+  box-shadow: var(--yl-shadow-1);
 }
 
 .labs-workspace .lab-input-panel {
@@ -765,8 +776,10 @@
   align-content: start;
   padding: var(--yl-space-6);
   border: 1px solid var(--yl-border-default);
-  border-radius: var(--yl-radius-lg);
+  border-block-start: 2px solid var(--yl-action-primary);
+  border-radius: var(--yl-radius-md);
   background: var(--yl-surface-raised);
+  box-shadow: var(--yl-shadow-1);
 }
 
 .labs-workspace .assessment-form .form-note {

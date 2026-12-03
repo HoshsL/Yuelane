@@ -15,8 +15,10 @@
 .practice-steps {
   margin: 0;
   padding: var(--yl-space-2) var(--yl-space-5);
-  border-block: 1px solid var(--yl-border-default);
-  background: var(--yl-surface-selected);
+  border: 1px solid var(--yl-border-default);
+  border-block-start: 3px double var(--yl-border-mid);
+  border-radius: var(--yl-radius-xs);
+  background: var(--yl-surface-raised);
 }
 .practice-steps li {
   display: grid;
@@ -29,8 +31,10 @@
 .practice-step-icon { display: grid; place-items: center; color: var(--yl-text-link); }
 .practice-result-heading {
   padding: var(--yl-space-6);
-  border-block-start: 1px solid var(--yl-border-strong);
-  background: var(--yl-surface-selected);
+  border: 1px solid var(--yl-border-default);
+  border-block-start: 3px double var(--yl-border-mid);
+  border-radius: var(--yl-radius-xs);
+  background: var(--yl-surface-raised);
 }
 .practice-result-heading .study-progress { margin-block-start: var(--yl-space-4); }
 .practice-reading, .practice-question blockquote, .practice-feedback blockquote {
@@ -40,7 +44,8 @@
 .practice-reading {
   margin-block: var(--yl-space-5) var(--yl-space-8);
   padding: var(--yl-space-6) clamp(var(--yl-space-4), 4vw, var(--yl-space-8));
-  border-block: 1px solid var(--yl-border-default);
+  border: 1px solid var(--yl-border-default);
+  border-block-start: 2px solid var(--yl-border-mid);
   background: var(--yl-surface-raised);
 }
 .practice-reading p + p { margin-block-start: var(--yl-space-5); }
@@ -54,7 +59,7 @@
 .practice-question blockquote, .practice-feedback blockquote {
   margin-block: var(--yl-space-3);
   color: var(--yl-text-secondary);
-  border-inline-start: 1px solid var(--yl-border-strong);
+  border-inline-start: 2px solid var(--yl-border-accent);
   padding-inline-start: var(--yl-space-4);
   white-space: pre-line;
 }
