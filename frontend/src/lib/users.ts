@@ -14,9 +14,17 @@ export type FeedSetting = {
   difficulty?: string | null;
 };
 
+export type StudyGoals = {
+  daily_minutes: number;
+  daily_words: number;
+  reminder_enabled: boolean;
+  reminder_time: string;
+};
+
 export type Me = {
   profile: Profile;
   settings: Record<string, unknown>;
+  goals: StudyGoals;
   feeds: FeedSetting[];
   feeds_from_profile: boolean;
 };
@@ -34,6 +42,7 @@ export function updateMe(payload: {
   feeds?: FeedSetting[];
   ai?: Record<string, string>;
   survey?: Record<string, string>;
+  goals?: StudyGoals;
   onboarded?: boolean;
 }) {
   return apiPatch<Me>("/users/me", payload);

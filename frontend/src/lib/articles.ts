@@ -43,6 +43,7 @@ export type ArticleSummary = {
   difficulty_score?: number | null;
   original_url: string | null;
   group_id: number | null;
+  archived: boolean;
   has_history: boolean;
 };
 
@@ -72,6 +73,7 @@ export type ArticleFilters = {
   duration?: Duration | "";
   groupId?: number;
   bookmarked?: boolean;
+  archived?: boolean;
   query?: string;
   offset?: number;
   signal?: AbortSignal;
@@ -82,6 +84,7 @@ export function listArticles(filters: ArticleFilters = {}) {
   if (filters.topic) params.set("topic", filters.topic);
   if (filters.query) params.set("q", filters.query);
   if (filters.bookmarked) params.set("bookmarked", "true");
+  if (filters.archived) params.set("archived", "true");
   if (filters.offset) params.set("offset", String(filters.offset));
   if (filters.origin) params.set("origin", filters.origin);
   if (filters.difficulty) params.set("difficulty", filters.difficulty);
@@ -105,4 +108,11 @@ export const putPosition = (id: number, { paragraph_index, paragraph_offset, fra
     ...json("PUT", { paragraph_index, paragraph_offset, fraction }),
     keepalive: true,
   });
+export const archiveArticle = (id: number) =>
+  request<ArticleSummary>("/" + id + "/archive", { method: "POST" });
+export const deleteArticle = (id: number) =>
+  request<{ removed: boolean }>("/" + id, { method: "DELETE" });
+export const cleanupReadArticles = () =>
+  request<{ archived: number }>("/cleanup-read", { method: "DELETE" });
+
 export const articleHref = (id: number) => "/read/" + id;

@@ -48,3 +48,13 @@
 #route-view[data-route-enter="reader"] .article-heading { animation: settle-up var(--yl-motion-page) both; }
 #route-view[data-route-enter="reader"] .reader-bar { animation: fade-in var(--yl-motion-page-exit) both; }
 #route-view[data-route-enter="return"] { animation: fade-in var(--yl-motion-page-exit) both; }
+
+.anchored-popover, .selection-card { animation: dialog-in var(--yl-motion-enter) both; }
+.anchored-popover[data-side="above"] { transform-origin: bottom center; }
+.anchored-popover[data-side="below"] { transform-origin: top center; }
+.reader-panel { animation: peer-in var(--yl-motion-enter) both; }
+.word-token { transition: background-color var(--yl-duration-fast) ease, box-shadow var(--yl-duration-fast) ease; }
+.favorite-list li, .training-tile { animation: settle-up var(--yl-motion-enter) both; }
+@media (prefers-reduced-motion: reduce) {
+  .anchored-popover, .selection-card, .reader-panel, .favorite-list li, .training-tile { animation: none; }
+}

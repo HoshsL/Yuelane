@@ -15,6 +15,7 @@ import { ImportDialog } from "../features/library/LibraryDialogs";
 import { LabsWorkspace } from "../features/labs/LabsWorkspace";
 import { Reader, ReaderState } from "../features/reader/Reader";
 import { Practice } from "../features/practice/Practice";
+import { TrainingPage } from "../features/training/TrainingPage";
 import { readPreferences, savePreferences } from "../features/reader/ReaderSettings";
 import type { Preferences } from "../features/reader/ReaderSettings";
 import { ApiError, articleHref, loadArticle, setBookmark } from "../lib/articles";
@@ -252,11 +253,12 @@ function ProfileApp({ entry, onSwitch, onExhausted }: {
   }, [canLoad, id, article, readingError, retry]);
 
   useEffect(() => {
-    const extraTitles: Record<string, string> = { "/labs": "学习实验室", "/practice": "阅读练习", "/admin": "账户管理" };
+    const extraTitles: Record<string, string> = { "/labs": "学习实验室", "/practice": "阅读练习", "/training": "训练", "/admin": "账户管理" };
     const title = extraTitles[navigation.path]
       ? extraTitles[navigation.path]
       : article?.title ?? (id ? "阅读" : navigation.path === "/review/session" ? "复习会话"
-        : sections.find(({ href }) => href === navigation.path)?.label);
+        : navigation.path === "/training/session" ? "训练会话"
+          : sections.find(({ href }) => href === navigation.path)?.label);
     document.title = welcome ? "初始调查 · 阅澜"
       : navigation.path === "/" ? "阅澜 Yuelane" : (title ?? "找不到页面") + " · 阅澜";
     const reader = document.querySelector(".reader-shell[data-reading-theme]");
@@ -354,6 +356,7 @@ function ProfileApp({ entry, onSwitch, onExhausted }: {
       isBookmarking={isBookmarking} />,
     "/vocabulary": <Vocabulary active={navigation.path === "/vocabulary"} />,
     "/review": <Review active={navigation.path === "/review"} />,
+    "/training": <TrainingPage />,
     "/practice": <Practice />,
     "/reports": <Reports data={report.data} loading={report.loading} theme={appearance.resolved} />,
     "/user": <UserPage deployment={deployment} onSwitch={(profile) => {
@@ -383,7 +386,8 @@ function ProfileApp({ entry, onSwitch, onExhausted }: {
         ? <Reader key={id} article={article} settings={settings} setSettings={updateSettings} onBack={back}
             onBookmark={() => void bookmark(article)} isBookmarking={isBookmarking} />
         : <ReaderState onBack={back} error={readingError} onRetry={() => { setReadError(undefined); setRetry((count) => count + 1); }} />
-        : navigation.path === "/review/session" ? <ReviewSession active={navigation.path === "/review/session"} />
+        : (navigation.path === "/review/session" || navigation.path === "/training/session")
+          ? <ReviewSession active />
           : <LibraryShell path={navigation.path} appearance={appearance} onMenu={() => setDialog("menu")}>{section}</LibraryShell>}
       {dialog === "menu" && <MobileMenu path={navigation.path} close={closeDialog} />}
       {dialog === "import" && <ImportDialog onClose={closeDialog} onImport={afterImport} />}

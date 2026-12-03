@@ -615,3 +615,25 @@
   .review-card-enter, .review-card-enter[data-departing], .modal.word-drawer[open] { animation: none; }
   .word-row::before { transition: none; }
 }
+
+.training-page > [role="tablist"] { margin: 0 auto var(--yl-space-4); max-width: var(--yl-measure-reading); }
+.training-panel { animation: peer-in var(--yl-motion-enter) both; }
+.training-manager { max-width: var(--yl-measure-reading); margin: var(--yl-space-5) auto 0; }
+.training-create { display: flex; flex-wrap: wrap; gap: var(--yl-space-2); align-items: center; }
+.training-card-list { display: grid; gap: var(--yl-space-2); margin: var(--yl-space-4) 0 0; padding: 0; list-style: none; }
+.training-tile { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--yl-space-3);
+  padding: var(--yl-space-3); border: 1px solid var(--yl-border-subtle); border-radius: var(--yl-radius-lg); }
+.training-tile > div:first-child { display: grid; gap: 2px; }
+.training-tile small { color: var(--yl-text-secondary); }
+.training-card-actions { display: flex; gap: var(--yl-space-1); }
+.review-reason { margin: var(--yl-space-2) auto 0; max-width: 52ch; color: var(--yl-text-secondary);
+  font-size: var(--yl-text-caption-size); text-align: center; animation: fade-in var(--yl-motion-enter) both; }
+.goals-editor { margin-bottom: var(--yl-space-4); }
+.goals-fields { display: flex; flex-wrap: wrap; gap: var(--yl-space-3); align-items: end; padding: var(--yl-space-4); }
+.goals-fields label { display: grid; gap: var(--yl-space-1); font-size: var(--yl-text-body-s-size); }
+.speed-trend { display: flex; flex-wrap: wrap; gap: var(--yl-space-3); margin: 0; padding: var(--yl-space-4); list-style: none; }
+.speed-trend li { display: grid; gap: 2px; min-width: 64px; }
+.speed-trend span { color: var(--yl-text-secondary); font-size: var(--yl-text-caption-size); }
+@media (prefers-reduced-motion: reduce) {
+  .training-panel, .review-reason { animation: none; }
+}

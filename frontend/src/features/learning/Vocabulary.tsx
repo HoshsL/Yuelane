@@ -7,7 +7,7 @@ import { ActionLink, Button, Icon, Modal, SearchInput, SelectControl, Input, Tex
 import { ResultsMotion } from "../../components/ResultsMotion";
 import { articleHref } from "../../lib/articles";
 import { ApiError } from "../../lib/api";
-import { localDay, dropWord, keepWord, setMasteryLevel } from "../../lib/learning";
+import { localDay, dropWord, keepWord, setMasteryLevel, setVocabularyNote } from "../../lib/learning";
 import type { VocabularyWord } from "../../lib/learning";
 import { waitForExit } from "../../lib/motion";
 import { StudyEmpty, StudyLoading, StudyPage } from "../../components/StudyPage";
@@ -31,6 +31,7 @@ export type Entry = {
   part: string;
   definition: string;
   context?: string;
+  note?: string;
   source?: string;
   articleId?: number;
   level: number;
@@ -47,6 +48,7 @@ function toEntry(word: VocabularyWord): Entry {
     part: word.pos ?? "",
     definition: word.definition,
     context: word.context ?? undefined,
+    note: word.note ?? undefined,
     source: word.source ?? undefined,
     articleId: word.article_ref ?? undefined,
     level: word.level,
@@ -85,6 +87,23 @@ export function Vocabulary({ active }: { active: boolean }) {
   const sources = notebook.page?.sources ?? [];
   const visible = source ? entries.filter((entry) => entry.source === source) : entries;
   const selectedWord = entries.find((entry) => entry.id === selected);
+  const [note, setNote] = useState("");
+
+  useEffect(() => { setNote(selectedWord?.note ?? ""); }, [selectedWord?.id, selectedWord?.note]);
+
+  async function saveNote() {
+    if (!selectedWord) return;
+    setBusy(true);
+    try {
+      await setVocabularyNote(selectedWord.id, note);
+      notebook.refresh();
+      notify("笔记已保存。", "success");
+    } catch {
+      notify("笔记未保存，请再试一次。", "error");
+    } finally {
+      setBusy(false);
+    }
+  }
 
   useEffect(() => {
     function shortcut(event: KeyboardEvent) {
@@ -171,7 +190,7 @@ export function Vocabulary({ active }: { active: boolean }) {
         <span>全部 <strong>{counts.all}</strong></span>
         <span>学习中 <strong>{counts.learning}</strong></span>
         <span>已掌握 <strong>{counts.mastered}</strong></span>
-        <a href="/review">今日待复习 <strong>{counts.due}</strong></a>
+        <a href="/training">今日待复习 <strong>{counts.due}</strong></a>
       </div>
       <div className="word-controls">
         <Tabs label="掌握状态" value={filter}
@@ -228,12 +247,17 @@ export function Vocabulary({ active }: { active: boolean }) {
           </SelectControl>
         </label>
         <section><h3>释义</h3><p>{selectedWord.definition}</p></section>
+        <section><h3>我的笔记</h3>
+          <TextArea value={note} maxLength={1200} rows={3} placeholder="写下你自己的辨义线索…"
+            onChange={(event) => setNote(event.target.value)} />
+          <Button variant="ghost" busy={busy} disabled={busy} onClick={() => void saveNote()}>保存笔记</Button>
+        </section>
         {selectedWord.context && <section><h3>原文语境</h3><blockquote><WordContext word={selectedWord} /></blockquote>
           <small className="muted">{selectedWord.source}</small>
           {selectedWord.articleId && <ActionLink href={articleHref(selectedWord.articleId)} variant="ghost">打开原文<Icon icon={ArrowUpRight} /></ActionLink>}
         </section>}
         <section className="section-heading"><p>{selectedWord.due ? "今日待复习" : "无需立即复习"}</p>
-          {selectedWord.due && <ActionLink href="/review" variant="secondary">前往复习</ActionLink>}</section>
+          {selectedWord.due && <ActionLink href="/training" variant="secondary">前往训练</ActionLink>}</section>
         <Button variant="ghost" className="word-remove" onClick={() => setOverlay("remove")}>移出生词本</Button>
       </div>
     </Modal>}

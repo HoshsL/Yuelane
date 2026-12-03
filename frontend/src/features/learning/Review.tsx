@@ -4,7 +4,7 @@ import { ArrowRight, X } from "lucide-react";
 import { ActionLink, Button, Icon, IconLink, SurfaceButton } from "../../components/Controls";
 import { ApiError } from "../../lib/api";
 import { gradeCard, loadForecast, loadReviewQueue } from "../../lib/learning";
-import type { ReviewCard } from "../../lib/learning";
+import type { GradeResult, ReviewCard } from "../../lib/learning";
 import { prefersReducedMotion } from "../../lib/motion";
 import { StudyEmpty, StudyLoading, StudyPage } from "../../components/StudyPage";
 import { Pronounce, WordContext } from "./WordText";
@@ -42,7 +42,7 @@ function useReviewQueue(active: boolean) {
       })
       .catch((reason: unknown) => {
         if (!live) return;
-        setError(reason instanceof ApiError ? reason.message : "复习数据未能载入。");
+        setError(reason instanceof ApiError ? reason.message : "训练数据未能载入。");
       })
       .finally(() => {
         if (live) setLoading(false);
@@ -56,27 +56,27 @@ function useReviewQueue(active: boolean) {
 export function Review({ active }: { active: boolean }) {
   const { queue, loading, error } = useReviewQueue(active);
 
-  if (!active || (loading && !queue)) return <StudyPage title="复习" eyebrow="REVIEW"><StudyLoading /></StudyPage>;
-  if (error) return <StudyPage title="复习" eyebrow="REVIEW">
-    <StudyEmpty href="/">复习数据暂时不可用。请确认本地服务已启动。</StudyEmpty>
+  if (!active || (loading && !queue)) return <StudyPage title="训练" eyebrow="TRAINING"><StudyLoading /></StudyPage>;
+  if (error) return <StudyPage title="训练" eyebrow="TRAINING">
+    <StudyEmpty href="/">训练数据暂时不可用。请确认本地服务已启动。</StudyEmpty>
   </StudyPage>;
 
   const due = queue?.due ?? 0;
-  return <StudyPage title="复习" eyebrow="REVIEW">
+  return <StudyPage title="训练" eyebrow="TRAINING">
     <section className="review-entry" aria-labelledby="review-plan">
-      <h2 className="review-entry-label" id="review-plan">今日待复习</h2>
+      <h2 className="review-entry-label" id="review-plan">今日待训练</h2>
       {queue ? <>
         <p className="review-entry-count"><strong>{due}</strong><span>个词<br />{due ? "等你回顾" : "今天已完成"}</span></p>
-        {due > 0 ? <ActionLink href="/review/session">开始复习<Icon icon={ArrowRight} /></ActionLink>
+        {due > 0 ? <ActionLink href="/training/session">开始训练<Icon icon={ArrowRight} /></ActionLink>
           : <ActionLink href="/vocabulary" variant="secondary">查看生词本</ActionLink>}
-      </> : <><p className="review-entry-unavailable">暂无可用的复习数据。</p>
+      </> : <><p className="review-entry-unavailable">暂无可用的训练数据。</p>
         <ActionLink href="/vocabulary" variant="secondary">查看生词本</ActionLink></>}
     </section>
     <ReviewForecast forecast={queue?.forecast} due={due} />
     <section className="report-band" aria-labelledby="review-practice">
       <div className="section-heading">
         <h2 className="section-title" id="review-practice">语境重逢与复测</h2>
-        <ActionLink href="/practice" variant="secondary">去练习<Icon icon={ArrowRight} /></ActionLink>
+        <ActionLink href="/training" variant="secondary">去练习<Icon icon={ArrowRight} /></ActionLink>
       </div>
     </section>
   </StudyPage>;
@@ -85,12 +85,12 @@ export function Review({ active }: { active: boolean }) {
 export function ReviewSession({ active }: { active: boolean }) {
   const { queue, loading, error } = useReviewQueue(active);
 
-  if (!active || (loading && !queue)) return <StudyPage title="复习会话" eyebrow="REVIEW SESSION"><StudyLoading /></StudyPage>;
-  if (error) return <StudyPage title="复习会话" eyebrow="REVIEW SESSION">
-    <StudyEmpty href="/review" action="返回复习">复习数据暂时不可用。</StudyEmpty>
+  if (!active || (loading && !queue)) return <StudyPage title="训练会话" eyebrow="REVIEW SESSION"><StudyLoading /></StudyPage>;
+  if (error) return <StudyPage title="训练会话" eyebrow="REVIEW SESSION">
+    <StudyEmpty href="/training" action="返回训练">训练数据暂时不可用。</StudyEmpty>
   </StudyPage>;
-  if (!queue?.cards.length) return <StudyPage title="复习会话" eyebrow="REVIEW SESSION">
-    <StudyEmpty href="/review" action="返回复习">今天没有待复习的词。</StudyEmpty>
+  if (!queue?.cards.length) return <StudyPage title="训练会话" eyebrow="REVIEW SESSION">
+    <StudyEmpty href="/training" action="返回训练">今天没有待训练的词。</StudyEmpty>
   </StudyPage>;
 
   return <ReviewDeck cards={queue.cards} />;
@@ -103,6 +103,7 @@ function ReviewDeck({ cards }: { cards: ReviewCard[] }) {
   const [departing, setDeparting] = useState(false);
   const [remembered, setRemembered] = useState(0);
   const [elapsed, setElapsed] = useState(0);
+  const [gradeResult, setGradeResult] = useState<GradeResult | null>(null);
   const notify = useToast();
   const startedAt = useRef(Date.now());
   const advance = useRef<number | undefined>(undefined);
@@ -127,14 +128,16 @@ function ReviewDeck({ cards }: { cards: ReviewCard[] }) {
     if (!word || !ready || grading.current) return;
     grading.current = true;
     try {
-      await gradeCard(word.card_id, value + RATING_OFFSET);
+      const result = await gradeCard(word.card_id, value + RATING_OFFSET);
+      setGradeResult(result);
       if (value >= 2) setRemembered((count) => count + 1);
       setDeparting(true);
       advance.current = window.setTimeout(() => {
         setFlipped(false); setReady(false); setDeparting(false); setIndex((count) => count + 1);
+        setGradeResult(null);
         grading.current = false;
         if (index + 1 === cards.length) setElapsed(Math.max(1, Math.round((Date.now() - startedAt.current) / 1000)));
-      }, prefersReducedMotion() ? 0 : 160);
+      }, prefersReducedMotion() ? 0 : 900);
     } catch (reason) {
       grading.current = false;
       notify(reason instanceof ApiError ? reason.message : "这次评分没有保存，请再试一次。", "error");
@@ -153,15 +156,15 @@ function ReviewDeck({ cards }: { cards: ReviewCard[] }) {
   return <div className="review-session" onKeyDown={onKey}>
     <header className="review-session-bar">
       <div className="shell-width">
-        <IconLink href="/review" icon={X} label="退出复习" ref={close} />
+        <IconLink href="/training" icon={X} label="退出训练" ref={close} />
         <div className="review-progress">
-          <progress className="study-progress" value={index} max={cards.length || 1} aria-label="已完成复习" />
+          <progress className="study-progress" value={index} max={cards.length || 1} aria-label="已完成训练" />
           <span aria-live="polite">{index} / {cards.length}</span>
         </div>
       </div>
     </header>
     <main id="main-content" className="review-session-main" tabIndex={-1}>
-      <h1 className="sr-only" tabIndex={-1}>复习会话</h1>
+      <h1 className="sr-only" tabIndex={-1}>训练会话</h1>
       {word ? <>
         <div className="review-card-enter" data-departing={departing || undefined} key={word.card_id}>
           <div className="review-card" data-flipped={flipped || undefined}
@@ -196,15 +199,18 @@ function ReviewDeck({ cards }: { cards: ReviewCard[] }) {
             aria-keyshortcuts={String(value + 1)}><span>{label}</span><small>{word.intervals[value]}</small></Button>)}
         </div>
 
+        {gradeResult && <p className="review-reason" role="status">
+          {gradeResult.reason}{gradeResult.level_changed ? `；${gradeResult.level_reason}` : ""}
+        </p>}
         <p className="review-keyboard muted">空格翻面 · 1–4 评价 · Esc 退出</p>
       </> : <section className="review-summary content-change">
-        <h2 className="page-title">{cards.length ? "今日复习完成" : "今天没有待复习的词"}</h2>
+        <h2 className="page-title">{cards.length ? "今日训练完成" : "今天没有待训练的词"}</h2>
         {cards.length > 0 && <dl className="review-summary-metrics">
           <div><dt>本组词汇</dt><dd>{cards.length}<small> 个</small></dd></div>
           <div><dt>记得</dt><dd>{remembered}<small> 个</small></dd></div>
           <div><dt>用时</dt><dd>{elapsed >= 60 && <>{Math.floor(elapsed / 60)}<small> 分 </small></>}{elapsed % 60}<small> 秒</small></dd></div>
         </dl>}
-        <div className="hero-actions"><ActionLink href="/practice">练习新语境</ActionLink><ActionLink href="/review" variant="secondary">返回复习</ActionLink></div>
+        <div className="hero-actions"><ActionLink href="/training">练习新语境</ActionLink><ActionLink href="/training" variant="secondary">返回训练</ActionLink></div>
       </section>}
     </main>
   </div>;

@@ -1,4 +1,4 @@
-import { apiDelete, apiGet, apiPost } from "./api";
+import { apiDelete, apiGet, apiPatch, apiPost } from "./api";
 
 export type SenseCandidate = {
   sense_key: string;
@@ -30,6 +30,7 @@ export type VocabularyWord = {
   definition: string;
   definition_en: string | null;
   context: string | null;
+  note: string | null;
   source: string | null;
   article_ref: number | null;
   level: number;
@@ -75,6 +76,8 @@ export type ReviewCard = {
   context: string | null;
   source: string | null;
   state: string;
+  suspended: boolean;
+  note: string | null;
   due_at: string;
   stability: number;
   difficulty: number;
@@ -106,6 +109,10 @@ export type ReportDay = {
   reviewed: number;
   retained: number;
   words: number;
+  lookups: number;
+  words_read: number;
+  wpm: number;
+  interruptions: number;
   article_ids: number[];
 };
 
@@ -119,6 +126,13 @@ export type RecentArticle = {
   date: string;
 };
 
+export type StudyGoals = {
+  daily_minutes: number;
+  daily_words: number;
+  reminder_enabled: boolean;
+  reminder_time: string;
+};
+
 export type StudyReport = {
   days: ReportDay[];
   articles: RecentArticle[];
@@ -126,6 +140,11 @@ export type StudyReport = {
   forecast: number[];
   total_cards: number;
   due_today: number;
+  goals: StudyGoals;
+  streak_days: number;
+  goal_met_days: number;
+  lookup_density: number;
+  reading_speed_trend: { date: string; wpm: number }[];
 };
 
 export type ArticleMark = {
@@ -216,6 +235,7 @@ export const setMasteryLevel = (wordSenseId: number, value: number) =>
   });
 
 export const loadReviewQueue = () => apiGet<ReviewQueue>("/review/queue");
+export const loadCards = () => apiGet<ReviewCard[]>("/review/cards");
 
 export const gradeCard = (cardId: number, rating: number) =>
   apiPost<GradeResult>(`/review/${cardId}/grade`, { rating });
@@ -238,3 +258,84 @@ export const recordReadingTime = (payload: {
   day: string;
   seconds: number;
 }) => apiPost<void>("/insights/reading-time", payload);
+
+export const setVocabularyNote = (wordSenseId: number, note: string) =>
+  apiPatch<VocabularyWord>(`/vocabulary/${wordSenseId}/note`, { note });
+
+export type AnnotationKind = "highlight" | "underline" | "note";
+
+export type Annotation = {
+  id: number;
+  article_id: string;
+  article_ref: number;
+  paragraph_index: number;
+  sentence_id: string;
+  start_offset: number;
+  end_offset: number;
+  kind: AnnotationKind;
+  note: string | null;
+  created_at: string;
+};
+
+export type FavoriteSentence = {
+  id: number;
+  article_id: string;
+  article_ref: number;
+  paragraph_index: number;
+  sentence_id: string;
+  text: string;
+  translation: string | null;
+  created_at: string;
+};
+
+export const loadDictionaryWords = (articleId: number) =>
+  apiGet<string[]>(`/annotations/articles/${articleId}/dictionary`);
+export const loadAnnotations = (articleId: number) =>
+  apiGet<{ items: Annotation[] }>(`/annotations/articles/${articleId}`);
+export const saveAnnotation = (articleId: number, payload: {
+  paragraph_index: number;
+  sentence_index: number;
+  start_offset: number;
+  end_offset: number;
+  kind: AnnotationKind;
+  note?: string | null;
+}) => apiPost<Annotation>(`/annotations/articles/${articleId}`, payload);
+export const removeAnnotation = (id: number) =>
+  apiDelete<{ removed: boolean }>(`/annotations/${id}`);
+
+export const loadFavorites = (articleId: number) =>
+  apiGet<{ items: FavoriteSentence[] }>(`/annotations/sentences/articles/${articleId}`);
+export const saveFavorite = (articleId: number, payload: {
+  paragraph_index: number;
+  sentence_index: number;
+  text: string;
+  translation?: string | null;
+}) => apiPost<FavoriteSentence>(`/annotations/sentences/articles/${articleId}`, payload);
+export const removeFavorite = (id: number) =>
+  apiDelete<{ removed: boolean }>(`/annotations/sentences/${id}`);
+export const translateSentence = (sentence: string) =>
+  apiPost<{ translation: string; note: string }>("/annotations/sentences/translate", { sentence });
+
+export type ReviewAction = {
+  card_id: number;
+  suspended: boolean;
+  due_at: string;
+  state: string;
+};
+
+export const suspendCard = (cardId: number) =>
+  apiPost<ReviewAction>(`/review/${cardId}/suspend`, {});
+export const resumeCard = (cardId: number) =>
+  apiPost<ReviewAction>(`/review/${cardId}/resume`, {});
+export const deferCard = (cardId: number, days: number) =>
+  apiPost<ReviewAction>(`/review/${cardId}/defer`, { days });
+export const resetCard = (cardId: number) =>
+  apiPost<ReviewAction>(`/review/${cardId}/reset`, {});
+export const deleteCard = (cardId: number) =>
+  apiDelete<{ removed: boolean }>(`/review/${cardId}`);
+export const createCard = (payload: {
+  word_sense_id?: number;
+  sense_key?: string;
+  context?: string | null;
+  source_title?: string | null;
+}) => apiPost<ReviewCard>("/review/cards", payload);

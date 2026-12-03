@@ -668,3 +668,8 @@
   .search-results { transition: none; }
   .masthead-search[data-open] .search-results { animation: none; }
 }
+
+.recommend-reason { margin: var(--yl-space-2) 0 0; color: var(--yl-text-secondary); font-size: var(--yl-text-caption-size); }
+.article-row { flex-wrap: wrap; }
+.article-row > [role="group"], .article-row > .icon-button { margin-left: auto; }
+.catalog-controls { display: flex; flex-wrap: wrap; gap: var(--yl-space-2); align-items: center; }
