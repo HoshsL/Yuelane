@@ -183,7 +183,7 @@ npm --prefix frontend run build
 docker compose config
 ```
 
-`design-system/index.html` 和 `design-system/layouts.html` 是设计展示与布局原型，不是业务实现。开始新功能前，请先阅读 `docs/` 与根目录 `AGENTS.md`。
+界面设计与组件约定见 [阅澜设计语言](docs/design-language.md)。当前运行值以 `design-system/tokens.css` 为准。开始新功能前，请先阅读 [项目文档索引](docs/README.md)与根目录 `AGENTS.md`。
 
 前端通过相同来源的 `/api/v1` 访问后端。Lucide 提供设计规范指定的导航和阅读工具图标。
 

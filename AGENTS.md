@@ -1,7 +1,7 @@
 # Yuelane — Codex Instructions
 
 ## Source of truth
-Before work, read `docs/PRODUCT_BRIEF.md`, `docs/FEATURES.md`, `docs/ARCHITECTURE.md`, `docs/DATA_MODEL.md`, `docs/DESIGN_SYSTEM.md`, `docs/ROADMAP.md`, and `docs/DECISIONS.md`. Use `docs/README.md` to locate task-specific reference and verification material. For design work, follow `design-system/` as specified below. If sources conflict, report the conflict; do not silently invent a decision.
+Before work, read `docs/PRODUCT_BRIEF.md`, `docs/FEATURES.md`, `docs/ARCHITECTURE.md`, `docs/DATA_MODEL.md`, `docs/ROADMAP.md`, and `docs/DECISIONS.md`. Use `docs/README.md` to locate task-specific reference and verification material. For design work, use `docs/design-language.md` as the UI source of truth. If sources conflict, report the conflict; do not silently invent a decision.
 
 ## Phase scope
 - Phase 0 is the repository foundation: a frontend shell, backend health endpoint, basic configuration, and smoke tests.
@@ -55,7 +55,7 @@ Before work, read `docs/PRODUCT_BRIEF.md`, `docs/FEATURES.md`, `docs/ARCHITECTUR
 - Base the content on the project's actual state; do not invent undecided details. Apply the rules under *Repository content and conversation*.
 
 ## Project design standards
-- Before undertaking design work, consult and strictly follow the current design specifications in `design-system/` that are relevant to the task. This requirement also applies to specifications subsequently added or updated in that directory.
+- Before undertaking design work, read the relevant sections in `docs/design-language.md` and `docs/design-review-checklist.md`. Use `design-system/tokens.css` to inspect the currently deployed values and `design-system/` for approved project assets. Apply new design targets when the task authorizes implementation.
 - Reuse the styled building blocks in `frontend/src/components` before implementing product UI. Ordinary actions, links styled as actions, text inputs, selects, checkboxes, radio options, dialogs and popovers must use the shared controls. Add any missing reusable component or explicit style variant there first, using the semantic tokens, then use it in the feature. Keep feature CSS for layout, content and purpose-specific controls such as calendar cells and flashcards. Native control markup and shared interaction states belong in the component layer.
 - Use the shared lower-right Toast for the result of a user action, including errors, saved changes and unsupported operations. Keep field labels, persistent instructions, loading and empty states in the relevant content. Details associated with a specific control use the shared anchored popover. Verify new variants in light and dark appearance, with keyboard focus and on narrow screens.
 - Do not substitute summaries or excerpts in `AGENTS.md` or other files for consulting the design specifications. If specifications conflict or are unclear, explain the specific issue; do not silently deviate from the specifications or invent confirmed design decisions.
