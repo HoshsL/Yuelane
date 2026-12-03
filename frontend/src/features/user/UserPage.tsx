@@ -195,7 +195,7 @@ export function UserPage({ deployment, onSwitch, onExhausted }: {
                 onKeyDown={(event) => {
                   if (confirmingRow && event.key === "Escape" && !event.nativeEvent.isComposing) cancelConfirm(profile.id);
                 }}>
-                <div className="profile-line">
+                <div className="profile-line" inert={confirmingRow || undefined}>
                   <span className="profile-avatar"><Icon icon={UserRound} size={18} /></span>
                   <span className="profile-name"><strong>{profile.name}</strong>
                     <small>{profile.onboarded_at ? `建立于 ${profile.created_at.slice(0, 10)}` : "待完成初始调查"}</small></span>
