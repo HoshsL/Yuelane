@@ -167,7 +167,7 @@ export function UserPage({ deployment, onSwitch, onExhausted }: {
     }
   }
 
-  return <StudyPage title="用户">
+  return <StudyPage title="用户" eyebrow="USER PROFILES">
     <div className="user-page">
       <Tabs role="tablist" label="用户设置" value={tab} idPrefix="user-tab" ariaControls="user-settings-panel"
         items={hosted ? TABS.filter((item) => item.id === "profile" || item.id === "history") : TABS}
