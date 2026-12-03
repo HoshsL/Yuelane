@@ -24,7 +24,6 @@ export function Discovery({ library, onImport, onBookmark, isBookmarking }: {
   const [refreshing, setRefreshing] = useState(false);
   const recommended = library.reading.data?.recommended;
   const continuation = library.reading.data?.continuation;
-  const recommendationReason = library.reading.data?.recommendation_reason;
   const feature = continuation ?? recommended;
 
   async function refresh() {
@@ -57,7 +56,6 @@ export function Discovery({ library, onImport, onBookmark, isBookmarking }: {
             </h3>
             {feature.intro && <p className="hero-intro" lang="en">{feature.intro}</p>}
             <ArticleMeta article={feature} history={Boolean(continuation)} />
-            {!continuation && recommendationReason && <p className="recommendation-note">{recommendationReason}</p>}
             {continuation && <progress className="resume-progress" value={continuation.reading.fraction} max={1}
               aria-label="文章阅读进度" />}
             <div className="hero-actions">
