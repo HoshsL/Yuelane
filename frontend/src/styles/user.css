@@ -15,7 +15,6 @@
 }
 .user-panel > .button, .user-panel > .account-form { justify-self: start; }
 .profile-list, .feed-list, .history-list { display: grid; gap: var(--yl-space-2); margin: 0; padding: 0; list-style: none; }
-.profile-list { --profile-swipe: 11.25rem; }
 .profile-list li {
   position: relative;
   overflow: hidden;
@@ -26,20 +25,26 @@
 .profile-line { display: flex; align-items: center; gap: var(--yl-space-3); }
 .profile-confirm {
   position: absolute;
-  inset-block: 0;
-  inset-inline-end: 0;
+  inset-block-start: 50%;
+  inset-inline-end: var(--yl-space-3);
   display: flex;
   align-items: center;
-  gap: var(--yl-space-2);
-  inline-size: var(--profile-swipe);
-  padding-inline-start: var(--yl-space-3);
-  background: var(--yl-surface-canvas);
-  transform: translateX(100%);
-  transition: transform var(--yl-motion-hover);
+  gap: var(--yl-space-3);
+  padding: var(--yl-space-1) var(--yl-space-2);
+  border: 1px solid var(--yl-border-default);
+  border-radius: var(--yl-radius-sm);
+  background: var(--yl-surface-raised);
+  box-shadow: var(--yl-shadow-1);
+  opacity: 0;
+  transform: translateY(-50%) translateX(16px);
+  transition: opacity var(--yl-motion-hover), transform var(--yl-motion-hover);
+  pointer-events: none;
 }
-.profile-list li[data-confirming] .profile-confirm { transform: none; }
-.profile-list li[data-current] .profile-confirm { background: var(--yl-surface-subtle); }
-.profile-list li[data-confirming] .profile-line [data-profile-delete] { visibility: hidden; }
+.profile-list li[data-confirming] .profile-confirm {
+  opacity: 1;
+  transform: translateY(-50%);
+  pointer-events: auto;
+}
 .profile-confirm .button { white-space: nowrap; }
 .profile-avatar { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--yl-surface-selected); color: var(--yl-text-link); }
 .profile-name { display: grid; flex: 1; min-inline-size: 0; overflow-wrap: anywhere; }
