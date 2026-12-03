@@ -26,8 +26,12 @@ from app.services import users as user_service
 router = APIRouter(prefix="/users", tags=["users"])
 
 
-def _out(user) -> UserOut:
-    return UserOut.model_validate(user)
+def _out(user: User) -> UserOut:
+    profile = UserOut.model_validate(user)
+    # Earlier secondary profiles carried a timestamp even when they had never answered the survey.
+    if not get_settings().auth_required and "survey" not in (user.settings or {}):
+        profile.onboarded_at = None
+    return profile
 
 
 @router.post("/first", response_model=UserOut, status_code=status.HTTP_201_CREATED, dependencies=[Depends(require_local_mode)])
@@ -105,6 +109,7 @@ def update_me(
         level_baseline=payload.level_baseline,
         feeds=payload.feeds,
         ai=payload.ai,
+        survey=payload.survey,
         onboarded=payload.onboarded,
     )
     feeds = user_service.effective_feeds(session, user=user)

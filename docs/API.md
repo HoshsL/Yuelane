@@ -449,7 +449,9 @@
 }
 ```
 
-调查答案原样存入该档案的 `settings.survey`；`goal` 用来在引导末尾推荐来源，`level_index` 决定从词典哪一段取词写入 `POST /users/me/baseline`，两者都服务于 TideFade 的初始化。首个档案建档即视为已完成引导，应用不会再显示第二层引导。`feeds` 是用户一键添加的订阅源，之后「更新外刊」只抓这些。本机已有档案时返回 `409 already_bootstrapped`；后续档案用 `POST /users` 创建。
+调查答案存入该档案的 `settings.survey`。引导根据 `goal` 推荐来源，并根据 `level_index` 从本地词典选择词条，通过 `POST /users/me/baseline` 初始化 TideFade。`feeds` 保存引导中选定的订阅源。本机已有档案时，创建首个档案的接口返回 `409 already_bootstrapped`。
+
+后续本机档案用 `POST /users` 创建。切换到从未完成调查的档案时，应用进入引导。完成或跳过问题后用 `PATCH /users/me` 持久化 `survey` 与显式的 `onboarded: true`。单独保存订阅源或 AI 配置不会完成调查。历史档案只有旧完成时间、未保存调查记录时，需要补做一次调查。托管账户不使用本机档案引导。
 
 ### `GET /users/presets`
 

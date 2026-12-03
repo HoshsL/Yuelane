@@ -26,9 +26,7 @@ def list_users(session: Session) -> list[User]:
 
 
 def create_user(session: Session, *, name: str) -> User:
-    # Secondary profiles are created from inside an already onboarded app;
-    # there is no second welcome flow to complete.
-    user = User(name=name.strip(), onboarded_at=utcnow())
+    user = User(name=name.strip())
     session.add(user)
     session.commit()
     session.refresh(user)
@@ -42,7 +40,8 @@ def update_settings(
     level_baseline: dict | None = None,
     feeds: list[dict] | None = None,
     ai: dict | None = None,
-    onboarded: bool = True,
+    survey: dict | None = None,
+    onboarded: bool = False,
 ) -> User:
     settings = dict(user.settings or {})
     if level_baseline is not None:
@@ -51,9 +50,13 @@ def update_settings(
         settings["feeds"] = feeds
     if ai is not None:
         settings["ai"] = ai
+    if onboarded:
+        if user.onboarded_at is None or "survey" not in settings:
+            user.onboarded_at = utcnow()
+        if survey is not None:
+            settings["survey"] = survey
+        settings.setdefault("survey", {})
     user.settings = settings
-    if onboarded and user.onboarded_at is None:
-        user.onboarded_at = utcnow()
     session.commit()
     session.refresh(user)
     return user

@@ -1,5 +1,12 @@
 """Local profiles and data isolation."""
 
+from contextlib import closing
+
+from app.core.time import utcnow
+from app.db.session import get_db
+from app.main import app
+from app.models.user import User
+
 from tests.conftest import SENSE_KEY
 
 
@@ -164,10 +171,34 @@ def test_a_fresh_install_has_no_profile_until_welcome(monkeypatch) -> None:
         engine.dispose()
 
 
-def test_new_profiles_are_ready_to_use(client) -> None:
+def test_new_profiles_complete_their_own_survey_explicitly(client) -> None:
     created = client.post("/api/v1/users", json={"name": "另一个人"}).json()
+    headers = {"X-Yuelane-User": str(created["id"])}
 
-    assert created["onboarded_at"]
-    assert "引导" not in "".join(
-        str(value) for value in client.get("/api/v1/users").json()[1].items()
-    )
+    assert created["onboarded_at"] is None
+    settings_only = client.patch("/api/v1/users/me", headers=headers, json={"feeds": []}).json()
+    assert settings_only["profile"]["onboarded_at"] is None
+    completed = client.patch("/api/v1/users/me", headers=headers, json={
+        "survey": {"goal": "保持语感"}, "onboarded": True,
+    }).json()
+    assert completed["profile"]["onboarded_at"]
+    assert completed["settings"]["survey"] == {"goal": "保持语感"}
+    assert "survey" not in client.get("/api/v1/users/me").json()["settings"]
+
+
+def test_legacy_provisional_timestamp_does_not_skip_the_survey(client) -> None:
+    with closing(app.dependency_overrides[get_db]()) as sessions:
+        db = next(sessions)
+        legacy = User(name="旧档案", onboarded_at=utcnow(), settings={"feeds": []})
+        db.add(legacy)
+        db.commit()
+        profile_id = legacy.id
+
+    profiles = client.get("/api/v1/users").json()
+    assert next(profile for profile in profiles if profile["id"] == profile_id)["onboarded_at"] is None
+    headers = {"X-Yuelane-User": str(profile_id)}
+    completed = client.patch("/api/v1/users/me", headers=headers, json={
+        "survey": {"skipped": "true"}, "onboarded": True,
+    }).json()
+    assert completed["profile"]["onboarded_at"]
+    assert completed["settings"] == {"feeds": [], "survey": {"skipped": "true"}}

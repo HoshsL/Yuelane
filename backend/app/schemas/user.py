@@ -30,7 +30,8 @@ class UserSettingsIn(BaseModel):
     level_baseline: dict | None = None
     feeds: list[dict] | None = None
     ai: dict | None = None
-    onboarded: bool = True
+    survey: dict[str, str] | None = None
+    onboarded: bool = False
 
 
 class UserMeOut(BaseModel):
