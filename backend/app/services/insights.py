@@ -110,14 +110,14 @@ def build_report(
         if log.rating >= 3:
             stat.retained += 1
 
-    for card in session.scalars(select(ReviewCard).where(ReviewCard.user_id == user_id)):
+    for card in session.scalars(select(ReviewCard).where(ReviewCard.user_id == user_id, ReviewCard.suspended.is_(False))):
         key = _local_date(card.created_at, offset).isoformat()
         stat = days.get(key)
         if stat is not None:
             stat.words += 1
 
     ordered = [days[key] for key in sorted(days)]
-    cards = list(session.scalars(select(ReviewCard).where(ReviewCard.user_id == user_id)))
+    cards = list(session.scalars(select(ReviewCard).where(ReviewCard.user_id == user_id, ReviewCard.suspended.is_(False))))
     total_cards = len(cards)
     due_today = sum(1 for card in cards if as_utc(card.due_at) <= as_utc(moment))
     return Report(
@@ -151,7 +151,7 @@ def _recent_articles(session: Session, *, user_id: int, limit: int) -> list[Rece
 
 
 def _skills(session: Session, *, user_id: int, days: list[DayStat]) -> list[Skill]:
-    cards = list(session.scalars(select(ReviewCard).where(ReviewCard.user_id == user_id)))
+    cards = list(session.scalars(select(ReviewCard).where(ReviewCard.user_id == user_id, ReviewCard.suspended.is_(False))))
     total = len(cards)
     mastered = 0
     with_context = 0
@@ -193,7 +193,7 @@ def _skills(session: Session, *, user_id: int, days: list[DayStat]) -> list[Skil
 def _forecast(session: Session, *, user_id: int, now: datetime, days: int = 30) -> list[int]:
     start = now.replace(hour=0, minute=0, second=0, microsecond=0)
     counts = [0] * days
-    for card in session.scalars(select(ReviewCard).where(ReviewCard.user_id == user_id)):
+    for card in session.scalars(select(ReviewCard).where(ReviewCard.user_id == user_id, ReviewCard.suspended.is_(False))):
         index = int((as_utc(card.due_at) - start).total_seconds() / 86400)
         index = max(index, 0)
         if index < days:

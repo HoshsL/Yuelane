@@ -169,6 +169,80 @@ def card_for(session: Session, *, user_id: int, card_id: int) -> ReviewCard:
     return card
 
 
+def set_suspended(
+    session: Session, *, user_id: int, card_id: int, suspended: bool
+) -> ReviewCard:
+    """Pause or resume one card without losing its memory state."""
+    card = card_for(session, user_id=user_id, card_id=card_id)
+    card.suspended = suspended
+    card.updated_at = utcnow()
+    session.commit()
+    session.refresh(card)
+    return card
+
+
+def defer(
+    session: Session, *, user_id: int, card_id: int, days: int
+) -> ReviewCard:
+    """Move a card to a later day, keeping its FSRS state."""
+    card = card_for(session, user_id=user_id, card_id=card_id)
+    card.due_at = as_utc(card.due_at) + timedelta(days=days)
+    card.updated_at = utcnow()
+    session.commit()
+    session.refresh(card)
+    return card
+
+
+def reset(
+    session: Session, *, user_id: int, card_id: int
+) -> ReviewCard:
+    """Return a card to the new state and clear its grading history."""
+    card = card_for(session, user_id=user_id, card_id=card_id)
+    now = utcnow()
+    card.state = fsrs.STATE_NEW
+    card.stability = 0.0
+    card.difficulty = 0.0
+    card.due_at = now
+    card.last_review_at = None
+    card.review_count = 0
+    card.lapse_count = 0
+    card.scheduled_days = 0.0
+    card.suspended = False
+    card.updated_at = now
+    session.query(ReviewLog).filter(
+        ReviewLog.card_id == card.id, ReviewLog.user_id == user_id
+    ).delete(synchronize_session=False)
+    session.commit()
+    session.refresh(card)
+    return card
+
+
+def create_card(
+    session: Session,
+    *,
+    user_id: int,
+    sense: WordSense,
+    context: str | None = None,
+    source_title: str | None = None,
+) -> ReviewCard:
+    """Start a card deliberately from the training page."""
+    card, _created = ensure_card(
+        session,
+        user_id=user_id,
+        sense=sense,
+        context=context,
+        source_title=source_title,
+    )
+    return card
+
+
+def remove_card(session: Session, *, user_id: int, card_id: int) -> bool:
+    card = card_for(session, user_id=user_id, card_id=card_id)
+    session.delete(card)
+    session.commit()
+    return True
+
+
 def due_cards(
     session: Session, *, user_id: int, now: datetime | None = None, limit: int = 40
 ) -> list[ReviewCard]:
@@ -176,7 +250,11 @@ def due_cards(
     moment = now or utcnow()
     statement = (
         select(ReviewCard)
-        .where(ReviewCard.user_id == user_id, ReviewCard.due_at <= moment)
+        .where(
+            ReviewCard.user_id == user_id,
+            ReviewCard.suspended.is_(False),
+            ReviewCard.due_at <= moment,
+        )
         .order_by(ReviewCard.due_at, ReviewCard.id)
         .limit(limit)
     )
@@ -192,6 +270,7 @@ def forecast(
     rows = session.execute(
         select(ReviewCard.due_at).where(
             ReviewCard.user_id == user_id,
+            ReviewCard.suspended.is_(False),
             ReviewCard.due_at < start + timedelta(days=days),
         )
     ).scalars()
@@ -216,7 +295,11 @@ def totals(session: Session, *, user_id: int, now: datetime | None = None) -> tu
     due = session.scalar(
         select(func.count())
         .select_from(ReviewCard)
-        .where(ReviewCard.user_id == user_id, ReviewCard.due_at <= moment)
+        .where(
+            ReviewCard.user_id == user_id,
+            ReviewCard.suspended.is_(False),
+            ReviewCard.due_at <= moment,
+        )
     )
     reviews = session.scalar(
         select(func.count()).select_from(ReviewLog).where(ReviewLog.user_id == user_id)

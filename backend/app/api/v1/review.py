@@ -8,12 +8,16 @@ from app.api.dependencies import current_user_id
 from app.core.time import utcnow
 from app.db.session import get_db
 from app.schemas.review import (
+    ReviewActionOut,
+    ReviewCardCreate,
     ReviewCardOut,
+    ReviewDeferIn,
     ReviewForecastOut,
     ReviewGradeIn,
     ReviewGradeOut,
     ReviewQueueOut,
 )
+from app.services import lexicon as lexicon_service
 from app.services import review as review_service
 
 router = APIRouter(prefix="/review", tags=["review"])
@@ -62,6 +66,109 @@ def grade_card(
         level_changed=result.level_changed,
         level_reason=result.level_reason,
     )
+
+
+@router.post("/cards", response_model=ReviewCardOut, status_code=201)
+def create_card(
+    payload: ReviewCardCreate, session: Session = Depends(get_db),
+    user_id: int = Depends(current_user_id),
+) -> ReviewCardOut:
+    """Create a review card by hand from the training page."""
+    try:
+        sense = lexicon_service.sense_detail(
+            session, payload.word_sense_id, user_id=user_id
+        )
+    except lexicon_service.SenseNotFoundError:
+        raise_api_error(404, "word_sense_not_found", "词义不存在")
+    card = review_service.create_card(
+        session,
+        user_id=user_id,
+        sense=sense,
+        context=payload.context,
+        source_title=payload.source_title,
+    )
+    pair = (sense, sense.lexeme)
+    return ReviewCardOut.from_item(
+        review_service.QueueItem(
+            card=card, sense=pair[0], lexeme=pair[1],
+            intervals=review_service.preview_intervals(card, now=utcnow()),
+        )
+    )
+
+
+def _action_out(card) -> ReviewActionOut:
+    return ReviewActionOut(
+        card_id=card.id, suspended=card.suspended,
+        due_at=card.due_at, state=card.state,
+    )
+
+
+@router.post("/{card_id}/suspend", response_model=ReviewActionOut)
+def suspend_card(
+    card_id: int, session: Session = Depends(get_db),
+    user_id: int = Depends(current_user_id),
+) -> ReviewActionOut:
+    try:
+        card = review_service.set_suspended(
+            session, user_id=user_id, card_id=card_id, suspended=True
+        )
+    except review_service.CardNotFoundError:
+        raise_api_error(404, "review_card_not_found", "复习卡片不存在")
+    return _action_out(card)
+
+
+@router.post("/{card_id}/resume", response_model=ReviewActionOut)
+def resume_card(
+    card_id: int, session: Session = Depends(get_db),
+    user_id: int = Depends(current_user_id),
+) -> ReviewActionOut:
+    try:
+        card = review_service.set_suspended(
+            session, user_id=user_id, card_id=card_id, suspended=False
+        )
+    except review_service.CardNotFoundError:
+        raise_api_error(404, "review_card_not_found", "复习卡片不存在")
+    return _action_out(card)
+
+
+@router.post("/{card_id}/defer", response_model=ReviewActionOut)
+def defer_card(
+    card_id: int, payload: ReviewDeferIn, session: Session = Depends(get_db),
+    user_id: int = Depends(current_user_id),
+) -> ReviewActionOut:
+    try:
+        card = review_service.defer(
+            session, user_id=user_id, card_id=card_id, days=payload.days
+        )
+    except review_service.CardNotFoundError:
+        raise_api_error(404, "review_card_not_found", "复习卡片不存在")
+    return _action_out(card)
+
+
+@router.post("/{card_id}/reset", response_model=ReviewActionOut)
+def reset_card(
+    card_id: int, session: Session = Depends(get_db),
+    user_id: int = Depends(current_user_id),
+) -> ReviewActionOut:
+    try:
+        card = review_service.reset(session, user_id=user_id, card_id=card_id)
+    except review_service.CardNotFoundError:
+        raise_api_error(404, "review_card_not_found", "复习卡片不存在")
+    return _action_out(card)
+
+
+@router.delete("/{card_id}")
+def delete_card(
+    card_id: int, session: Session = Depends(get_db),
+    user_id: int = Depends(current_user_id),
+) -> dict[str, bool]:
+    try:
+        removed = review_service.remove_card(
+            session, user_id=user_id, card_id=card_id
+        )
+    except review_service.CardNotFoundError:
+        raise_api_error(404, "review_card_not_found", "复习卡片不存在")
+    return {"removed": removed}
 
 
 @router.get("/forecast", response_model=ReviewForecastOut)

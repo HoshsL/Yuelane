@@ -75,6 +75,7 @@ class ArticleSummary(BaseModel):
     difficulty_score: int | None = None
     original_url: str | None = None
     group_id: int | None = None
+    archived: bool = False
     has_history: bool = False
 
     @computed_field
