@@ -82,11 +82,13 @@ def test_onboarding_settings_are_saved_per_profile(client) -> None:
     assert body["feeds_from_profile"] is True
 
 
-def test_the_default_profile_cannot_be_deleted(client) -> None:
-    response = client.delete("/api/v1/users/1")
+def test_every_profile_can_be_deleted(client) -> None:
+    """Deleting the last profile returns the installation to the welcome state."""
+    removed = client.delete("/api/v1/users/1")
 
-    assert response.status_code == 422
-    assert response.json()["detail"]["code"] == "default_user_immutable"
+    assert removed.json() == {"removed": True}
+    assert client.get("/api/v1/users").json() == []
+    assert client.get("/api/v1/users/me").status_code == 401
 
 
 def test_deleting_a_profile_removes_its_private_data(client) -> None:

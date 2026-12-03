@@ -14,11 +14,7 @@ from app.models.practice import PracticeSession
 from app.models.reading import ReadingSession
 from app.models.review import ReviewCard, ReviewLog
 from app.models.tidemap import ParagraphEvent
-from app.models.user import DEFAULT_USER_ID, User
-
-
-class LastProfileError(ValueError):
-    """The default profile cannot be removed."""
+from app.models.user import User
 
 
 def list_users(session: Session) -> list[User]:
@@ -63,8 +59,6 @@ def update_settings(
 
 
 def delete_user(session: Session, *, user_id: int) -> bool:
-    if user_id == DEFAULT_USER_ID:
-        raise LastProfileError("默认档案不能删除")
     user = session.get(User, user_id)
     if user is None or session.get(Account, user_id) is not None:
         return False

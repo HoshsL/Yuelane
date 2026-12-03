@@ -161,9 +161,9 @@ def seed_baseline(
 def remove_profile(
     user_id: int, session: Session = Depends(get_db)
 ) -> dict:
-    """Remove a non-default profile; its private rows cascade away."""
-    try:
-        removed = user_service.delete_user(session, user_id=user_id)
-    except user_service.LastProfileError:
-        raise_api_error(422, "default_user_immutable", "默认档案不能删除")
+    """Remove any local profile; its private rows cascade away.
+
+    Deleting the last profile returns the installation to the welcome flow.
+    """
+    removed = user_service.delete_user(session, user_id=user_id)
     return {"removed": removed}
