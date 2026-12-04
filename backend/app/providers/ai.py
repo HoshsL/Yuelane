@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from hashlib import sha256
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
@@ -29,6 +30,14 @@ class AIProvider:
     @property
     def configured(self) -> bool:
         return bool(self.base_url and self.api_key and self.model)
+
+    @property
+    def identity(self) -> str:
+        """A secret-free identity used to isolate cached AI enrichment."""
+        if not self.configured:
+            return "ai-disabled"
+        digest = sha256(f"{self.base_url}|{self.model}".encode("utf-8")).hexdigest()[:12]
+        return f"ai:{self.model}:{digest}"
 
     def generate_json(self, instructions: str, payload: dict) -> dict:
         if not self.configured:

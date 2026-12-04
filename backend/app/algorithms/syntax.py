@@ -16,6 +16,7 @@ from app.schemas.labs import (
 )
 
 SpanRole = Literal["main", "modifier", "connector"]
+SYNTAX_ALGORITHM_VERSION = "syntax-v3"
 
 SUBCORDINATORS = {
     "although",
@@ -101,8 +102,8 @@ OBJECT_DEPS = {"dobj", "obj", "attr", "oprd", "dative", "prep"}
 
 
 @lru_cache(maxsize=1)
-def _load_nlp() -> Any | None:
-    """Load the English pipeline once per process; return None when unavailable."""
+def _load_nlp_cached() -> Any | None:
+    """Load the English pipeline once when a usable model is available."""
     try:
         import spacy
     except ImportError:
@@ -113,6 +114,26 @@ def _load_nlp() -> Any | None:
         return None
     model.max_length = max(model.max_length, 10_000)
     return model
+
+
+def _load_nlp() -> Any | None:
+    """Return the pipeline, retrying later if it was not installed initially."""
+    model = _load_nlp_cached()
+    if model is None:
+        _load_nlp_cached.cache_clear()
+    return model
+
+
+def analyzer_signature() -> str:
+    """Identify the concrete analyzer used for cache isolation and debugging."""
+    model = _load_nlp()
+    if model is None:
+        return f"heuristic:{SYNTAX_ALGORITHM_VERSION}"
+    metadata = model.meta
+    return (
+        f"spacy:{metadata.get('lang', 'en')}:{metadata.get('name', 'unknown')}:"
+        f"{metadata.get('version', 'unknown')}:{SYNTAX_ALGORITHM_VERSION}"
+    )
 
 
 def _span_text(sentence: str, start: int, end: int) -> str:
