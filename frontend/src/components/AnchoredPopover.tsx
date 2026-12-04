@@ -47,14 +47,22 @@ export function AnchoredPopover({ anchor, title, id, children, onClose }: PropsW
 
     place();
     panel.querySelector("button")?.focus({ preventScroll: true });
-    const resize = new ResizeObserver(place);
+
+    function trackVisibility() {
+      const rect = anchor.getBoundingClientRect();
+      const visible = rect.bottom > gap && rect.top < window.innerHeight - gap
+        && rect.right > -gap && rect.left < window.innerWidth + gap;
+      if (!visible) close.current();
+    }
+
+    const resize = new ResizeObserver(() => place());
     resize.observe(anchor);
     window.addEventListener("resize", place);
-    window.addEventListener("scroll", place, true);
+    window.addEventListener("scroll", trackVisibility, true);
     return () => {
       resize.disconnect();
       window.removeEventListener("resize", place);
-      window.removeEventListener("scroll", place, true);
+      window.removeEventListener("scroll", trackVisibility, true);
     };
   }, [anchor]);
 

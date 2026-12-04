@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { ComponentProps, MouseEvent } from "react";
-import { ArrowLeft, Bookmark, BookOpen, Highlighter, List, Pause, Play, Settings2, Volume2, X } from "lucide-react";
-import { ActionLink, Button, Icon, IconButton, SurfaceButton } from "../../components/Controls";
+import { ArrowLeft, Bookmark, BookOpen, Highlighter, Pause, Play, Settings2, Volume2, X } from "lucide-react";
+import { ActionLink, Button, Icon, IconButton } from "../../components/Controls";
 import { AnnotatedText } from "../../components/AnnotatedText";
 import type { HighlightRange } from "../../components/AnnotatedText";
 import { SkipLink } from "../../components/SkipLink";
@@ -25,7 +25,7 @@ import {
 } from "../../lib/learning";
 import type { Annotation, FavoriteSentence } from "../../lib/learning";
 
-type Panel = "contents" | "settings" | "favorites";
+type Panel = "settings" | "favorites";
 
 type SelectionCard = {
   text: string;
@@ -98,9 +98,6 @@ export function Reader({ article, settings, setSettings, onBack, onBookmark, isB
   const sense = useArticleMarks(article.id);
   const signals = useParagraphSignals(article.uid, body);
   const lookup = useWordLookup(article, { onMarksChanged: sense.refresh, onLookup: signals.reportLookup });
-  const signalByParagraph = new Map(signals.signals.map((signal) => [signal.paragraph_index, signal]));
-  const hardest = [...signals.signals].filter((signal) => signal.difficulty_signal > 0.15)
-    .sort((a, b) => b.difficulty_signal - a.difficulty_signal).slice(0, 3);
   useReadingTime(article);
   const playing = !!speech.current;
   const [dictionaryWords, setDictionaryWords] = useState<Set<string>>(new Set());
@@ -315,9 +312,6 @@ export function Reader({ article, settings, setSettings, onBack, onBookmark, isB
           <BackLink onBack={onBack} />
           <span className="reader-source">{article.source ?? "我的文章"}</span>
           <div className="reader-actions" role="group" aria-label="阅读工具">
-            <ReaderControl icon={List} label="目录" text="目录"
-              aria-expanded={activePanel === "contents"} aria-controls={activePanel === "contents" ? "reader-panel" : undefined}
-              onClick={(event) => togglePanel("contents", event.currentTarget)} />
             <ReaderControl icon={Highlighter} label="划词模式" text="划词"
               aria-pressed={selectMode}
               onClick={() => { setSelectMode((value) => !value); setSelection(null); }} />
@@ -340,45 +334,22 @@ export function Reader({ article, settings, setSettings, onBack, onBookmark, isB
         </div>
         {panel && (
           <div className="reader-panel" id="reader-panel" role="dialog"
-            aria-label={panel === "settings" ? "阅读设置" : panel === "favorites" ? "收藏句" : "目录"}
+            aria-label={panel === "settings" ? "阅读设置" : "收藏句"}
             inert={panelClosing} ref={panelNode} key={panel}>
             <div className="reader-panel-header">
-              <span>{panel === "settings" ? "阅读设置" : panel === "favorites" ? "收藏句" : "目录"}</span>
+              <span>{panel === "settings" ? "阅读设置" : "收藏句"}</span>
               <IconButton icon={X} label="关闭" onClick={() => closePanel()} />
             </div>
             {panel === "settings" ? <ReaderSettings settings={settings} mobile={mobile} onChange={setSettings} />
-              : panel === "favorites" ? (
-                favorites.length
-                  ? <ul className="favorite-list">
-                    {favorites.map((item) => <li key={item.id}>
-                      <blockquote lang="en">{item.text}</blockquote>
-                      {item.translation && <p>{item.translation}</p>}
-                      <Button variant="ghost" onClick={() => void dropFavorite(item.id)}>移除</Button>
-                    </li>)}
-                  </ul>
-                  : <p className="reader-panel-empty">还没有收藏句。打开划词模式，选中一句后加入。</p>
-              )
-              : (
-                <ol className="toc-list">
-                  {article.paragraphs.map(({ position, text }) => {
-                    const signal = signalByParagraph.get(position);
-                    return (
-                      <li key={position}>
-                        <SurfaceButton type="button" onClick={() => { closePanel(false); scrollToParagraph(position); }}>
-                          <span>第 {position + 1} 段</span>
-                          <span className="toc-text" lang="en">{text}</span>
-                          {signal && signal.difficulty_signal > 0 && (
-                            <span className="toc-signal" aria-label={`困难度 ${Math.round(signal.difficulty_signal * 100)}`}
-                              data-level={Math.round(signal.difficulty_signal * 100) > 55 ? "high" : Math.round(signal.difficulty_signal * 100) > 25 ? "mid" : "low"}>
-                              <i style={{ width: `${Math.round(signal.difficulty_signal * 100)}%` }} />
-                            </span>
-                          )}
-                        </SurfaceButton>
-                      </li>
-                    );
-                  })}
-                </ol>
-              )}
+              : favorites.length
+                ? <ul className="favorite-list">
+                  {favorites.map((item) => <li key={item.id}>
+                    <blockquote lang="en">{item.text}</blockquote>
+                    {item.translation && <p>{item.translation}</p>}
+                    <Button variant="ghost" onClick={() => void dropFavorite(item.id)}>移除</Button>
+                  </li>)}
+                </ul>
+                : <p className="reader-panel-empty">还没有收藏句。打开划词模式，选中一句后加入。</p>}
           </div>
         )}
       </header>
@@ -419,25 +390,6 @@ export function Reader({ article, settings, setSettings, onBack, onBookmark, isB
             })}
           </div>
           <div className="article-end" aria-hidden="true" />
-          {hardest.length > 0 && (
-            <section className="tide-summary" aria-labelledby="tide-heading">
-              <h2 className="section-title" id="tide-heading">阅读潮汐</h2>
-              <p className="tide-note">按停留时长与查词次数估算的段落困难度，不是理解成绩。</p>
-              <ol className="tide-list">
-                {hardest.map((signal) => (
-                  <li key={signal.paragraph_index}>
-                    <span className="tide-index">第 {signal.paragraph_index + 1} 段</span>
-                    <span className="tide-bar" aria-hidden="true"><i data-level={signal.difficulty_signal > 0.55 ? "high" : "mid"}
-                      style={{ width: `${Math.round(signal.difficulty_signal * 100)}%` }} /></span>
-                    <span className="tide-evidence">
-                      查词 {signal.lookups} 次 · 停留 {Math.round(signal.dwell_seconds)} 秒
-                      {signal.top_senses.length > 0 && <> · {signal.top_senses.slice(0, 2).map((sense) => sense.lemma).join("、")}</>}
-                    </span>
-                  </li>
-                ))}
-              </ol>
-            </section>
-          )}
         </article>
 
         {progress.timeHint && !playing && !panel && (
