@@ -113,128 +113,85 @@
 @keyframes theme-icon-in { from { opacity: 0; transform: rotate(-12deg); } }
 .masthead .menu-trigger { display: none; }
 .masthead-search {
-  --search-width: 240px;
-  --search-panel-width: var(--search-width);
-  --search-height: var(--yl-input-height-md);
-  --search-icon-slot: var(--yl-tap-target-min);
+  --search-height: var(--yl-tap-target-min);
   position: relative;
-  display: flex;
-  justify-content: flex-end;
 }
 .masthead .masthead-search-trigger {
-  width: var(--search-icon-slot);
+  width: var(--yl-tap-target-min);
   min-height: var(--search-height);
 }
 .masthead-search[data-open] .masthead-search-trigger { visibility: hidden; }
 
-.masthead-search-surface,
 .masthead-search-panel {
   position: absolute;
-  inset-block-start: 50%;
-  inset-inline-end: var(--search-trailing, 0px);
-  width: var(--search-panel-width);
-  transform: translateY(-50%);
-}
-
-.masthead-search-surface {
-  inset-inline-end: 0;
-  z-index: var(--yl-z-raised);
-  isolation: isolate;
-  display: flex;
-  align-items: center;
-  width: var(--search-icon-slot);
-  height: var(--search-height);
-  padding-inline-start: var(--yl-input-padding-x);
-  color: var(--yl-action-ghost-fg);
-  pointer-events: none;
-  transition: width var(--yl-motion-overlay), inset-inline-end var(--yl-motion-overlay), color var(--yl-motion-hover);
-}
-
-.masthead-search-surface::before {
-  position: absolute;
-  z-index: -1;
-  inset: 0;
-  border: 1px solid var(--yl-input-border);
-  border-radius: var(--yl-input-radius);
-  background: var(--yl-input-bg);
-  content: "";
-  opacity: 0;
-  transition: opacity var(--yl-motion-overlay);
-}
-
-.masthead-search[data-open] .masthead-search-surface {
-  width: var(--search-panel-width);
-  inset-inline-end: var(--search-trailing, 0px);
-  color: var(--yl-text-secondary);
-}
-.masthead-search[data-open] .masthead-search-surface::before { opacity: 1; }
-.masthead-search:has(.masthead-search-field input:focus-visible) .masthead-search-surface::before {
-  outline: var(--yl-focus-width) solid var(--yl-focus-ring);
-  outline-offset: calc(-1 * var(--yl-focus-width));
-}
-
-.masthead-search-panel {
   z-index: var(--yl-z-popover);
-  visibility: hidden;
-  pointer-events: none;
-  transition: visibility 0s var(--yl-duration-slow);
-}
-.masthead-search[data-open] .masthead-search-panel {
-  visibility: visible;
-  pointer-events: auto;
-  transition-delay: 0s;
-}
-.masthead-search-field {
-  display: flex;
-  align-items: center;
-  height: var(--search-height);
-  padding-inline-start: var(--search-icon-slot);
-  opacity: 0;
-  transition: opacity var(--yl-motion-exit);
-}
-.masthead-search[data-open] .masthead-search-field {
-  opacity: 1;
-  transition: opacity var(--yl-duration-instant) var(--yl-ease-out) var(--yl-duration-base);
-}
-.masthead-search-field input {
-  flex: 1;
-  min-width: 0;
-  height: 100%;
-  background: transparent;
-  color: var(--yl-text-primary);
-  font-size: var(--yl-text-body-size);
-  outline: none;
-}
-.masthead-search-field input::-webkit-search-cancel-button { appearance: none; }
-.masthead-search-field .icon-button {
-  flex: none;
-  min-height: 100%;
-  min-width: var(--yl-input-height-md);
-  color: var(--yl-text-secondary);
-}
-.masthead-search-field .icon-button:focus-visible { outline-offset: calc(-1 * var(--yl-focus-width)); }
-
-.search-results {
-  position: absolute;
-  inset-block-start: calc(100% + var(--yl-space-2));
-  inset-inline: 0;
-  max-height: min(50dvh, var(--yl-space-32) * 3);
-  padding: var(--yl-space-2);
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  scrollbar-gutter: stable;
+  inset-block-start: calc((100% - var(--search-height)) / 2);
+  inset-inline-end: 0;
+  inline-size: clamp(16rem, 29vw, 22rem);
   border: 1px solid var(--yl-popover-border);
   border-radius: var(--yl-popover-radius);
   background: var(--yl-popover-bg);
   box-shadow: var(--yl-popover-shadow);
   opacity: 0;
-  transform: translateY(calc(-1 * var(--yl-space-1)));
-  transition: opacity var(--yl-motion-exit), transform var(--yl-motion-exit);
+  translate: var(--yl-space-2) 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity var(--yl-motion-exit), translate var(--yl-motion-exit),
+    visibility 0s var(--yl-duration-fast);
 }
-.masthead-search[data-open] .search-results {
+.masthead-search[data-open] .masthead-search-panel {
   opacity: 1;
-  transform: none;
-  animation: fade-in var(--yl-motion-enter);
+  translate: none;
+  visibility: visible;
+  pointer-events: auto;
+  transition: opacity var(--yl-motion-enter), translate var(--yl-motion-enter);
+}
+.masthead-search-field {
+  display: flex;
+  align-items: center;
+  gap: var(--yl-space-2);
+  min-block-size: calc(var(--search-height) - 2px);
+  padding-inline-start: var(--yl-space-3);
+  border-radius: inherit;
+}
+.masthead-search-panel[data-results] .masthead-search-field {
+  border-end-start-radius: 0;
+  border-end-end-radius: 0;
+}
+.masthead-search-field:focus-within {
+  outline: var(--yl-focus-width) solid var(--yl-focus-ring);
+  outline-offset: calc(-1 * var(--yl-focus-width));
+}
+.masthead-search-field > svg { flex: none; color: var(--yl-text-secondary); }
+.masthead-search-field .search-input {
+  flex: 1;
+  min-inline-size: 0;
+  min-block-size: var(--yl-input-height-md);
+  padding-inline: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  outline: none;
+  font-size: var(--yl-text-body-size);
+}
+.masthead-search-field input::-webkit-search-cancel-button { appearance: none; }
+.masthead-search-field .icon-button {
+  flex: none;
+  min-width: var(--yl-tap-target-min);
+  min-height: calc(var(--search-height) - 2px);
+  border-radius: var(--yl-popover-radius);
+  color: var(--yl-text-secondary);
+}
+.masthead-search-field .icon-button:focus-visible { outline-offset: calc(-1 * var(--yl-focus-width)); }
+
+.search-results {
+  max-block-size: min(46dvh, 24rem);
+  padding: var(--yl-space-2);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  border-block-start: 1px solid var(--yl-border-subtle);
+  animation: fade-in var(--yl-motion-enter) both;
 }
 .search-results .muted, .search-results > small { padding: var(--yl-space-2); }
 .search-results .muted, .search-results small {
@@ -625,23 +582,25 @@
   }
 }
 
+@media (max-width: 1023px) {
+  .masthead-inner { position: relative; }
+  .masthead-search { position: static; }
+  .masthead-search[data-open] .masthead-search-trigger {
+    visibility: visible;
+    background: var(--yl-surface-selected);
+  }
+  .masthead-search-panel {
+    inset-block-start: calc(100% + var(--yl-space-2));
+    inset-inline-end: 0;
+    translate: 0 calc(-1 * var(--yl-space-1));
+  }
+}
 @media (max-width: 767px) {
   .masthead-inner { gap: var(--yl-space-2); }
   .brand img { width: var(--yl-space-8); }
   .desktop-nav { display: none; }
   .masthead .menu-trigger { display: inline-flex; }
-  .masthead-actions { flex: 1; min-width: 0; }
-  .masthead-search {
-    --search-extra: calc(var(--yl-tap-target-min) + var(--yl-space-2));
-    --search-panel-width: min(calc(100% + var(--search-extra)), var(--search-width));
-    --search-trailing: calc(-1 * var(--search-extra));
-    --search-height: var(--yl-tap-target-min);
-    flex: 1;
-    min-width: 0;
-  }
-  .masthead-actions:has(.masthead-search[data-open]) .theme-trigger { visibility: hidden; }
-  .masthead-search-field { padding-inline-start: var(--yl-input-height-md); }
-  .masthead-search-field .icon-button { min-width: var(--yl-tap-target-min); }
+  .masthead-search-panel { inset-inline: 0; inline-size: auto; }
   .discovery-opening { padding-block: var(--yl-space-8) var(--yl-space-12); }
   .hero-title { font-size: var(--yl-text-h1-size); line-height: 42px; }
   .hero-intro { font-size: 18px; line-height: 30px; }
@@ -661,12 +620,8 @@
   .shelf-controls { transition: none; }
   .catalog-page-enter { animation: none; }
   .masthead-search-panel,
-  .masthead-search-surface,
-  .masthead-search-surface::before,
-  .masthead-search-field,
-  .masthead-search[data-open] .masthead-search-field,
-  .search-results { transition: none; }
-  .masthead-search[data-open] .search-results { animation: none; }
+  .masthead-search[data-open] .masthead-search-panel { transition: none; }
+  .search-results, .search-results .content-change { animation: none; }
 }
 
 .recommend-reason { margin: var(--yl-space-2) 0 0; color: var(--yl-text-secondary); font-size: var(--yl-text-caption-size); }
