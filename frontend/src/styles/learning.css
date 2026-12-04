@@ -491,12 +491,13 @@
   display: grid;
   grid-template-columns: minmax(0, 52fr) minmax(0, 48fr);
   align-items: center;
-  gap: clamp(var(--yl-space-8), 4vw, var(--yl-space-12));
+  column-gap: clamp(var(--yl-space-3), 2vw, var(--yl-space-6));
+  row-gap: var(--yl-space-2);
   margin: var(--yl-space-4) 0 0;
 }
 .radar-dial { position: relative; min-inline-size: 0; }
-.radar-svg { inline-size: 100%; max-inline-size: 20rem; block-size: auto; margin-inline: auto; overflow: visible; }
-.radar-grid { fill: none; stroke: var(--yl-chart-grid); stroke-width: 1; }
+.radar-svg { display: block; inline-size: 100%; max-inline-size: 32rem; block-size: auto; margin-inline: auto; }
+.radar-grid { fill: none; stroke: var(--yl-chart-grid); stroke-width: .8; }
 .radar-axis {
   stroke: var(--yl-chart-baseline);
   stroke-width: 1;
@@ -504,11 +505,10 @@
   stroke-opacity: .55;
   transition: stroke var(--yl-motion-enter), stroke-opacity var(--yl-motion-enter);
 }
-.radar-axis[data-active] { stroke: var(--yl-chart-1); stroke-opacity: 1; stroke-dasharray: none; }
-.radar-stop-start { stop-color: var(--yl-chart-fill-top); }
-.radar-stop-end { stop-color: var(--yl-chart-fill-bottom); }
-.radar-tick { fill: var(--yl-text-secondary); font: 10px/1 var(--yl-font-sans); font-variant-numeric: tabular-nums; }
-.radar-shape { stroke: var(--yl-chart-1); stroke-width: 2; stroke-linejoin: round; }
+.radar-axis[data-active] { stroke: var(--yl-chart-1); stroke-opacity: .85; }
+.radar-tick { fill: var(--yl-text-secondary); font: 7px/1 var(--yl-font-sans); font-variant-numeric: tabular-nums; }
+.radar-shape { fill: var(--yl-chart-fill-top); stroke: var(--yl-chart-1); stroke-width: 1.45; stroke-linejoin: round; }
+.radar-origin { fill: var(--yl-chart-baseline); }
 .radar-interaction { cursor: pointer; }
 .radar-hit { stroke: transparent; stroke-width: 26; }
 .radar-point {
@@ -516,13 +516,16 @@
   stroke: var(--yl-surface-raised);
   stroke-width: 1.5;
 }
-.radar-point-active { stroke-width: 2.5; pointer-events: none; }
+.radar-point-active { fill: var(--yl-action-primary); stroke-width: 1.3; }
+.radar-callout-anchor { pointer-events: none; }
+.radar-callout { fill: var(--yl-action-primary); animation: fade-in var(--yl-motion-enter); }
+.radar-callout text { fill: var(--yl-action-primary-fg); font: 9px/1 var(--yl-font-sans); font-variant-numeric: tabular-nums; }
 .radar-axis-label {
   fill: var(--yl-text-secondary);
-  font: var(--yl-text-body-s-size) var(--yl-font-sans);
+  font: 10px/1 var(--yl-font-sans);
   transition: fill var(--yl-motion-enter);
 }
-.radar-interaction[data-active] .radar-axis-label { fill: var(--yl-text-link); }
+.radar-interaction[data-active] .radar-axis-label { fill: var(--yl-text-link); font-weight: var(--yl-weight-semibold); }
 .radar-dial-empty {
   position: absolute;
   inset: 50% auto auto 50%;
@@ -545,13 +548,13 @@
   color: var(--yl-text-secondary);
   font-size: var(--yl-text-caption-size);
 }
-.radar-score-row { border-bottom: 1px solid var(--yl-border-subtle); }
+.radar-score-row + .radar-score-row { border-top: 1px solid var(--yl-border-subtle); }
 .radar-score-trigger {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  grid-template-areas: "name value" "track track";
-  align-items: center;
-  gap: var(--yl-space-2);
+  grid-template-columns: 2ch minmax(0, 1fr) auto;
+  grid-template-areas: "index name value" ". track track";
+  align-items: baseline;
+  gap: var(--yl-space-2) var(--yl-space-2);
   inline-size: 100%;
   min-block-size: 44px;
   padding: var(--yl-space-3) var(--yl-space-2);
@@ -561,8 +564,9 @@
   text-align: start;
   transition: background-color var(--yl-motion-enter);
 }
-.radar-score-row[data-active] .radar-score-trigger { background: var(--yl-surface-hover); }
+.radar-score-row[data-active] .radar-score-trigger { background: var(--yl-surface-selected); }
 .radar-score-trigger:focus-visible { outline: var(--yl-focus-width) solid var(--yl-focus-ring); outline-offset: -2px; }
+.radar-score-index { grid-area: index; color: var(--yl-text-secondary); font-size: var(--yl-text-caption-size); }
 .radar-score-name { grid-area: name; font-size: var(--yl-text-body-s-size); }
 .radar-score-value {
   grid-area: value;
@@ -572,15 +576,15 @@
   gap: 2px;
 }
 .radar-score-value strong {
-  font: var(--yl-weight-regular) var(--yl-text-display-m-size)/1 var(--yl-font-serif);
-  color: var(--yl-text-primary);
+  font: var(--yl-weight-regular) clamp(1.55rem, 2.6vw, 2.6rem)/1 var(--yl-font-sans);
+  color: var(--yl-text-link);
   font-variant-numeric: tabular-nums;
 }
 .radar-score-value small { color: var(--yl-text-secondary); font-size: var(--yl-text-caption-size); }
 .radar-score-track {
   grid-area: track;
   inline-size: 100%;
-  block-size: 3px;
+  block-size: 4px;
   border-radius: var(--yl-radius-sm);
   background: var(--yl-border-subtle);
   overflow: hidden;
@@ -589,24 +593,24 @@
   display: block;
   block-size: 100%;
   border-radius: inherit;
-  background: var(--yl-chart-1);
+  background: var(--yl-chart-2);
   transition: background-color var(--yl-motion-enter);
 }
 .radar-score-row[data-active] .radar-score-fill { background: var(--yl-action-primary); }
 .radar-detail {
-  min-block-size: 2lh;
+  grid-column: 1 / -1;
+  min-block-size: 1lh;
   padding: var(--yl-space-2);
   color: var(--yl-text-secondary);
   font-size: var(--yl-text-caption-size);
   line-height: var(--yl-text-caption-lh);
 }
-@media (max-width: 767px) {
-  .ability-radar { grid-template-columns: minmax(0, 1fr); gap: var(--yl-space-6); }
-  .radar-svg { max-inline-size: 16rem; }
+@media (max-width: 560px) {
+  .ability-radar { grid-template-columns: minmax(0, 1fr); row-gap: var(--yl-space-3); }
+  .radar-svg { max-inline-size: 20rem; }
 }
 @media (max-width: 360px) {
   .report-panel { padding-inline: var(--yl-space-3); }
-  .radar-svg { max-inline-size: 12rem; }
   .radar-score-value strong { font-size: var(--yl-text-h2-size); }
 }
 .reading-trend {
@@ -840,4 +844,5 @@
 @media (prefers-reduced-motion: reduce) {
   .training-panel, .review-reason { animation: none; }
   .goal-ring-value, .radar-axis, .radar-axis-label, .radar-score-trigger, .radar-score-fill { transition: none; }
+  .radar-callout { animation: none; }
 }
