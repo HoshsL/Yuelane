@@ -38,8 +38,7 @@ export function AnchoredPopover({ anchor, title, id, children, onClose }: PropsW
       const { width: panelWidth, height: panelHeight } = panel.getBoundingClientRect();
       const useAbove = panelHeight > below && above > below;
       panel.style.maxHeight = Math.max(0, useAbove ? above : below) + "px";
-      const center = trigger.left + trigger.width / 2;
-      const left = Math.max(inset, Math.min(center - panelWidth / 2, width - panelWidth - inset));
+      const left = Math.max(inset, Math.min(trigger.left, width - panelWidth - inset));
       panel.style.left = left + "px";
       panel.style.top = (useAbove ? trigger.top - panel.offsetHeight - gap : trigger.bottom + gap) + "px";
       panel.dataset.side = useAbove ? "above" : "below";
@@ -48,21 +47,22 @@ export function AnchoredPopover({ anchor, title, id, children, onClose }: PropsW
     place();
     panel.querySelector("button")?.focus({ preventScroll: true });
 
-    function trackVisibility() {
+    function track() {
       const rect = anchor.getBoundingClientRect();
       const visible = rect.bottom > gap && rect.top < window.innerHeight - gap
         && rect.right > -gap && rect.left < window.innerWidth + gap;
       if (!visible) close.current();
+      else place();
     }
 
     const resize = new ResizeObserver(() => place());
     resize.observe(anchor);
-    window.addEventListener("resize", place);
-    window.addEventListener("scroll", trackVisibility, true);
+    window.addEventListener("resize", track);
+    window.addEventListener("scroll", track, true);
     return () => {
       resize.disconnect();
-      window.removeEventListener("resize", place);
-      window.removeEventListener("scroll", trackVisibility, true);
+      window.removeEventListener("resize", track);
+      window.removeEventListener("scroll", track, true);
     };
   }, [anchor]);
 
