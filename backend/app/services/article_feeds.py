@@ -29,6 +29,19 @@ class BlockedSourceError(ValueError):
     """A user-supplied source points somewhere the server must not fetch."""
 
 
+class SourceUnresolvedError(ValueError):
+    """A user-supplied source host could not be resolved at all."""
+
+
+class NotAFeedError(ValueError):
+    """The fetched document is not a usable RSS or Atom feed."""
+
+
+def _is_public(address: str) -> bool:
+    parsed = ipaddress.ip_address(address)
+    return parsed.is_global
+
+
 def _ensure_public_url(url: str) -> None:
     """Reject addresses that would make the server reach its own network.
 
@@ -44,12 +57,28 @@ def _ensure_public_url(url: str) -> None:
     try:
         infos = socket.getaddrinfo(parts.hostname, None)
     except OSError as error:
-        raise BlockedSourceError("无法解析该地址的域名") from error
+        raise SourceUnresolvedError("无法解析该地址的域名") from error
     for info in infos:
-        address = ipaddress.ip_address(info[4][0])
-        if (address.is_private or address.is_loopback or address.is_link_local
-                or address.is_reserved or address.is_multicast):
+        if not _is_public(info[4][0]):
             raise BlockedSourceError("该地址指向内网或保留地址，无法抓取")
+
+
+def _ensure_public_peer(response) -> None:
+    """Re-check the address the connection actually reached.
+
+    Validating only the DNS answer leaves a rebinding window: the name can
+    resolve differently between the check and the request. Reading the peer
+    address of the established socket closes that window.
+    """
+    try:
+        peer = response.fp.raw._sock.getpeername()[0]
+    except (AttributeError, OSError):
+        return
+    try:
+        if not _is_public(peer):
+            raise BlockedSourceError("该地址实际连接到内网或保留地址，已拒绝")
+    except ValueError as error:
+        raise BlockedSourceError("无法确认目标地址，已拒绝") from error
 
 # urllib identifies itself as "Python-urllib/x.y", which several publishers block
 # outright. The compatible-bot form is the polite convention: it identifies the
@@ -165,6 +194,7 @@ def _fetch_feed(url: str) -> str:
         },
     )
     with build_opener(_NoRedirects()).open(request, timeout=6) as response:
+        _ensure_public_peer(response)
         payload = response.read(MAX_FEED_BYTES + 1)
     if len(payload) > MAX_FEED_BYTES:
         raise ValueError("Feed exceeded the maximum size")
@@ -181,11 +211,11 @@ def preview_feed(url: str) -> tuple[str, int]:
     _ensure_public_url(url)
     payload = _fetch_feed(url)
     if "<!DOCTYPE" in payload.upper():
-        raise ValueError("不支持包含文档类型声明的内容")
+        raise NotAFeedError("不支持包含文档类型声明的内容")
     try:
         root = ET.fromstring(payload)
     except ET.ParseError as error:
-        raise ValueError("该地址不是可解析的 RSS 或 Atom 源") from error
+        raise NotAFeedError("该地址不是可解析的 RSS 或 Atom 源") from error
 
     if root.tag == f"{ATOM}feed":
         title = (root.findtext(f"{ATOM}title") or "").strip()
@@ -193,12 +223,12 @@ def preview_feed(url: str) -> tuple[str, int]:
     else:
         channel = root.find("channel")
         if channel is None:
-            raise ValueError("该地址不是 RSS 或 Atom 源")
+            raise NotAFeedError("该地址不是 RSS 或 Atom 源")
         title = (channel.findtext("title") or "").strip()
         entries = channel.findall("item")
 
     if not entries:
-        raise ValueError("该源没有可用条目")
+        raise NotAFeedError("该源没有可用条目")
     return title or (urlsplit(url).hostname or "自定义来源"), len(entries)
 
 

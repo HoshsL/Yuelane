@@ -39,6 +39,8 @@ def preview_source(payload: LinkRequest) -> SourcePreview:
     url = str(payload.url)
     try:
         title, _entries = article_feeds.preview_feed(url)
+    except article_feeds.SourceUnresolvedError:
+        raise_api_error(502, "source_unreachable", "无法解析该地址的域名，请检查拼写")
     except article_feeds.BlockedSourceError as error:
         raise_api_error(422, "source_url_not_allowed", str(error))
     except HTTPError as error:
@@ -47,8 +49,11 @@ def preview_source(payload: LinkRequest) -> SourcePreview:
         raise_api_error(502, "source_unreachable", f"该地址返回 {error.code}，无法读取")
     except (URLError, TimeoutError, OSError):
         raise_api_error(502, "source_unreachable", "无法访问该地址，请检查网络后重试")
-    except ValueError as error:
+    except article_feeds.NotAFeedError as error:
         raise_api_error(422, "source_not_a_feed", str(error))
+    except ValueError:
+        # Unexpected parsing failures keep their details out of the response.
+        raise_api_error(422, "source_not_a_feed", "无法读取该地址的内容")
     return SourcePreview(url=payload.url, source=title)
 
 
