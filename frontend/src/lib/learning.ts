@@ -160,6 +160,7 @@ export type ArticleMark = {
   level_label: string;
   hint: string | null;
   kept: boolean;
+  reason?: string | null;
 };
 
 export type ArticleMarks = {

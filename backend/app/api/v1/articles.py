@@ -184,6 +184,7 @@ def article_marks(
                 level_label=tidefade.LEVEL_LABELS[mark.level],
                 hint=mark.hint,
                 kept=mark.kept,
+                reason=mark.reason,
             )
             for mark in marks
         ],

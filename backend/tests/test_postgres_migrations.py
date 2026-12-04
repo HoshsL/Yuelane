@@ -1,0 +1,58 @@
+"""Optional real PostgreSQL migration checks in a disposable schema."""
+
+import os
+from pathlib import Path
+from uuid import uuid4
+
+import pytest
+from alembic import command
+from alembic.config import Config
+from sqlalchemy import create_engine, text
+from sqlalchemy.engine import make_url
+from sqlalchemy.orm import Session
+
+from app.core.config import get_settings
+from app.services.users import create_user
+
+
+@pytest.mark.parametrize("legacy", [False, True])
+def test_postgres_upgrade_in_isolated_schema(monkeypatch, legacy):
+    source = os.getenv("YUELANE_TEST_POSTGRES_URL")
+    if not source:
+        pytest.skip("YUELANE_TEST_POSTGRES_URL is not configured")
+    url = make_url(source)
+    if url.get_backend_name() != "postgresql":
+        raise ValueError("YUELANE_TEST_POSTGRES_URL must be PostgreSQL")
+    schema = "test_yuelane_" + uuid4().hex
+    admin = create_engine(url)
+    isolated_url = url.update_query_dict({"options": f"-csearch_path={schema}"})
+    isolated = create_engine(isolated_url)
+    with admin.begin() as db:
+        db.execute(text(f'CREATE SCHEMA "{schema}"'))
+    try:
+        monkeypatch.setenv("YUELANE_DATABASE_URL", isolated_url.render_as_string(hide_password=False))
+        get_settings.cache_clear()
+        config = Config(str(Path(__file__).resolve().parents[1] / "alembic.ini"))
+        if legacy:
+            command.upgrade(config, "v7")
+            with isolated.begin() as db:
+                db.execute(text("INSERT INTO articles (id, uid, title, topic, reading_minutes) "
+                                "VALUES (1, '00000000-0000-0000-0000-000000000001', 'Legacy', 'science', 3)"))
+                db.execute(text("INSERT INTO local_reading_state "
+                                "(article_id, paragraph_index, paragraph_offset, fraction, bookmarked) "
+                                "VALUES (1, 0, 0.25, 0.5, TRUE)"))
+        command.upgrade(config, "head")
+        command.check(config)
+        with Session(isolated) as db:
+            if legacy:
+                row = db.execute(text("SELECT user_id, article_id, paragraph_offset, fraction, bookmarked "
+                                      "FROM local_reading_state")).one()
+                assert tuple(row) == (1, 1, 0.25, 0.5, True)
+            profile = create_user(db, name="new profile")
+            assert profile.id == (2 if legacy else 1)
+    finally:
+        isolated.dispose()
+        with admin.begin() as db:
+            db.execute(text(f'DROP SCHEMA "{schema}" CASCADE'))
+        admin.dispose()
+        get_settings.cache_clear()
