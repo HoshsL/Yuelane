@@ -82,7 +82,7 @@ export function Perspective() {
         id="perspective-heading"
         eyebrow="多视角阅读"
         title="同一事件，不只一种叙述"
-        description="把共同事实、报道重点和措辞倾向并排查看。每一条判断都回到可核验的原句。"
+        description="把共同内容与报道重点并排查看。每一条判断都回到可核验的原句。"
       />
       <form className="lab-input-panel" onSubmit={compare}>
         <div className="field">
@@ -205,8 +205,8 @@ export function Perspective() {
         </div>
       ) : (
         <div className="empty-state">
-          <p>从三篇报道开始，对照它们的共识与分歧。</p>
-          <span>分析只引用输入原文；共同主题词不等于共同事实。</span>
+          <p>从两篇报道开始，对照它们的共识与分歧。</p>
+          <span>分析引用输入原文；AI 对引文的解读仍需核对。</span>
         </div>
       )}
     </section>

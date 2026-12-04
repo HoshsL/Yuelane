@@ -104,7 +104,7 @@ function ReportBody({ data, period, setPeriod, theme, showObservation, setShowOb
       <Button aria-expanded={showObservation} onClick={() => setShowObservation(!showObservation)}>
         {showObservation ? "收起阅读观察" : "记录独立阅读观察"}
       </Button>
-      {showObservation && <IndependenceIndex showEvidence={false} />}
+      {showObservation && <div className="labs-workspace" data-embedded><IndependenceIndex showEvidence={false} /></div>}
     </section>
     <ReadingTrend days={shown} theme={theme} />
   </StudyPage>;

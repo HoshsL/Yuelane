@@ -58,6 +58,8 @@
   padding: 0;
 }
 
+.labs-workspace[data-embedded] { min-width: 0; }
+
 .labs-workspace[data-embedded] .workspace-header {
   grid-template-columns: minmax(0, 1fr);
   gap: 0;

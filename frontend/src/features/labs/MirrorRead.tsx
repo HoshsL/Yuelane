@@ -37,6 +37,7 @@ export function MirrorRead({ initialTitle = "", initialText = "" }: { initialTit
   const [view, setView] = useState<ViewMode>("simplified");
   const [analysis, setAnalysis] = useState<MirrorAnalysis | null>(null);
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const wordCount = useMemo(
     () => text.trim().split(/\s+/).filter(Boolean).length,
@@ -45,6 +46,8 @@ export function MirrorRead({ initialTitle = "", initialText = "" }: { initialTit
 
   const generate = async (event: FormEvent) => {
     event.preventDefault();
+    setError(null);
+    setAnalysis(null);
     setLoading(true);
     try {
       const result = await apiPost<MirrorAnalysis>("/labs/mirror/read", {
@@ -55,7 +58,9 @@ export function MirrorRead({ initialTitle = "", initialText = "" }: { initialTit
       setAnalysis(result);
       setView("simplified");
     } catch (caught) {
-      notify(caught instanceof Error ? caught.message : "生成失败，请重试。", "error");
+      const message = caught instanceof Error ? caught.message : "生成失败，请重试。";
+      setError(message);
+      notify(message, "error");
     } finally {
       setLoading(false);
     }
@@ -121,6 +126,7 @@ export function MirrorRead({ initialTitle = "", initialText = "" }: { initialTit
       </form>
 
 
+      {error && <StatusMessage tone="error">{error}</StatusMessage>}
       {analysis ? (
         <div className="mirror-result">
           <header className="result-header">
@@ -197,7 +203,7 @@ export function MirrorRead({ initialTitle = "", initialText = "" }: { initialTit
       ) : (
         <div className="empty-state">
           <p>原始文章先读，简化版本按需出现。</p>
-          <span>未配置模型时仍可使用本地简化、数字校验与句段对照。</span>
+          <span>配置 AI 服务后，可生成简化内容并核对来源句和数字。</span>
         </div>
       )}
     </section>

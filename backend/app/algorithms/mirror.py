@@ -89,6 +89,7 @@ def _validate_mappings(
         and len(mappings) == len(source_sentences)
         and mapped_sources == source_sentences
         and all(item["source"].strip() and item["simplified"].strip() for item in mappings)
+        and all(re.search(r"[A-Za-z]", item["simplified"]) and not re.search(r"[\u3400-\u9fff]", item["simplified"]) for item in mappings)
     )
 
 

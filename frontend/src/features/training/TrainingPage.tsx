@@ -200,7 +200,7 @@ export function TrainingPage() {
     <div className="training-panel" key={tab}>
       {tab === "cards" ? <><Review active embedded /><CardManager /></>
         : tab === "context" ? <Practice embedded />
-          : tab === "syntax" ? <SyntaxLab /> : <Perspective />}
+          : <div className="labs-workspace" data-embedded>{tab === "syntax" ? <SyntaxLab /> : <Perspective />}</div>}
     </div>
   </StudyPage>;
 }

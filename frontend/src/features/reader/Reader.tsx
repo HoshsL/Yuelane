@@ -454,7 +454,9 @@ export function Reader({ article, settings, setSettings, onBack, onBookmark, isB
       <WordPopover lookup={lookup} onClose={lookup.close} marks={sense.bySense} topBoundary={bar} layoutRoot={body}
         onMarksChanged={sense.refresh} onExplain={signals.reportExplanation} />
       {showSimplified && <Modal title="简化阅读" onClose={() => setShowSimplified(false)}>
-        <MirrorRead initialTitle={article.title} initialText={article.paragraphs.map((paragraph) => paragraph.text).join("\n\n")} />
+        <div className="labs-workspace" data-embedded>
+          <MirrorRead initialTitle={article.title} initialText={article.paragraphs.map((paragraph) => paragraph.text).join("\n\n")} />
+        </div>
       </Modal>}
     </div>
   );
