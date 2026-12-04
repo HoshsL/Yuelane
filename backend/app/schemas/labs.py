@@ -13,6 +13,7 @@ class SyntaxRequest(BaseModel):
 
     sentence: str = Field(min_length=8, max_length=3000)
     local_only: bool = False
+    require_ai: bool = False
 
 
 class SyntaxSpan(BaseModel):
@@ -65,6 +66,7 @@ class SyntaxAnalysis(BaseModel):
     sentence: str
     main_clause: str
     translation: str | None = None
+    ai_explanation: str | None = None
     spans: list[SyntaxSpan]
     clauses: list[SyntaxClause]
     dependencies: list[DependencyNode]

@@ -138,7 +138,7 @@ export function SyntaxLab() {
     event.preventDefault();
     setLoading(true);
     try {
-      const result = await analyzeSyntax(sentence);
+      const result = await analyzeSyntax(sentence, { requireAi: true });
       setAnalysis(result);
       setActiveSentence(0);
       setFoldedIds(new Set());
@@ -245,6 +245,7 @@ export function SyntaxLab() {
               <p className="eyebrow">MAIN CLAUSE</p>
               <p>{unit.main_clause}</p>
             </div>
+            {analysis.ai_explanation && <div className="translation-block"><h4>AI 结构解读</h4><p>{analysis.ai_explanation}</p></div>}
             {analysis.translation ? (
               <div className="translation-block">
                 <p className="eyebrow">参考翻译</p>

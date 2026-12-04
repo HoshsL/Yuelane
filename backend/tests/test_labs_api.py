@@ -137,3 +137,19 @@ def test_mirror_requires_valid_ai_output(client, monkeypatch):
     })
     assert response.status_code == 503
     assert response.json()["detail"]["code"] == "ai_invalid_analysis"
+
+
+def test_training_syntax_requires_ai(client, monkeypatch):
+    class Provider:
+        configured = True
+
+        def generate_json(self, _instructions, _payload):
+            return {"translation": "雨下得很大，我们待在家里。", "explanation": "前半句说明原因。"}
+
+    monkeypatch.setattr(labs, "get_ai_provider", lambda *_: Provider())
+    response = client.post("/api/v1/labs/syntax/analyze", json={
+        "sentence": "Because it rained, we stayed at home.", "require_ai": True,
+    })
+    assert response.status_code == 200
+    assert response.json()["ai_explanation"] == "前半句说明原因。"
+    assert response.json()["generated"] is True

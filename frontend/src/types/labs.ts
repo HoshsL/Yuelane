@@ -48,6 +48,7 @@ export interface SyntaxAnalysis {
   sentence: string;
   main_clause: string;
   translation: string | null;
+  ai_explanation?: string | null;
   spans: SyntaxSpan[];
   clauses: SyntaxClause[];
   dependencies: DependencyNode[];

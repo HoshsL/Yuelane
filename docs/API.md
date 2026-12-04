@@ -52,7 +52,7 @@
 | `POST` | `/api/v1/practice/sessions/{id}/answers` | 提交当前练习的零起始选项序号 `{"selections":[0,2]}`。返回分数、正确选项和原句证据。重复提交返回首次判分结果。 |
 | `GET` | `/api/v1/practice/history` | 返回当前档案最近 100 次完成记录，包含练习类型、复测天数、正确题数和总题数。 |
 
-本文覆盖学习实验室（SyntaxLab、MirrorRead、Perspective、Independence Index）与差异化功能模块（TideFade、TideMap、LexiDNA、ContextEcho）的接口。文章导入、阅读器、生词本、复习与难度标注由基础功能模块提供，接口不在本文定义。当前接口服务 Local Edition，客户端不传用户 ID。
+本文覆盖句子结构、简化阅读、报道比较、独立阅读记录，以及 TideFade、TideMap、LexiDNA、ContextEcho 的接口。客户端不传用户 ID。
 
 版本：`v0.1`
 基础路径：`/api/v1`
@@ -81,7 +81,9 @@
 
 `sense-marks` 只返回**已记录**的义项出现位置。阅读器打开文章时应先调用 `resolve`（用户划词时）或由阅读模块批量提交已判定的义项，再由本接口取回标记。
 
-## 学习实验室
+## 阅读、训练与报告
+
+句子结构接口的 `local_only` 用于阅读器本地分析；训练页传入 `require_ai: true`，在本地依存结构之外请求中文翻译和结构解读，AI 不可用时返回 `503`。
 
 ### SyntaxLab
 

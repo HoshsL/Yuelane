@@ -70,6 +70,28 @@ def syntax_analyze(
     request: SyntaxRequest, db: Session = Depends(get_db),
     user_id: int = Depends(current_user_id),
 ) -> dict:
+    if request.require_ai:
+        if request.local_only:
+            raise_api_error(422, "syntax_options_invalid", "不能同时要求本地分析和 AI 解读。")
+        profile = db.get(User, user_id)
+        override = (profile.settings or {}).get("ai") if profile and not get_settings().auth_required else None
+        provider = get_ai_provider(override)
+        if not provider.configured:
+            raise_api_error(503, "ai_unavailable", "请先配置 AI 服务，再请求句子解读。")
+        result = analyze_syntax(request.sentence)
+        try:
+            enrichment = provider.generate_json(
+                '用简体中文解释英文句子的主干和从句关系，返回 JSON：'
+                '{"translation":"中文翻译","explanation":"中文结构解读"}。不得增加原文没有的事实。',
+                {"sentence": request.sentence, "main_clause": result["main_clause"]},
+            )
+            translation, explanation = enrichment.get("translation"), enrichment.get("explanation")
+            if not all(isinstance(value, str) and re.search(r"[\u3400-\u9fff]", value) for value in (translation, explanation)):
+                raise AIProviderError("invalid syntax explanation")
+        except (AIProviderError, AttributeError):
+            raise_api_error(503, "ai_unavailable", "AI 句子解读暂时不可用，请稍后重试。")
+        return {**result, "translation": translation.strip(), "ai_explanation": explanation.strip(),
+                "provider": result["provider"] + " + ai", "generated": True}
     if request.local_only or get_settings().auth_required:
         return analyze_syntax(request.sentence)
     profile = db.get(User, user_id)
