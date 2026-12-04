@@ -135,14 +135,15 @@ export function Reader({ article, settings, setSettings, onBack, onBookmark, isB
   const playing = !!speech.current;
 
   useEffect(() => {
-    if (!speech.current) return;
+    if (!speech.current || activePanel) return;
     // "nearest" leaves the page alone while the spoken sentence is visible and
-    // only scrolls once reading moves past the viewport.
+    // only scrolls once reading moves past the viewport. It is skipped while a
+    // panel is open so the text does not move behind the controls.
     body.current?.querySelector<HTMLElement>(".spoken-sentence")?.scrollIntoView({
       block: "nearest",
       behavior: prefersReducedMotion() ? "auto" : "smooth",
     });
-  }, [speech.current]);
+  }, [speech.current, activePanel]);
   const [dictionaryWords, setDictionaryWords] = useState<Set<string>>(new Set());
   const [annotations, setAnnotations] = useState<Annotation[]>([]);
   const [favorites, setFavorites] = useState<FavoriteSentence[]>([]);

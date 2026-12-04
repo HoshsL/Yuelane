@@ -100,8 +100,12 @@ export function VoiceSelect({ value, options, onChange }: {
   options: readonly VoiceOption[];
   onChange: (value?: string) => void;
 }) {
+  // A stored voice can be gone after switching devices or removing a language
+  // pack. Falling back to the empty value keeps the control readable instead of
+  // showing a blank row with no matching option.
+  const selected = options.some((option) => option.value === value) ? value : undefined;
   return (
-    <select className="input rate-input" aria-label="朗读音色" value={value ?? ""}
+    <select className="input rate-input" aria-label="朗读音色" value={selected ?? ""}
       onChange={(event) => onChange(event.target.value || undefined)}>
       <option value="">自动选择</option>
       {options.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}

@@ -64,7 +64,9 @@ export function useReaderSpeech(
       playbackId.current++;
       engine.cancel();
     };
-  }, [supported, preferredVoiceURI]);
+    // Deliberately not keyed on the preferred voice: switching the voice must
+    // not cancel playback that is already running.
+  }, [supported]);
 
   function pickVoice(): SpeechSynthesisVoice | undefined {
     const available = englishVoices(window.speechSynthesis);
@@ -72,7 +74,12 @@ export function useReaderSpeech(
     const wanted = preferredVoice.current
       ? available.find((voice) => voice.voiceURI === preferredVoice.current)
       : undefined;
-    return wanted ?? available.find((voice) => voice.default) ?? available[0];
+    if (wanted) return wanted;
+    // Local voices are preferred even when the system marks a remote voice as
+    // the default, so reading keeps working without a network connection.
+    const local = available.filter((voice) => voice.localService);
+    const pool = local.length > 0 ? local : available;
+    return pool.find((voice) => voice.default) ?? pool[0];
   }
 
   function play(paragraphIndex: number) {
