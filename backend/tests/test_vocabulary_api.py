@@ -155,3 +155,20 @@ def test_resolve_reports_whether_the_word_is_already_kept(client) -> None:
     ).json()
     assert after["kept"] is True
     assert after["word_sense_id"] is not None
+
+
+def test_source_filter_is_part_of_notebook_pagination(client) -> None:
+    keep(client, source_title="Source A")
+    keep(client, sense_key="bank#n#riverside", source_title="Source B")
+
+    first_page = client.get("/api/v1/vocabulary", params={"limit": 1}).json()
+    assert first_page["total"] == 2
+    assert len(first_page["items"]) == 1
+
+    filtered = client.get("/api/v1/vocabulary", params={"source": "Source B"}).json()
+    assert filtered["total"] == 1
+    assert [item["source"] for item in filtered["items"]] == ["Source B"]
+
+    missing = client.get("/api/v1/vocabulary", params={"source": "Unknown"}).json()
+    assert missing["total"] == 0
+    assert missing["items"] == []

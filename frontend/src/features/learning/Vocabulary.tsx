@@ -2,12 +2,13 @@ import { useToast } from "../../components/Toast";
 import { Tabs } from "../../components/Tabs";
 import { useEffect, useId, useRef, useState } from "react";
 import type { FormEvent } from "react";
-import { ArrowUpRight, ChevronDown, Plus } from "lucide-react";
+import { ArrowUpRight, Plus } from "lucide-react";
 import { ActionLink, Button, Icon, Modal, SearchInput, SelectControl, Input, TextArea, SurfaceButton } from "../../components/Controls";
 import { ResultsMotion } from "../../components/ResultsMotion";
+import { Pagination } from "../../components/Pagination";
 import { articleHref } from "../../lib/articles";
 import { ApiError } from "../../lib/api";
-import { localDay, dropWord, keepWord, setMasteryLevel } from "../../lib/learning";
+import { localDay, dropWord, keepWord, setMasteryLevel, setVocabularyNote } from "../../lib/learning";
 import type { VocabularyWord } from "../../lib/learning";
 import { waitForExit } from "../../lib/motion";
 import { StudyEmpty, StudyLoading, StudyPage } from "../../components/StudyPage";
@@ -23,6 +24,7 @@ const scopes: Record<(typeof filters)[number], string> = {
 };
 const levels = ["完整释义", "简短提示", "轻量标记", "无辅助"] as const;
 const manualValues = [0, 0.35, 0.65, 0.92];
+const PAGE_SIZE = 20;
 
 export type Entry = {
   id: number;
@@ -31,6 +33,7 @@ export type Entry = {
   part: string;
   definition: string;
   context?: string;
+  note?: string;
   source?: string;
   articleId?: number;
   level: number;
@@ -47,6 +50,7 @@ function toEntry(word: VocabularyWord): Entry {
     part: word.pos ?? "",
     definition: word.definition,
     context: word.context ?? undefined,
+    note: word.note ?? undefined,
     source: word.source ?? undefined,
     articleId: word.article_ref ?? undefined,
     level: word.level,
@@ -69,7 +73,7 @@ export function Vocabulary({ active }: { active: boolean }) {
   const [filter, setFilter] = useState<(typeof filters)[number]>("全部");
   const [sort, setSort] = useState("recent");
   const [source, setSource] = useState("");
-  const [limit, setLimit] = useState(6);
+  const [pageIndex, setPageIndex] = useState(0);
   const [overlay, setOverlay] = useState<"add" | "details" | "remove">();
   const [selected, setSelected] = useState<number>();
   const notify = useToast();
@@ -79,12 +83,41 @@ export function Vocabulary({ active }: { active: boolean }) {
   const closing = useRef(false);
   const id = useId();
 
-  const notebook = useNotebook(active, { scope: scopes[filter], query, sort, limit });
+  const notebook = useNotebook(active, {
+    scope: scopes[filter], query, sort, source,
+    limit: PAGE_SIZE, offset: pageIndex * PAGE_SIZE,
+  });
   const entries = (notebook.page?.items ?? []).map(toEntry);
   const counts = notebook.page?.counts;
   const sources = notebook.page?.sources ?? [];
-  const visible = source ? entries.filter((entry) => entry.source === source) : entries;
+  const total = notebook.page?.total ?? 0;
+  const pageCount = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const selectedWord = entries.find((entry) => entry.id === selected);
+  const [note, setNote] = useState("");
+
+  useEffect(() => { setNote(selectedWord?.note ?? ""); }, [selectedWord?.id, selectedWord?.note]);
+
+  function resetPage() { setPageIndex(0); }
+
+  useEffect(() => {
+    if (!notebook.loading && pageIndex > 0 && notebook.page && !notebook.page.items.length) {
+      setPageIndex((index) => index - 1);
+    }
+  }, [notebook.loading, notebook.page, pageIndex]);
+
+  async function saveNote() {
+    if (!selectedWord) return;
+    setBusy(true);
+    try {
+      await setVocabularyNote(selectedWord.id, note);
+      notebook.refresh();
+      notify("笔记已保存。", "success");
+    } catch {
+      notify("笔记未保存，请再试一次。", "error");
+    } finally {
+      setBusy(false);
+    }
+  }
 
   useEffect(() => {
     function shortcut(event: KeyboardEvent) {
@@ -122,7 +155,7 @@ export function Vocabulary({ active }: { active: boolean }) {
     setBusy(true);
     try {
       await keepWord({ term, definition });
-      setQuery(""); setFilter("全部"); setSource(""); setSort("recent"); setLimit(6);
+      setQuery(""); setFilter("全部"); setSource(""); setSort("recent"); resetPage();
       notebook.refresh();
       close();
       notify("单词已收进生词本。", "success");
@@ -171,30 +204,30 @@ export function Vocabulary({ active }: { active: boolean }) {
         <span>全部 <strong>{counts.all}</strong></span>
         <span>学习中 <strong>{counts.learning}</strong></span>
         <span>已掌握 <strong>{counts.mastered}</strong></span>
-        <a href="/review">今日待复习 <strong>{counts.due}</strong></a>
+        <a href="/training">今日待复习 <strong>{counts.due}</strong></a>
       </div>
       <div className="word-controls">
         <Tabs label="掌握状态" value={filter}
           items={filters.map((value) => ({ id: value, label: value }))}
-          onChange={(next) => { setFilter(next as typeof filter); setLimit(6); }} />
+          onChange={(next) => { setFilter(next as typeof filter); resetPage(); }} />
         <div className="word-controls-fields">
           <SearchInput withIcon ref={search} className="word-search" aria-label="搜索生词" placeholder="搜索生词或语境" value={query}
-            onChange={(event) => { setQuery(event.target.value); setLimit(6); }} />
+            onChange={(event) => { setQuery(event.target.value); resetPage(); }} />
           <SelectControl variant="toolbar" className="word-source" aria-label="按来源筛选" value={source}
-            onChange={(event) => { setSource(event.target.value); setLimit(6); }}>
+            onChange={(event) => { setSource(event.target.value); resetPage(); }}>
             <option value="">全部来源</option>{sources.map((value) => <option key={value} value={value}>{value}</option>)}
           </SelectControl>
           <SelectControl variant="toolbar" className="word-order" aria-label="生词排序" value={sort}
-            onChange={(event) => { setSort(event.target.value); setLimit(6); }}>
+            onChange={(event) => { setSort(event.target.value); resetPage(); }}>
             <option value="recent">最近添加</option><option value="alphabetical">按字母排序</option>
           </SelectControl>
           {addButton}
         </div>
       </div>
-      <ResultsMotion pending={false}>
-        <div className="catalog-page-enter" key={JSON.stringify([filter, source, sort, query])}>
-          {visible.length ? <ul className="word-ledger" id={id}>
-            {visible.map((word) => <li key={word.id}>
+      <ResultsMotion pending={notebook.loading}>
+        <div className="word-page" id={id} key={JSON.stringify([filter, source, sort, query, pageIndex])}>
+          {entries.length ? <ul className="word-ledger">
+            {entries.map((word) => <li key={word.id}>
               <SurfaceButton type="button" className="word-row" onClick={() => { setSelected(word.id); setOverlay("details"); }} aria-haspopup="dialog">
                 <span className="word-entry"><strong lang="en">{word.term}</strong><small>{[word.pronunciation, word.part].filter(Boolean).join(" · ")}</small></span>
                 <span className="word-definition">{word.definition}</span>
@@ -204,10 +237,11 @@ export function Vocabulary({ active }: { active: boolean }) {
               </SurfaceButton>
             </li>)}
           </ul> : <div className="section-empty study-empty"><p>没有匹配的词。</p>
-            <Button variant="ghost" onClick={() => { setQuery(""); setSource(""); setFilter("全部"); }}>清除筛选</Button></div>}
+            <Button variant="ghost" onClick={() => { setQuery(""); setSource(""); setFilter("全部"); resetPage(); }}>清除筛选</Button></div>}
         </div>
-        {limit < (notebook.page?.total ?? 0) && <div className="pagination" data-align="center"><Button variant="ghost" aria-controls={id}
-          onClick={() => setLimit((count) => count + 6)}>加载更多<Icon icon={ChevronDown} /></Button></div>}
+        <Pagination page={Math.min(pageIndex + 1, pageCount)} pageCount={pageCount}
+          disabled={notebook.loading} controls={id}
+          onChange={(next) => setPageIndex(next - 1)} />
       </ResultsMotion>
     </>}
     {overlay === "add" && <Modal title="添加单词" onClose={() => close()}>
@@ -228,12 +262,17 @@ export function Vocabulary({ active }: { active: boolean }) {
           </SelectControl>
         </label>
         <section><h3>释义</h3><p>{selectedWord.definition}</p></section>
+        <section><h3>我的笔记</h3>
+          <TextArea value={note} maxLength={1200} rows={3} placeholder="写下你自己的辨义线索…"
+            onChange={(event) => setNote(event.target.value)} />
+          <Button variant="ghost" busy={busy} disabled={busy} onClick={() => void saveNote()}>保存笔记</Button>
+        </section>
         {selectedWord.context && <section><h3>原文语境</h3><blockquote><WordContext word={selectedWord} /></blockquote>
           <small className="muted">{selectedWord.source}</small>
           {selectedWord.articleId && <ActionLink href={articleHref(selectedWord.articleId)} variant="ghost">打开原文<Icon icon={ArrowUpRight} /></ActionLink>}
         </section>}
         <section className="section-heading"><p>{selectedWord.due ? "今日待复习" : "无需立即复习"}</p>
-          {selectedWord.due && <ActionLink href="/review" variant="secondary">前往复习</ActionLink>}</section>
+          {selectedWord.due && <ActionLink href="/training" variant="secondary">前往训练</ActionLink>}</section>
         <Button variant="ghost" className="word-remove" onClick={() => setOverlay("remove")}>移出生词本</Button>
       </div>
     </Modal>}

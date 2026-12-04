@@ -102,11 +102,19 @@ def persist_annotations(
     active_provider = provider or get_dictionary_provider()
     stored = 0
     senses: dict[str, WordSense] = {}
+    # Repeated sentences or the same word resolved twice would otherwise insert
+    # the same location twice. Request sessions run with autoflush disabled, so
+    # the pending first row is invisible to the duplicate check below.
+    seen: set[tuple[str, UUID, int]] = set()
     for annotation in annotations:
         if annotation.sense_key is None or annotation.sentence_id is None:
             continue
         if annotation.confidence < min_confidence:
             continue
+        location = (annotation.sense_key, annotation.sentence_id, annotation.start_offset)
+        if location in seen:
+            continue
+        seen.add(location)
         sense = senses.get(annotation.sense_key)
         if sense is None:
             record = active_provider.find(annotation.sense_key)
@@ -220,6 +228,9 @@ def record_occurrence(
     commit: bool = True,
 ) -> WordOccurrence:
     """Store one occurrence, reusing an identical row when it already exists."""
+    # Request sessions have autoflush disabled: without this, rows pending from
+    # the same batch are invisible here and the unique constraint rejects them.
+    session.flush()
     existing = session.scalars(
         select(WordOccurrence).where(
             WordOccurrence.article_id == article_id,

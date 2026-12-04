@@ -1,30 +1,15 @@
 import { useToast } from "../../components/Toast";
-import { useCallback, useEffect, useRef, useState } from "react";
-import type { MouseEvent } from "react";
-import { X } from "lucide-react";
-import { Button, IconButton, Input } from "../../components/Controls";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import type { MouseEvent, RefObject } from "react";
+import { Button, Input } from "../../components/Controls";
+import { AnchoredPopover } from "../../components/AnchoredPopover";
 import { ApiError } from "../../lib/api";
 import { keepWord, resolveWord, setMasteryLevel } from "../../lib/learning";
 import type { ArticleMark, ResolveResult } from "../../lib/learning";
 import type { Article } from "../../lib/articles";
 import { SentenceHelp } from "./SentenceHelp";
 
-const WORD = /[A-Za-z][A-Za-z'\u2019-]*/g;
 const SENTENCE = /[^.!?]*[.!?]+["'\u201d)]*\s*|[^.!?]+$/g;
-
-const POPOVER_WIDTH = 320;
-const POPOVER_HEIGHT = 240;
-
-type Hit = { word: string; start: number; end: number };
-
-export function wordAt(text: string, offset: number): Hit | null {
-  for (const match of text.matchAll(WORD)) {
-    const start = match.index ?? 0;
-    const end = start + match[0].length;
-    if (offset >= start && offset <= end) return { word: match[0], start, end };
-  }
-  return null;
-}
 
 export function sentenceAt(text: string, offset: number): string {
   let last = "";
@@ -37,32 +22,12 @@ export function sentenceAt(text: string, offset: number): string {
   return (last || text).trim();
 }
 
-function caretAt(x: number, y: number): { node: Text; offset: number } | null {
-  const doc = document as Document & {
-    caretRangeFromPoint?: (x: number, y: number) => Range | null;
-    caretPositionFromPoint?: (x: number, y: number) => { offsetNode: Node; offset: number } | null;
-  };
-  if (doc.caretRangeFromPoint) {
-    const range = doc.caretRangeFromPoint(x, y);
-    if (range?.startContainer.nodeType === Node.TEXT_NODE) {
-      return { node: range.startContainer as Text, offset: range.startOffset };
-    }
-  }
-  if (doc.caretPositionFromPoint) {
-    const position = doc.caretPositionFromPoint(x, y);
-    if (position?.offsetNode.nodeType === Node.TEXT_NODE) {
-      return { node: position.offsetNode as Text, offset: position.offset };
-    }
-  }
-  return null;
-}
-
 type Target = {
   surface: string;
   sentence: string;
   paragraphIndex: number;
-  left: number;
-  top: number;
+  anchor: HTMLElement;
+  fragment?: number;
 };
 
 type State =
@@ -84,15 +49,6 @@ export function useWordLookup(article: Article, options: LookupOptions = {}) {
   const [state, setState] = useState<State>({ status: "loading" });
   const [keptAs, setKeptAs] = useState<number | null>(null);
 
-  const open = useCallback((surface: string, sentence: string, paragraphIndex: number, x: number, y: number) => {
-    const width = Math.min(POPOVER_WIDTH, window.innerWidth - 24);
-    const left = Math.min(Math.max(12, x - width / 2), window.innerWidth - width - 12);
-    const top = y + POPOVER_HEIGHT > window.innerHeight - 12 ? Math.max(12, y - POPOVER_HEIGHT - 16) : y + 16;
-    setKeptAs(null);
-    setState({ status: "loading" });
-    setTarget({ surface, sentence, paragraphIndex, left, top });
-  }, []);
-
   const close = useCallback(() => {
     setTarget(null);
   }, []);
@@ -100,19 +56,28 @@ export function useWordLookup(article: Article, options: LookupOptions = {}) {
   const onClick = useCallback((event: MouseEvent<HTMLDivElement>) => {
     if (event.defaultPrevented) return;
     if (window.getSelection()?.toString().trim()) return;
-    const hit = caretAt(event.clientX, event.clientY);
-    if (!hit) return;
-    const paragraph = hit.node.parentElement?.closest<HTMLElement>("p[data-paragraph]");
+    const token = (event.target as Element).closest<HTMLElement>("[data-word]");
+    if (!token?.dataset.gloss || !token.dataset.word) return;
+    const paragraph = token.closest<HTMLElement>("p[data-paragraph]");
     if (!paragraph || !event.currentTarget.contains(paragraph)) return;
-    const leadingText = document.createRange();
-    leadingText.selectNodeContents(paragraph);
-    leadingText.setEnd(hit.node, hit.offset);
-    const text = paragraph.textContent ?? "";
-    const word = wordAt(text, leadingText.toString().length);
-    if (!word) return;
     event.preventDefault();
-    open(word.word, sentenceAt(text, word.start), Number(paragraph.dataset.paragraph), event.clientX, event.clientY);
-  }, [open]);
+    if (token === target?.anchor) {
+      close();
+      return;
+    }
+    const { clientX, clientY } = event;
+    const fragment = Array.from(token.getClientRects()).findIndex((rect) =>
+      clientX >= rect.left && clientX <= rect.right && clientY >= rect.top && clientY <= rect.bottom);
+    setKeptAs(null);
+    setState({ status: "loading" });
+    setTarget({
+      surface: token.dataset.word,
+      sentence: sentenceAt(paragraph.textContent ?? "", Number(token.dataset.wordStart)),
+      paragraphIndex: Number(paragraph.dataset.paragraph),
+      anchor: token,
+      fragment: fragment >= 0 ? fragment : undefined,
+    });
+  }, [close, target?.anchor]);
 
   useEffect(() => {
     if (!target) return;
@@ -153,44 +118,30 @@ export function useWordLookup(article: Article, options: LookupOptions = {}) {
   return { target, state, keptAs, onClick, close, keep };
 }
 
-export function WordPopover({ lookup, onClose, marks, onMarksChanged, onExplain }: {
+export function WordPopover({ lookup, onClose, marks, topBoundary, layoutRoot, onMarksChanged, onExplain }: {
   lookup: WordLookup;
   onClose: () => void;
   marks: Map<number, ArticleMark>;
+  topBoundary: RefObject<HTMLElement | null>;
+  layoutRoot: RefObject<HTMLElement | null>;
   onMarksChanged: () => void;
   onExplain: (paragraphIndex: number) => void;
 }) {
-  const node = useRef<HTMLDivElement>(null);
   const { target, state, keptAs } = lookup;
+  const anchor = target?.anchor;
 
-  useEffect(() => {
-    if (!target) return;
-    node.current?.querySelector<HTMLButtonElement>("button")?.focus({ preventScroll: true });
-    const outside = (event: PointerEvent) => {
-      if (event.target instanceof Node && !node.current?.contains(event.target)) onClose();
-    };
-    const escape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") { event.preventDefault(); onClose(); }
-    };
-    document.addEventListener("pointerdown", outside);
-    document.addEventListener("keydown", escape);
-    return () => {
-      document.removeEventListener("pointerdown", outside);
-      document.removeEventListener("keydown", escape);
-    };
-  }, [target, onClose]);
+  useLayoutEffect(() => {
+    if (!anchor) return;
+    anchor.setAttribute("data-lookup-word", "");
+    return () => anchor.removeAttribute("data-lookup-word");
+  }, [anchor]);
 
   if (!target) return null;
   const kept = keptAs !== null || (state.status === "ready" && state.result.kept);
 
   return (
-    <div className="word-popover" role="dialog" aria-label="词语释义" ref={node}
-      style={{ left: target.left, top: target.top }}>
-      <div className="word-popover-head">
-        <span className="word-popover-term" lang="en">{target.surface}</span>
-        <IconButton icon={X} label="关闭释义" onClick={onClose} />
-      </div>
-
+    <AnchoredPopover anchor={target.anchor} fragment={target.fragment} topBoundary={topBoundary}
+      layoutRoot={layoutRoot} title={target.surface} id="word-card" onClose={onClose}>
       {state.status === "loading" && <p className="word-popover-muted" role="status">正在查词典…</p>}
 
       {state.status === "ready" && <PopoverBody result={state.result} kept={kept} onKeep={lookup.keep}
@@ -202,7 +153,7 @@ export function WordPopover({ lookup, onClose, marks, onMarksChanged, onExplain 
         key={target.sentence + target.surface}
         sentence={target.sentence} surface={target.surface} senseKey={state.result.chosen_sense_key}
         onExplain={() => onExplain(target.paragraphIndex)} />}
-    </div>
+    </AnchoredPopover>
   );
 }
 
@@ -240,6 +191,7 @@ function PopoverBody({ result, kept, onKeep, mark, onMarksChanged }: {
         {chosen.pos && <span className="muted">{chosen.pos} </span>}{chosen.definition_zh}
       </p>
       {chosen.definition_en && <p className="word-popover-en" lang="en">{chosen.definition_en}</p>}
+      {result.reason && <p className="word-popover-muted">{result.reason}</p>}
       <div className="word-popover-actions">
         <Button variant="primary" disabled={kept} onClick={() => onKeep({ sense_key: chosen.sense_key })}>
           {kept ? "已在生词本" : "收进生词本"}

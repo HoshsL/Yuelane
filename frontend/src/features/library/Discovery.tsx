@@ -8,7 +8,6 @@ import type { ArticleSummary, Difficulty, Duration } from "../../lib/articles";
 import { titleLanguage } from "../../lib/articleTitle";
 import { ArticleList } from "./ArticleList";
 import { ArticleMeta } from "./ArticleMeta";
-import { PersonalArticles } from "./PersonalArticles";
 import type { DiscoveryLibrary } from "./useDiscovery";
 
 const themes = [["", "全部"], ...Object.entries(TOPICS)] as const;
@@ -56,6 +55,8 @@ export function Discovery({ library, onImport, onBookmark, isBookmarking }: {
             </h3>
             {feature.intro && <p className="hero-intro" lang="en">{feature.intro}</p>}
             <ArticleMeta article={feature} history={Boolean(continuation)} />
+            {!continuation && library.reading.data?.recommendation_reason
+              && <p className="recommend-reason">推荐理由：{library.reading.data.recommendation_reason}</p>}
             {continuation && <progress className="resume-progress" value={continuation.reading.fraction} max={1}
               aria-label="文章阅读进度" />}
             <div className="hero-actions">
@@ -117,6 +118,5 @@ export function Discovery({ library, onImport, onBookmark, isBookmarking }: {
             ? "暂未接入外刊来源。" : "没有符合条件的文章。"} />
       </div>
     </section>
-    <PersonalArticles library={library} onImport={onImport} />
   </main>;
 }

@@ -49,6 +49,8 @@ class ReviewCard(Base):
     review_count: Mapped[int] = mapped_column(Integer, default=0)
     lapse_count: Mapped[int] = mapped_column(Integer, default=0)
     scheduled_days: Mapped[float] = mapped_column(Float, default=0.0)
+    suspended: Mapped[bool] = mapped_column(default=False)
+    note: Mapped[str | None] = mapped_column(Text, default=None)
 
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
     updated_at: Mapped[datetime] = mapped_column(

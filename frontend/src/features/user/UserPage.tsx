@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Check, Plus, Trash2, UserRound } from "lucide-react";
 import { FeedPicker } from "./FeedPicker";
+import { ReadingArchive } from "./ReadingArchive";
 import { CustomSourceForm } from "./CustomSourceForm";
 import { Tabs } from "../../components/Tabs";
 import { ActionLink, Button, Icon, IconButton, Input } from "../../components/Controls";
@@ -11,6 +12,7 @@ import { ApiError } from "../../lib/api";
 import { currentUserId } from "../../lib/currentUser";
 import { loadReport } from "../../lib/learning";
 import type { StudyReport } from "../../lib/learning";
+import type { DiscoveryLibrary } from "../library/useDiscovery";
 import {
   createProfile,
   listPresetFeeds,
@@ -22,16 +24,18 @@ import {
 import type { FeedSetting, Profile } from "../../lib/users";
 import { StudyPage } from "../../components/StudyPage";
 
-type Tab = "profile" | "feeds" | "ai" | "history";
+type Tab = "profile" | "feeds" | "ai" | "archive";
 const TABS: { id: Tab; label: string }[] = [
   { id: "profile", label: "档案" },
   { id: "feeds", label: "订阅源" },
   { id: "ai", label: "AI 接口" },
-  { id: "history", label: "阅读历史" },
+  { id: "archive", label: "阅读档案" },
 ];
 
-export function UserPage({ deployment, onSwitch, onExhausted }: {
+export function UserPage({ deployment, library, onImport, onSwitch, onExhausted }: {
   deployment: Deployment | null;
+  library: DiscoveryLibrary;
+  onImport: () => void;
   onSwitch: (profile: Profile) => void;
   onExhausted: () => void;
 }) {
@@ -170,7 +174,7 @@ export function UserPage({ deployment, onSwitch, onExhausted }: {
   return <StudyPage title="用户" eyebrow="USER PROFILES">
     <div className="user-page">
       <Tabs role="tablist" label="用户设置" value={tab} idPrefix="user-tab" ariaControls="user-settings-panel"
-        items={hosted ? TABS.filter((item) => item.id === "profile" || item.id === "history") : TABS}
+        items={hosted ? TABS.filter((item) => item.id === "profile" || item.id === "archive") : TABS}
         onChange={setTab} />
       {loadFailed && <Button onClick={refresh}>重新载入用户资料</Button>}
 
@@ -250,15 +254,7 @@ export function UserPage({ deployment, onSwitch, onExhausted }: {
           <Button variant="primary" onClick={() => void saveAi()}>保存配置</Button>
         </section>}
 
-        {tab === "history" && <section className="user-panel">
-          <h2 className="section-title">阅读历史</h2>
-          {!report?.articles.length
-            ? <p className="muted">还没有阅读记录。</p>
-            : <ul className="history-list">{report.articles.map((article) => <li key={article.id}>
-              <a href={`/read/${article.id}`}><strong lang="en">{article.title}</strong>
-                <small>{article.source ?? ""} · {article.date.slice(5)} · {article.progress}%</small></a>
-            </li>)}</ul>}
-        </section>}
+        {tab === "archive" && <ReadingArchive library={library} report={report} onImport={onImport} />}
       </div>
     </div>
   </StudyPage>;

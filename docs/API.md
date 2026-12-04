@@ -559,7 +559,7 @@
 
 ### `GET /vocabulary`
 
-查询参数：`scope` 取 `all`、`learning`、`mastered`、`due`；`q` 匹配词形、释义、原文语境与来源标题；`sort` 取 `recent` 或 `alphabetical`；`limit` 取 1–60；`offset` 用于分页。
+查询参数：`scope` 取 `all`、`learning`、`mastered`、`due`；`q` 匹配词形、释义、原文语境与来源标题；`source` 按来源标题精确筛选，与分页、总数统计一致；`sort` 取 `recent` 或 `alphabetical`；`limit` 取 1–60；`offset` 用于分页。
 
 ```json
 {
@@ -708,14 +708,14 @@
 {
   "days": [{ "date": "2026-12-02", "minutes": 7, "reviewed": 1, "retained": 1, "words": 2, "article_ids": [1] }],
   "articles": [{ "id": 1, "title": "What the Tide Leaves Behind", "source": "阅澜测试读本", "progress": 50, "date": "2026-12-02" }],
-  "skills": [{ "label": "记忆保持", "score": 100, "hint": "近 30 天 1 次复习中记得 1 次" }],
+  "skills": [{ "label": "记忆保持", "score": 100, "hint": "近 30 天 1 次复习中记得 1 次", "has_sample": true }],
   "forecast": [1, 0, 0, 1, 0],
   "total_cards": 3,
   "due_today": 1
 }
 ```
 
-`days` 固定返回 182 天，最后一天是 `today`。`skills` 的四条轴分别是词汇广度、记忆保持、阅读投入与语境完整，每一条都附带一句计算依据；数据不足时取 0，不做估算。
+`days` 固定返回 182 天，最后一天是 `today`。`skills` 的四条轴分别是词汇广度、记忆保持、阅读投入与语境完整。每项通过 `hint` 说明计算依据，通过 `has_sample` 标识是否有可供评分的样本。无样本时，`has_sample` 为 `false`，`score` 为 0。
 
 ## 错误码
 

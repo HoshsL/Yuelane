@@ -50,6 +50,7 @@ def entries(
     user_id: int,
     scope: str = SCOPE_ALL,
     query: str = "",
+    source: str = "",
     sort: str = SORT_RECENT,
     limit: int = 20,
     offset: int = 0,
@@ -68,6 +69,10 @@ def entries(
         conditions.append(level >= MASTERED_LEVEL)
     elif scope == SCOPE_LEARNING:
         conditions.append(level < MASTERED_LEVEL)
+
+    source_title = source.strip()
+    if source_title:
+        conditions.append(ReviewCard.source_title == source_title)
 
     term = query.strip().lower()
     if term:

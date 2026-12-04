@@ -37,26 +37,29 @@
 }
 
 @supports not selector(::-webkit-scrollbar) {
-  :root { scrollbar-color: var(--yl-border-control) var(--yl-surface-canvas); scrollbar-width: thin; }
+  :root, .scroll-area { scrollbar-color: var(--yl-border-control) var(--yl-surface-canvas); scrollbar-width: thin; }
 }
 
-:root::-webkit-scrollbar { width: var(--yl-space-3); }
-:root::-webkit-scrollbar-track { background-color: var(--yl-surface-canvas); }
-:root::-webkit-scrollbar-thumb {
+:root::-webkit-scrollbar, .scroll-area::-webkit-scrollbar { width: var(--yl-space-3); }
+:root::-webkit-scrollbar-track, .scroll-area::-webkit-scrollbar-track { background-color: var(--yl-surface-canvas); }
+:root::-webkit-scrollbar-thumb, .scroll-area::-webkit-scrollbar-thumb {
   background-color: var(--yl-border-control);
   background-clip: content-box;
   border: var(--yl-focus-width) solid transparent;
   border-radius: var(--yl-radius-sm);
 }
-:root::-webkit-scrollbar-thumb:hover { background-color: var(--yl-focus-ring); }
-:root::-webkit-scrollbar-thumb:active { background-color: var(--yl-action-primary); }
+:root::-webkit-scrollbar-thumb:hover, .scroll-area::-webkit-scrollbar-thumb:hover { background-color: var(--yl-focus-ring); }
+:root::-webkit-scrollbar-thumb:active, .scroll-area::-webkit-scrollbar-thumb:active { background-color: var(--yl-action-primary); }
 
 @media (forced-colors: active) {
-  :root { scrollbar-color: auto; }
-  :root::-webkit-scrollbar-track { background-color: Canvas; }
+  :root, .scroll-area { scrollbar-color: auto; }
+  :root::-webkit-scrollbar-track, .scroll-area::-webkit-scrollbar-track { background-color: Canvas; }
   :root::-webkit-scrollbar-thumb,
   :root::-webkit-scrollbar-thumb:hover,
-  :root::-webkit-scrollbar-thumb:active { background-color: ButtonText; }
+  :root::-webkit-scrollbar-thumb:active,
+  .scroll-area::-webkit-scrollbar-thumb,
+  .scroll-area::-webkit-scrollbar-thumb:hover,
+  .scroll-area::-webkit-scrollbar-thumb:active { background-color: ButtonText; }
 }
 
 @media (min-width: 768px) {
@@ -273,15 +276,29 @@ textarea.input { display: block; padding-block: var(--yl-space-2); resize: verti
 }
 
 body:has(dialog[open]) { overflow: hidden; }
+
+.scroll-area {
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+}
+
+.scroll-area:focus-visible {
+  outline: var(--yl-focus-width) solid var(--yl-focus-ring);
+  outline-offset: -2px;
+}
+
+.modal-scroll { max-height: calc(100dvh - 2 * var(--yl-gutter-mobile)); }
+
 .modal {
-  position: relative;
+  position: fixed;
+  inset: 0;
   width: min(calc(100% - 2 * var(--yl-gutter-mobile)), var(--yl-measure-narrow));
   max-width: none;
   max-height: calc(100dvh - 2 * var(--yl-gutter-mobile));
   margin: auto;
   padding: 0;
-  overflow: auto;
-  overscroll-behavior: contain;
+  overflow: hidden;
   color: var(--yl-text-primary);
   border: 1px solid var(--yl-border-default);
   border-radius: var(--yl-radius-xl);

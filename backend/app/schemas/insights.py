@@ -5,6 +5,8 @@ from uuid import UUID
 
 from pydantic import BaseModel, Field, field_validator
 
+from app.schemas.user import StudyGoals
+
 
 class ReadingTimeIn(BaseModel):
     """A chunk of foreground reading time reported by the reader."""
@@ -32,6 +34,10 @@ class DayStatOut(BaseModel):
     reviewed: int
     retained: int
     words: int
+    lookups: int = 0
+    words_read: int = 0
+    wpm: int = 0
+    interruptions: int = 0
     article_ids: list[int]
 
 
@@ -51,6 +57,14 @@ class SkillOut(BaseModel):
     label: str
     score: int
     hint: str
+    has_sample: bool
+
+
+class SpeedPointOut(BaseModel):
+    """One day's measured reading speed."""
+
+    date: str
+    wpm: int
 
 
 class ReportOut(BaseModel):
@@ -60,3 +74,8 @@ class ReportOut(BaseModel):
     forecast: list[int]
     total_cards: int
     due_today: int
+    goals: StudyGoals
+    streak_days: int
+    goal_met_days: int
+    lookup_density: float
+    reading_speed_trend: list[SpeedPointOut]

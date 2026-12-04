@@ -2,9 +2,12 @@
 
 from contextlib import closing
 
+from sqlalchemy import func, select
+
 from app.core.time import utcnow
 from app.db.session import get_db
 from app.main import app
+from app.models.annotations import Annotation, FavoriteSentence
 from app.models.user import User
 
 from tests.conftest import SENSE_KEY
@@ -100,6 +103,40 @@ def test_deleting_a_profile_removes_its_private_data(client) -> None:
 
     assert removed.json() == {"removed": True}
     assert client.get("/api/v1/users/me", headers=headers).status_code == 401
+
+
+def test_deleting_a_profile_removes_annotations_and_favorites(client) -> None:
+    article = client.post("/api/v1/articles", json={
+        "title": "Cleanup", "text": "We must address the problem.",
+    }).json()["id"]
+    other = client.post("/api/v1/users", json={"name": "临时"}).json()["id"]
+    headers = {"X-Yuelane-User": str(other)}
+    annotation = {
+        "paragraph_index": 0, "sentence_index": 0,
+        "start_offset": 9, "end_offset": 16, "kind": "highlight",
+    }
+    favorite = {
+        "paragraph_index": 0, "sentence_index": 0,
+        "text": "We must address the problem.",
+    }
+    for request_headers in ({}, headers):
+        assert client.post(
+            f"/api/v1/annotations/articles/{article}", json=annotation, headers=request_headers
+        ).status_code == 201
+        assert client.post(
+            f"/api/v1/annotations/sentences/articles/{article}", json=favorite,
+            headers=request_headers,
+        ).status_code == 201
+
+    assert client.delete(f"/api/v1/users/{other}").json() == {"removed": True}
+    with closing(app.dependency_overrides[get_db]()) as sessions:
+        db = next(sessions)
+        counts = {
+            model: dict(db.execute(select(model.user_id, func.count()).group_by(model.user_id)).all())
+            for model in (Annotation, FavoriteSentence)
+        }
+    assert counts[Annotation] == {1: 1}
+    assert counts[FavoriteSentence] == {1: 1}
 
 
 def test_baseline_seeds_tidefade_levels(client) -> None:

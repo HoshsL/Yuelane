@@ -44,7 +44,7 @@ export function useLibrary(active: boolean, dataRevision: number) {
   const [difficulty, setDifficulty] = useState<Difficulty | "">("");
   const [duration, setDuration] = useState<Duration | "">("");
   const [offset, setOffset] = useState(0);
-  const [shelf, setShelf] = useState<"imported" | "saved">("imported");
+  const [shelf, setShelf] = useState<"imported" | "saved" | "archived">("imported");
   const [group, setGroup] = useState<number | undefined>(undefined);
   const [shelfOffset, setShelfOffset] = useState(0);
   const [retry, setRetry] = useState(0);
@@ -53,7 +53,9 @@ export function useLibrary(active: boolean, dataRevision: number) {
   const browseFilters = useMemo(() => ({ origin: "online", topic, difficulty, duration, offset } as const), [topic, difficulty, duration, offset]);
   const shelfFilters = useMemo(() => shelf === "saved"
     ? { bookmarked: true, offset: shelfOffset }
-    : { origin: "imported", groupId: group, offset: shelfOffset } as const, [shelf, group, shelfOffset]);
+    : shelf === "archived"
+      ? { archived: true, offset: shelfOffset }
+      : { origin: "imported", groupId: group, offset: shelfOffset } as const, [shelf, group, shelfOffset]);
 
   return {
     reading: useRemote(loadDiscovery, active, revision),
@@ -66,7 +68,7 @@ export function useLibrary(active: boolean, dataRevision: number) {
     changeDifficulty: (value: Difficulty | "") => { setDifficulty(value); setOffset(0); },
     changeDuration: (value: Duration | "") => { setDuration(value); setOffset(0); },
     shelf, group, setShelfOffset,
-    changeShelf: (value: "imported" | "saved") => { setShelf(value); setShelfOffset(0); },
+    changeShelf: (value: "imported" | "saved" | "archived") => { setShelf(value); setShelfOffset(0); },
     changeGroup: (value: number | undefined) => { setGroup(value); setShelfOffset(0); },
   };
 }

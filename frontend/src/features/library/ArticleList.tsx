@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { ArrowRight } from "lucide-react";
 import { Button, Icon } from "../../components/Controls";
+import { Pagination } from "../../components/Pagination";
 import { ResultsMotion } from "../../components/ResultsMotion";
 import { articleHref } from "../../lib/articles";
 import type { ArticlePage, ArticleSummary } from "../../lib/articles";
@@ -43,10 +44,9 @@ export function ArticleList({ page, failed, pending, displayedOffset, resultKey,
             ))}
           </ul>}
       </div>}
-      {page && (page.has_more || displayedOffset > 0) && <div className="pagination">
-        <Button variant="ghost" disabled={displayedOffset === 0} onClick={() => { if (!pending) setOffset(displayedOffset - pageSize); }}>上一页</Button>
-        <Button variant="ghost" disabled={!page.has_more} onClick={() => { if (!pending) setOffset(displayedOffset + pageSize); }}>下一页</Button>
-      </div>}
+      {page && <Pagination page={Math.floor(displayedOffset / pageSize) + 1}
+        pageCount={Math.floor(displayedOffset / pageSize) + 1 + (page.has_more ? 1 : 0)}
+        disabled={pending} onChange={(next) => setOffset((next - 1) * pageSize)} />}
     </ResultsMotion>
   );
 }

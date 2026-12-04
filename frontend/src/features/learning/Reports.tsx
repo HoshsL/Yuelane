@@ -1,14 +1,16 @@
 import { Tabs } from "../../components/Tabs";
 import { useMemo, useState } from "react";
-import { ArrowUpRight, BookOpen } from "lucide-react";
-import { Icon } from "../../components/Controls";
-import { articleHref } from "../../lib/articles";
+import { localDay } from "../../lib/learning";
 import type { StudyReport } from "./types";
 import { StudyEmpty, StudyLoading, StudyPage } from "../../components/StudyPage";
 import { AbilityRadar } from "./AbilityRadar";
 import { StudyCalendar } from "./StudyCalendar";
 import { ReadingTrend } from "./ReadingTrend";
 import { PracticeEvidence } from "../practice/PracticeEvidence";
+import { GoalRings } from "./GoalRings";
+import { GoalCalendar } from "./GoalCalendar";
+import { SpeedTrendChart } from "./SpeedTrendChart";
+import { dayProgress } from "./goalProgress";
 
 const ranges = [{ label: "近 7 天", length: 7 }, { label: "近 30 天", length: 30 }, { label: "全部", length: 182 }];
 
@@ -31,6 +33,7 @@ function ReportBody({ data, period, setPeriod, theme }: {
   const newWords = shown.reduce((sum, day) => sum + day.words, 0);
   const reviewed = shown.reduce((sum, day) => sum + day.reviewed, 0);
   const retained = shown.reduce((sum, day) => sum + day.retained, 0);
+  const today = localDay();
   return <StudyPage title="学习报告" eyebrow="READING JOURNAL"
     aside={<Tabs label="报告周期" value={String(period)}
       items={ranges.map(({ label }, index) => ({ id: String(index), label }))}
@@ -40,25 +43,29 @@ function ReportBody({ data, period, setPeriod, theme }: {
       <div><dt>阅读文章</dt><dd>{knownArticles}<small> 篇</small></dd></div>
       <div><dt>新增词汇</dt><dd>{newWords}<small> 个</small></dd></div>
       <div><dt>复习保持率</dt><dd>{reviewed ? Math.round(100 * retained / reviewed) + "%" : "—"}</dd></div>
+      <div><dt>连续学习</dt><dd>{data.streak_days}<small> 天</small></dd></div>
+      <div><dt>每千词查词</dt><dd>{data.lookup_density}<small> 次</small></dd></div>
     </dl>
-    <PracticeEvidence from={shown[0]?.date} />
     <div className="report-overview report-band">
       <StudyCalendar data={data} />
       <section className="report-panel" aria-labelledby="ability-heading">
-        <div className="section-heading"><h2 className="section-title" id="ability-heading">能力画像</h2><small className="muted">满分 100</small></div>
+        <div className="section-heading"><h2 className="section-title" id="ability-heading">能力画像</h2></div>
         <AbilityRadar skills={data.skills} />
       </section>
     </div>
-    <ReadingTrend days={shown} theme={theme} />
-    {data.articles.length > 0 && <section className="report-band" aria-labelledby="recent-heading"><h2 className="section-title" id="recent-heading">最近阅读</h2>
-      <ul className="report-recent">{data.articles.slice(0, 5).map((article) => <li key={article.id}>
-        <a href={articleHref(article.id)}>
-          {article.cover ? <img src={article.cover} alt="" width={48} height={64} loading="lazy" /> : <span className="recent-cover"><Icon icon={BookOpen} size={20} /></span>}
-          <span><strong lang="en">{article.title}</strong>
-            <small>{[article.source, article.date.slice(5), article.progress === 100 ? "已读完" : "已读 " + article.progress + "%"].filter(Boolean).join(" · ")}</small></span>
-          <Icon icon={ArrowUpRight} />
-        </a>
-      </li>)}</ul>
+    <section className="report-band" aria-labelledby="rings-heading">
+      <div className="section-heading"><h2 className="section-title" id="rings-heading">今日三环</h2>
+        <small className="muted">近 30 天三环闭合 {data.goal_met_days} 天</small></div>
+      <div className="goals-content">
+        <GoalRings goals={data.goals} progress={dayProgress(data.days.find((day) => day.date === today))} />
+        <GoalCalendar days={data.days} goals={data.goals} />
+      </div>
+    </section>
+    {data.reading_speed_trend.length > 0 && <section className="report-band" aria-labelledby="speed-heading">
+      <div className="section-heading"><h2 className="section-title" id="speed-heading">阅读速度趋势</h2></div>
+      <SpeedTrendChart points={data.reading_speed_trend.slice(-7)} />
     </section>}
+    <PracticeEvidence from={shown[0]?.date} />
+    <ReadingTrend days={shown} theme={theme} />
   </StudyPage>;
 }

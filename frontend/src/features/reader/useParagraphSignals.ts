@@ -1,7 +1,6 @@
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import type { RefObject } from "react";
-import { loadTideMap, reportParagraphEvent } from "../../lib/learning";
-import type { ParagraphSignal } from "../../lib/learning";
+import { reportParagraphEvent } from "../../lib/learning";
 
 type Payload = Parameters<typeof reportParagraphEvent>[1];
 
@@ -14,18 +13,6 @@ export function useParagraphSignals(
   articleUid: string | undefined,
   body: RefObject<HTMLDivElement | null>,
 ) {
-  const [signals, setSignals] = useState<ParagraphSignal[]>([]);
-  const [revision, setRevision] = useState(0);
-
-  useEffect(() => {
-    if (!articleUid) return;
-    let live = true;
-    loadTideMap(articleUid)
-      .then((map) => { if (live) setSignals(map.paragraphs); })
-      .catch(() => { if (live) setSignals([]); });
-    return () => { live = false; };
-  }, [articleUid, revision]);
-
   useEffect(() => {
     const node = body.current;
     if (!articleUid || !node) return;
@@ -34,12 +21,9 @@ export function useParagraphSignals(
     let current: number | null = null;
     let suspended: number | null = null;
     let enteredAt = 0;
-    let active = true;
 
     function send(payload: Payload) {
-      void reportParagraphEvent(uid, payload).then(() => {
-        if (active && payload.event_type !== "paragraph_enter") setRevision((value) => value + 1);
-      }).catch(() => {});
+      void reportParagraphEvent(uid, payload).catch(() => {});
     }
 
     function leave() {
@@ -83,7 +67,8 @@ export function useParagraphSignals(
     const observer = new IntersectionObserver((entries) => {
       for (const entry of entries) {
         const index = Number((entry.target as HTMLElement).dataset.paragraph);
-        if (Number.isFinite(index)) ratios.set(index, entry.intersectionRatio);
+        if (entry.intersectionRatio > 0) ratios.set(index, entry.intersectionRatio);
+        else ratios.delete(index);
       }
       updateCurrent();
     }, { threshold: [0, 0.2, 0.5, 0.8, 1] });
@@ -91,7 +76,6 @@ export function useParagraphSignals(
     node.querySelectorAll<HTMLElement>("p[data-paragraph]").forEach((paragraph) => observer.observe(paragraph));
     document.addEventListener("visibilitychange", onVisibility);
     return () => {
-      active = false;
       document.removeEventListener("visibilitychange", onVisibility);
       observer.disconnect();
       leave();
@@ -100,7 +84,7 @@ export function useParagraphSignals(
 
   function reportSignal(payload: Payload) {
     if (!articleUid) return;
-    void reportParagraphEvent(articleUid, payload).then(() => setRevision((value) => value + 1)).catch(() => {});
+    void reportParagraphEvent(articleUid, payload).catch(() => {});
   }
 
   function reportLookup(paragraphIndex: number, wordSenseId: number | null) {
@@ -115,5 +99,5 @@ export function useParagraphSignals(
     reportSignal({ paragraph_index: paragraphIndex, event_type: "explain_request" });
   }
 
-  return { signals, reportLookup, reportExplanation };
+  return { reportLookup, reportExplanation };
 }

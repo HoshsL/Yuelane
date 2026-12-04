@@ -12,9 +12,9 @@ import { Reports } from "../features/learning/Reports";
 import { Review, ReviewSession } from "../features/learning/Review";
 import { Vocabulary } from "../features/learning/Vocabulary";
 import { ImportDialog } from "../features/library/LibraryDialogs";
-import { LabsWorkspace } from "../features/labs/LabsWorkspace";
 import { Reader, ReaderState } from "../features/reader/Reader";
 import { Practice } from "../features/practice/Practice";
+import { TrainingPage } from "../features/training/TrainingPage";
 import { readPreferences, savePreferences } from "../features/reader/ReaderSettings";
 import type { Preferences } from "../features/reader/ReaderSettings";
 import { ApiError, articleHref, loadArticle, setBookmark } from "../lib/articles";
@@ -36,7 +36,12 @@ function plainClick(event: MouseEvent) {
   return !event.defaultPrevented && event.button === 0 && !(event.metaKey || event.ctrlKey || event.shiftKey || event.altKey);
 }
 
-const articleError = (reason: unknown) => reason instanceof ApiError && reason.status === 404 ? "missing" : "network";
+function articleError(reason: unknown): "missing" | "server" | "network" {
+  if (!(reason instanceof ApiError)) return "network";
+  if (reason.status === 404) return "missing";
+  if (reason.status >= 500) return "server";
+  return "network";
+}
 
 type LocalEntry = { profile: Profile; deployment: Deployment };
 
@@ -135,7 +140,7 @@ function ProfileApp({ entry, onSwitch, onExhausted }: {
   const [settings, setSettings] = useState(readPreferences);
   const [revision, setRevision] = useState(0);
   const [retry, setRetry] = useState(0);
-  const [readError, setReadError] = useState<{ id: number; kind: "missing" | "network" }>();
+  const [readError, setReadError] = useState<{ id: number; kind: "missing" | "network" | "server" }>();
   const [isBookmarking, setIsBookmarking] = useState(false);
   const [welcome, setWelcome] = useState<Profile | "first" | null>(
     entry && !entry.profile.onboarded_at ? entry.profile : null,
@@ -232,7 +237,7 @@ function ProfileApp({ entry, onSwitch, onExhausted }: {
   const id = readerId(navigation.path);
   const canLoad = ready && !welcome;
   const report = useReport(canLoad && navigation.path === "/reports");
-  const library = useLibrary(canLoad && navigation.path === "/", revision);
+  const library = useLibrary(canLoad && (navigation.path === "/" || navigation.path === "/user"), revision);
   const article = id ? opened.current.get(id) : undefined;
   const readingError = readError?.id === id ? readError?.kind : undefined;
 
@@ -252,11 +257,12 @@ function ProfileApp({ entry, onSwitch, onExhausted }: {
   }, [canLoad, id, article, readingError, retry]);
 
   useEffect(() => {
-    const extraTitles: Record<string, string> = { "/labs": "学习实验室", "/practice": "阅读练习", "/admin": "账户管理" };
+    const extraTitles: Record<string, string> = { "/practice": "阅读练习", "/training": "训练", "/admin": "账户管理" };
     const title = extraTitles[navigation.path]
       ? extraTitles[navigation.path]
       : article?.title ?? (id ? "阅读" : navigation.path === "/review/session" ? "复习会话"
-        : sections.find(({ href }) => href === navigation.path)?.label);
+        : navigation.path === "/training/session" ? "训练会话"
+          : sections.find(({ href }) => href === navigation.path)?.label);
     document.title = welcome ? "初始调查 · 阅澜"
       : navigation.path === "/" ? "阅澜 Yuelane" : (title ?? "找不到页面") + " · 阅澜";
     const reader = document.querySelector(".reader-shell[data-reading-theme]");
@@ -354,11 +360,13 @@ function ProfileApp({ entry, onSwitch, onExhausted }: {
       isBookmarking={isBookmarking} />,
     "/vocabulary": <Vocabulary active={navigation.path === "/vocabulary"} />,
     "/review": <Review active={navigation.path === "/review"} />,
+    "/training": <TrainingPage />,
     "/practice": <Practice />,
     "/reports": <Reports data={report.data} loading={report.loading} theme={appearance.resolved} />,
-    "/user": <UserPage deployment={deployment} onSwitch={(profile) => {
-      if (deployment && !deployment.authentication_required) onSwitch({ profile, deployment });
-    }} onExhausted={onExhausted} />,
+    "/user": <UserPage deployment={deployment} library={library} onImport={() => setDialog("import")}
+      onSwitch={(profile) => {
+        if (deployment && !deployment.authentication_required) onSwitch({ profile, deployment });
+      }} onExhausted={onExhausted} />,
     "/admin": deployment?.administration_enabled && deployment.can_administer && deployment.account
       ? <AdminPage currentId={deployment.account.user_id} />
       : <SectionPage />,
@@ -379,11 +387,12 @@ function ProfileApp({ entry, onSwitch, onExhausted }: {
 
   return (
     <div onClick={follow} id="route-view">
-      {navigation.path === "/labs" ? <LabsWorkspace /> : id ? article
+      {id ? article
         ? <Reader key={id} article={article} settings={settings} setSettings={updateSettings} onBack={back}
             onBookmark={() => void bookmark(article)} isBookmarking={isBookmarking} />
         : <ReaderState onBack={back} error={readingError} onRetry={() => { setReadError(undefined); setRetry((count) => count + 1); }} />
-        : navigation.path === "/review/session" ? <ReviewSession active={navigation.path === "/review/session"} />
+        : (navigation.path === "/review/session" || navigation.path === "/training/session")
+          ? <ReviewSession active />
           : <LibraryShell path={navigation.path} appearance={appearance} onMenu={() => setDialog("menu")}>{section}</LibraryShell>}
       {dialog === "menu" && <MobileMenu path={navigation.path} close={closeDialog} />}
       {dialog === "import" && <ImportDialog onClose={closeDialog} onImport={afterImport} />}

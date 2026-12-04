@@ -108,6 +108,7 @@ def list_articles(
     difficulty: Difficulty | None = None,
     duration: Duration | None = None,
     group_id: int | None = Query(None, ge=0, le=2_147_483_647),
+    archived: bool = False,
     limit: int = Query(8, ge=1, le=24),
     offset: int = Query(0, ge=0, le=2_147_483_647),
     user_id: int = Depends(current_user_id),
@@ -115,7 +116,7 @@ def list_articles(
     rows = articles.list_articles(
         db, user_id=user_id, query=q.strip(), topic=topic, bookmarked=bookmarked,
         limit=limit + 1, offset=offset, origin=origin, difficulty=difficulty,
-        duration=duration, group_id=group_id,
+        duration=duration, group_id=group_id, archived=archived,
     )
     page = rows[:limit]
     articles.attach_reading(db, user_id=user_id, articles=page)
@@ -206,6 +207,51 @@ def move_to_group(
     db.commit()
     articles.attach_reading(db, user_id=user_id, articles=[article])
     return article
+
+
+@router.post("/{article_id}/archive", response_model=ArticleSummary,
+             dependencies=[Depends(require_local_mode)])
+def archive_article(
+    article_id: ArticleID, db: Database, user_id: int = Depends(current_user_id)
+) -> Article:
+    article = visible_article(db, user_id=user_id, reference=article_id)
+    article.archived = not article.archived
+    db.commit()
+    articles.attach_reading(db, user_id=user_id, articles=[article])
+    return article
+
+
+@router.delete("/cleanup-read", dependencies=[Depends(require_local_mode)])
+def cleanup_read_articles(
+    db: Database, user_id: int = Depends(current_user_id)
+) -> dict[str, int]:
+    """Archive the current profile's finished articles, keeping learning data."""
+    ids = db.scalars(
+        select(LocalReadingState.article_id).where(
+            LocalReadingState.user_id == user_id, LocalReadingState.fraction >= 1
+        )
+    ).all()
+    changed = 0
+    for article_id in ids:
+        article = db.get(Article, article_id)
+        if article is not None and not article.archived:
+            article.archived = True
+            changed += 1
+    db.commit()
+    return {"archived": changed}
+
+
+@router.delete("/{article_id}", dependencies=[Depends(require_local_mode)])
+def delete_article(
+    article_id: ArticleID, db: Database, user_id: int = Depends(current_user_id)
+) -> dict[str, bool]:
+    """Hide an imported article; notes, mastery and cards are left intact."""
+    article = visible_article(db, user_id=user_id, reference=article_id)
+    if article.origin != Origin.IMPORTED.value:
+        raise HTTPException(422, detail="imported_articles_only")
+    article.deleted_at = datetime.now(timezone.utc).replace(tzinfo=None)
+    db.commit()
+    return {"removed": True}
 
 
 def get_reading_state(db: Session, article_id: int, user_id: int) -> LocalReadingState:

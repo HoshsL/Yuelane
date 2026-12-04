@@ -21,6 +21,7 @@ def test_an_empty_database_still_produces_a_full_calendar(client) -> None:
     assert all(day["minutes"] == 0 for day in body["days"])
     assert body["articles"] == []
     assert body["due_today"] == 0
+    assert not any(skill["has_sample"] for skill in body["skills"])
 
 
 def test_reading_time_lands_on_the_reported_day(client) -> None:
@@ -81,6 +82,9 @@ def test_keeping_a_word_shows_up_as_new_vocabulary_today(client) -> None:
 
     assert body["days"][-1]["words"] == 1
     assert body["total_cards"] == 1
+    vocabulary = next(skill for skill in body["skills"] if skill["label"] == "词汇广度")
+    assert vocabulary["score"] == 0
+    assert vocabulary["has_sample"] is True
 
 
 def test_reviews_are_counted_and_retention_is_reported(client) -> None:
@@ -95,6 +99,7 @@ def test_reviews_are_counted_and_retention_is_reported(client) -> None:
     assert body["days"][-1]["retained"] == 1
     retention = next(skill for skill in body["skills"] if skill["label"] == "记忆保持")
     assert retention["score"] == 50
+    assert retention["has_sample"] is True
 
 
 def test_every_ability_axis_explains_its_evidence(client) -> None:

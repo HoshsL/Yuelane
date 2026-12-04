@@ -16,6 +16,11 @@ export function MastheadSearch() {
   const inputId = useId();
   const query = input.trim();
 
+  function closeWithFocus() {
+    restoreFocus.current = true;
+    setOpen(false);
+  }
+
   const show = useCallback(() => {
     if (open) {
       field.current?.focus({ preventScroll: true });
@@ -33,8 +38,7 @@ export function MastheadSearch() {
       field.current?.focus({ preventScroll: true });
       return;
     }
-    restoreFocus.current = true;
-    setOpen(false);
+    closeWithFocus();
   }
 
   useLayoutEffect(() => {
@@ -102,13 +106,13 @@ export function MastheadSearch() {
       <IconButton ref={trigger} className="masthead-search-trigger" icon={Search} label="搜索文章"
         aria-expanded={open} aria-controls={panelId} aria-keyshortcuts="Control+K Meta+K"
         inert={open} onClick={show} />
-      <div className="masthead-search-surface" aria-hidden="true"><Icon icon={Search} size={20} /></div>
       <div id={panelId} className="masthead-search-panel" inert={!open}>
         <form className="masthead-search-field" role="search" aria-label="文章"
           onSubmit={(event) => {
             event.preventDefault();
             root.current?.querySelector<HTMLAnchorElement>(".search-result")?.focus();
           }}>
+          <Icon icon={Search} size={18} />
           <label className="sr-only" htmlFor={inputId}>搜索文章标题、来源或作者</label>
           <SearchInput ref={field} id={inputId} name="query"
             value={input} maxLength={120} placeholder="搜索文章" onChange={(event) => setInput(event.target.value)} />

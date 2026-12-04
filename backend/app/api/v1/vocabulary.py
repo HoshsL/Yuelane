@@ -1,6 +1,7 @@
 """Notebook endpoints: keep a sense, list the notebook, drop a word."""
 
 from fastapi import APIRouter, Depends, Query
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.api.errors import raise_api_error
@@ -9,10 +10,12 @@ from app.api.dependencies import current_user_id
 from app.core.time import utcnow
 from app.db.session import get_db
 from app.models.lexicon import WordSense
+from app.models.review import ReviewCard
 from app.providers.dictionary import get_dictionary_provider
 from app.schemas.vocabulary import (
     VocabularyCounts,
     VocabularyCreate,
+    VocabularyNoteIn,
     VocabularyPage,
     VocabularyRemoved,
     VocabularyWordOut,
@@ -29,6 +32,7 @@ def list_notebook(
     session: Session = Depends(get_db),
     scope: str = Query("all"),
     q: str = Query("", max_length=120),
+    source: str = Query("", max_length=180),
     sort: str = Query("recent"),
     limit: int = Query(20, ge=1, le=60),
     offset: int = Query(0, ge=0, le=200_000),
@@ -46,6 +50,7 @@ def list_notebook(
         user_id=user_id,
         scope=scope,
         query=q,
+        source=source,
         sort=sort,
         limit=limit,
         offset=offset,
@@ -82,6 +87,31 @@ def keep_word(
         session, user_id=user_id, word_sense_id=sense.id
     )
     session.commit()
+    row = vocabulary_service.NotebookRow(
+        card=card, sense=sense, lexeme=sense.lexeme, mastery=mastery
+    )
+    return VocabularyWordOut.from_row(row, now=utcnow())
+
+
+@router.patch("/{word_sense_id}/note", response_model=VocabularyWordOut)
+def update_note(
+    word_sense_id: int, payload: VocabularyNoteIn, session: Session = Depends(get_db),
+    user_id: int = Depends(current_user_id),
+) -> VocabularyWordOut:
+    """Save the learner's own note for a kept sense."""
+    card = session.scalars(
+        select(ReviewCard).where(
+            ReviewCard.user_id == user_id, ReviewCard.word_sense_id == word_sense_id
+        )
+    ).first()
+    if card is None:
+        raise_api_error(404, "review_card_not_found", "生词条目不存在")
+    card.note = payload.note
+    session.commit()
+    sense = session.get(WordSense, word_sense_id)
+    mastery = mastery_service.get_or_create_mastery(
+        session, user_id=user_id, word_sense_id=word_sense_id
+    )
     row = vocabulary_service.NotebookRow(
         card=card, sense=sense, lexeme=sense.lexeme, mastery=mastery
     )

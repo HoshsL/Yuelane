@@ -22,6 +22,10 @@ export function useReport(active: boolean) {
             reviewed: day.reviewed,
             retained: day.retained,
             words: day.words,
+            lookups: day.lookups,
+            words_read: day.words_read,
+            wpm: day.wpm,
+            interruptions: day.interruptions,
             articleIds: day.article_ids,
           })),
           articles: report.articles,
@@ -29,6 +33,11 @@ export function useReport(active: boolean) {
           forecast: report.forecast,
           total_cards: report.total_cards,
           due_today: report.due_today,
+          goals: report.goals,
+          streak_days: report.streak_days,
+          goal_met_days: report.goal_met_days,
+          lookup_density: report.lookup_density,
+          reading_speed_trend: report.reading_speed_trend,
         });
         setError("");
       })

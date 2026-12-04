@@ -9,11 +9,15 @@ from app.schemas.article import Difficulty, Duration, Origin, Topic
 
 
 def article_scope(user_id: int):
+    alive = Article.deleted_at.is_(None)
     if not get_settings().auth_required:
-        return Article.owner_id.is_(None)
-    return or_(
-        Article.owner_id == user_id,
-        and_(Article.owner_id.is_(None), Article.origin == Origin.ONLINE.value),
+        return and_(alive, Article.owner_id.is_(None))
+    return and_(
+        alive,
+        or_(
+            Article.owner_id == user_id,
+            and_(Article.owner_id.is_(None), Article.origin == Origin.ONLINE.value),
+        ),
     )
 
 
@@ -25,8 +29,11 @@ def list_articles(
     db: Session, *, user_id: int, query: str, topic: Topic | None, bookmarked: bool,
     limit: int, offset: int, origin: Origin | None = None, difficulty: Difficulty | None = None,
     duration: Duration | None = None, group_id: int | None = None,
+    archived: bool = False,
 ) -> list[Article]:
-    statement = select(Article).where(article_scope(user_id)).order_by(Article.id.desc())
+    statement = select(Article).where(
+        article_scope(user_id), Article.archived.is_(archived)
+    ).order_by(Article.id.desc())
     if topic is not None:
         statement = statement.where(Article.topic == topic.value)
     if bookmarked:
@@ -63,7 +70,7 @@ def list_articles(
 
 def editorial_articles(db: Session) -> list[Article]:
     statement = select(Article).where(
-        Article.edition_rank.is_not(None), article_scope(0),
+        Article.edition_rank.is_not(None), article_scope(0), Article.archived.is_(False),
     ).order_by(Article.edition_rank)
     return list(db.scalars(statement.limit(4)))
 
@@ -78,7 +85,7 @@ def last_unfinished(db: Session, *, user_id: int) -> Article | None:
                 LocalReadingState.user_id == user_id,
             ),
         )
-        .where(article_scope(user_id), LocalReadingState.fraction > 0, LocalReadingState.fraction < 1)
+        .where(article_scope(user_id), Article.archived.is_(False), LocalReadingState.fraction > 0, LocalReadingState.fraction < 1)
         .order_by(LocalReadingState.last_read_at.desc().nulls_last(), Article.id.desc())
         .limit(1)
     )
@@ -90,6 +97,7 @@ def unread_articles(*, user_id: int) -> Select[tuple[Article]]:
         and_(LocalReadingState.article_id == Article.id, LocalReadingState.user_id == user_id),
     ).where(
         article_scope(user_id),
+        Article.archived.is_(False),
         or_(LocalReadingState.article_id.is_(None), LocalReadingState.fraction == 0),
     ).order_by(Article.id.desc())
 

@@ -2,7 +2,7 @@
 
 from datetime import datetime
 
-from pydantic import BaseModel, Field, field_serializer
+from pydantic import BaseModel, Field, field_serializer, model_validator
 
 from app.core.time import iso_utc
 
@@ -20,6 +20,8 @@ class ReviewCardOut(BaseModel):
     context: str | None
     source: str | None
     state: str
+    suspended: bool
+    note: str | None
     due_at: datetime
     stability: float
     difficulty: float
@@ -44,6 +46,8 @@ class ReviewCardOut(BaseModel):
             context=item.card.context,
             source=item.card.source_title,
             state=item.card.state,
+            suspended=item.card.suspended,
+            note=item.card.note,
             due_at=item.card.due_at,
             stability=round(item.card.stability, 2),
             difficulty=round(item.card.difficulty, 2),
@@ -82,6 +86,40 @@ class ReviewGradeOut(BaseModel):
     level_label: str
     level_changed: bool
     level_reason: str
+
+    @field_serializer("due_at")
+    def _serialise_datetime(self, value: datetime) -> str:
+        return iso_utc(value) or ""
+
+
+class ReviewCardCreate(BaseModel):
+    """Manually start a card for a known sense."""
+
+    word_sense_id: int | None = Field(default=None, ge=1)
+    sense_key: str | None = Field(default=None, min_length=1, max_length=160)
+    context: str | None = Field(default=None, max_length=600)
+    source_title: str | None = Field(default=None, max_length=180)
+
+    @model_validator(mode="after")
+    def _need_sense(self) -> "ReviewCardCreate":
+        if self.word_sense_id is None and not self.sense_key:
+            raise ValueError("需要提供 word_sense_id 或 sense_key")
+        return self
+
+
+class ReviewDeferIn(BaseModel):
+    """Move a card's due date by whole days."""
+
+    days: int = Field(ge=1, le=90)
+
+
+class ReviewActionOut(BaseModel):
+    """The scheduling state after a management action."""
+
+    card_id: int
+    suspended: bool
+    due_at: datetime
+    state: str
 
     @field_serializer("due_at")
     def _serialise_datetime(self, value: datetime) -> str:

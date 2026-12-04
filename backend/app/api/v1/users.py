@@ -14,6 +14,7 @@ from app.schemas.user import (
     BaselineIn,
     BaselineOut,
     FirstUserIn,
+    StudyGoals,
     UserCreate,
     UserMeOut,
     UserOut,
@@ -24,6 +25,16 @@ from app.services import mastery as mastery_service
 from app.services import users as user_service
 
 router = APIRouter(prefix="/users", tags=["users"])
+
+
+def _goals(user: User) -> StudyGoals:
+    raw = (user.settings or {}).get("goals")
+    if isinstance(raw, dict):
+        try:
+            return StudyGoals.model_validate(raw)
+        except Exception:
+            pass
+    return StudyGoals()
 
 
 def _out(user: User) -> UserOut:
@@ -88,6 +99,7 @@ def read_me(
     return UserMeOut(
         profile=_out(user),
         settings=configuration,
+        goals=_goals(user),
         feeds=[feed.model_dump(mode="json") for feed in feeds],
         feeds_from_profile=bool((user.settings or {}).get("feeds")),
     )
@@ -110,12 +122,14 @@ def update_me(
         feeds=payload.feeds,
         ai=payload.ai,
         survey=payload.survey,
+        goals=payload.goals.model_dump(mode="json") if payload.goals else None,
         onboarded=payload.onboarded,
     )
     feeds = user_service.effective_feeds(session, user=user)
     return UserMeOut(
         profile=_out(user),
         settings=dict(user.settings or {}),
+        goals=_goals(user),
         feeds=[feed.model_dump(mode="json") for feed in feeds],
         feeds_from_profile=bool((user.settings or {}).get("feeds")),
     )

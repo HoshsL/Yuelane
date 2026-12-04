@@ -22,7 +22,8 @@ export function StudyCalendar({ data }: { data: StudyReport }) {
     const date = new Date(start);
     date.setDate(date.getDate() + index);
     const key = localDay(date);
-    return byDate.get(key) ?? { date: key, minutes: 0, reviewed: 0, retained: 0, words: 0, articleIds: [] };
+    return byDate.get(key) ?? { date: key, minutes: 0, reviewed: 0, retained: 0, words: 0,
+      lookups: 0, words_read: 0, wpm: 0, interruptions: 0, articleIds: [] };
   });
   const activeDays = days.filter((day) => day.minutes + day.reviewed > 0).length;
   const [focusDate, setFocusDate] = useState(today);
