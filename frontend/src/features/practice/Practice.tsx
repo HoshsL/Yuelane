@@ -30,7 +30,7 @@ const empty: Record<PracticeKind, string> = {
   retention: "当前没有可用的复测题。请先完成陌生语境练习，并等到复测日。",
 };
 
-export function Practice() {
+export function Practice({ embedded = false }: { embedded?: boolean }) {
   const notify = useToast();
   const [kind, setKind] = useState<PracticeKind>("reading");
   const [exercise, setExercise] = useState<PracticeExercise | null>(null);
@@ -83,8 +83,8 @@ export function Practice() {
     }
   }
 
-  return <StudyPage title="阅读练习"
-    aside={<Tabs label="练习方式" value={kind} items={items} onChange={changeKind} />}>
+  const content = <>
+    {embedded && <Tabs label="练习方式" value={kind} items={items} onChange={changeKind} />}
     <section className="practice-sheet" data-stage={exercise ? (result ? "result" : "exercise") : "intro"}>
       {result && exercise ? <>
         <div className="practice-result-heading">
@@ -154,5 +154,12 @@ export function Practice() {
       </div>}
 
     </section>
-  </StudyPage>;
+  </>;
+
+  return embedded
+    ? <div className="study-page-embedded">{content}</div>
+    : <StudyPage title="阅读练习"
+      aside={<Tabs label="练习方式" value={kind} items={items} onChange={changeKind} />}>
+      {content}
+    </StudyPage>;
 }

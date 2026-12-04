@@ -608,16 +608,35 @@
   .word-row::before { transition: none; }
 }
 
-.training-page > [role="tablist"] { margin: 0 auto var(--yl-space-4); max-width: var(--yl-measure-reading); }
-.training-panel { animation: peer-in var(--yl-motion-enter) both; }
-.training-manager { max-width: var(--yl-measure-reading); margin: var(--yl-space-5) auto 0; }
+.study-page-embedded { display: grid; gap: var(--yl-space-6); min-width: 0; }
+.training-panel { display: grid; gap: var(--yl-space-6); animation: peer-in var(--yl-motion-enter) both; }
+.training-panel .review-entry, .training-panel .review-forecast { margin-block-end: 0; }
+.training-manager { margin: 0; }
+.training-manager .training-create { margin-block-start: var(--yl-space-4); }
 .training-create { display: flex; flex-wrap: wrap; gap: var(--yl-space-2); align-items: center; }
+.training-create > :first-child { flex: 1 1 18rem; min-inline-size: 0; max-inline-size: 28rem; }
 .training-card-list { display: grid; gap: var(--yl-space-2); margin: var(--yl-space-4) 0 0; padding: 0; list-style: none; }
-.training-tile { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--yl-space-3);
-  padding: var(--yl-space-3); border: 1px solid var(--yl-border-subtle); border-radius: var(--yl-radius-lg); }
-.training-tile > div:first-child { display: grid; gap: 2px; }
+.training-tile {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--yl-space-3);
+  padding: var(--yl-space-3) var(--yl-space-4);
+  border: 1px solid var(--yl-border-subtle);
+  border-radius: var(--yl-radius-lg);
+  background: var(--yl-surface-raised);
+}
+.training-tile[data-suspended] { background: var(--yl-surface-subtle); color: var(--yl-text-secondary); }
+.training-tile > div:first-child { display: grid; gap: 2px; min-inline-size: 0; }
+.training-tile strong { font-family: var(--yl-font-serif); font-size: var(--yl-text-body-l-size); overflow-wrap: anywhere; }
+.training-tile span { color: var(--yl-text-secondary); }
 .training-tile small { color: var(--yl-text-secondary); }
-.training-card-actions { display: flex; gap: var(--yl-space-1); }
+.training-card-actions { display: flex; flex-wrap: wrap; gap: var(--yl-space-1); }
+
+@media (max-width: 640px) {
+  .training-tile { grid-template-columns: minmax(0, 1fr); }
+  .training-card-actions { justify-content: flex-start; }
+}
 .review-reason { margin: var(--yl-space-2) auto 0; max-width: 52ch; color: var(--yl-text-secondary);
   font-size: var(--yl-text-caption-size); text-align: center; animation: fade-in var(--yl-motion-enter) both; }
 .goals-editor .goals-fields { margin-block-start: var(--yl-space-4); }

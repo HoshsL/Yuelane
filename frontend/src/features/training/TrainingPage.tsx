@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { CalendarClock, Pause, Play, RotateCcw, Trash2 } from "lucide-react";
 import { Tabs } from "../../components/Tabs";
 import { Button, IconButton, SelectControl } from "../../components/Controls";
+import { StudyPage } from "../../components/StudyPage";
 import { useToast } from "../../components/Toast";
 import { ApiError } from "../../lib/api";
 import {
@@ -46,12 +47,10 @@ function CardManager() {
     }
   }
 
-  return <section className="training-manager content-change" aria-labelledby="manager-heading">
+  return <section className="training-manager report-band content-change" aria-labelledby="manager-heading">
     <div className="section-heading">
-      <div>
-        <span className="section-eyebrow">CARD MANAGEMENT</span>
-        <h2 className="section-title" id="manager-heading">卡片管理</h2>
-      </div>
+      <h2 className="section-title" id="manager-heading">卡片管理</h2>
+      <small className="muted">共 {cards.length} 张 · 已暂停 {cards.filter((card) => card.suspended).length} 张</small>
     </div>
     <div className="training-create">
       <SelectControl variant="toolbar" value={senseKey} aria-label="选择要建卡的词义"
@@ -66,7 +65,7 @@ function CardManager() {
     {cards.length === 0
       ? <p className="list-message">还没有训练卡。阅读时收词，或从本地词典手动建卡。</p>
       : <ul className="training-card-list">
-        {cards.map((card) => <li key={card.card_id} className="training-tile">
+        {cards.map((card) => <li key={card.card_id} className="training-tile" data-suspended={card.suspended || undefined}>
           <div>
             <strong lang="en">{card.term}</strong>
             <span>{card.definition}</span>
@@ -87,16 +86,19 @@ function CardManager() {
 
 export function TrainingPage() {
   const [tab, setTab] = useState<Tab>("cards");
-  return <div className="training-page">
-    <Tabs label="训练类型" value={tab} idPrefix="training" items={[
+  return <StudyPage title="训练" eyebrow="TRAINING" aside={<Tabs
+    label="训练类型" value={tab} idPrefix="training"
+    items={[
       { id: "cards", label: "词汇训练" },
       { id: "context", label: "语境练习" },
       { id: "labs", label: "学习实验室" },
-    ]} onChange={(value) => setTab(value as Tab)} />
+    ]}
+    onChange={(value) => setTab(value as Tab)}
+  />}>
     <div className="training-panel" key={tab}>
-      {tab === "cards" ? <><Review active /><CardManager /></>
-        : tab === "context" ? <Practice />
-          : <LabsWorkspace />}
+      {tab === "cards" ? <><Review active embedded /><CardManager /></>
+        : tab === "context" ? <Practice embedded />
+          : <LabsWorkspace embedded />}
     </div>
-  </div>;
+  </StudyPage>;
 }

@@ -53,33 +53,33 @@ function useReviewQueue(active: boolean) {
   return { queue, loading, error };
 }
 
-export function Review({ active }: { active: boolean }) {
+export function Review({ active, embedded = false }: { active: boolean; embedded?: boolean }) {
   const { queue, loading, error } = useReviewQueue(active);
 
-  if (!active || (loading && !queue)) return <StudyPage title="训练" eyebrow="TRAINING"><StudyLoading /></StudyPage>;
-  if (error) return <StudyPage title="训练" eyebrow="TRAINING">
-    <StudyEmpty href="/">训练数据暂时不可用。请确认本地服务已启动。</StudyEmpty>
-  </StudyPage>;
+  const content = !active || (loading && !queue) ? <StudyLoading />
+    : error ? <StudyEmpty href="/">训练数据暂时不可用。请确认本地服务已启动。</StudyEmpty>
+      : <>
+        <section className="review-entry" aria-labelledby="review-plan">
+          <h2 className="review-entry-label" id="review-plan">今日待训练</h2>
+          {queue ? <>
+            <p className="review-entry-count"><strong>{queue.due}</strong><span>个词<br />{queue.due ? "等你回顾" : "今天已完成"}</span></p>
+            {queue.due > 0 ? <ActionLink href="/training/session">开始训练<Icon icon={ArrowRight} /></ActionLink>
+              : <ActionLink href="/vocabulary" variant="secondary">查看生词本</ActionLink>}
+          </> : <><p className="review-entry-unavailable">暂无可用的训练数据。</p>
+            <ActionLink href="/vocabulary" variant="secondary">查看生词本</ActionLink></>}
+        </section>
+        <ReviewForecast forecast={queue?.forecast} due={queue?.due ?? 0} />
+        {!embedded && <section className="report-band" aria-labelledby="review-practice">
+          <div className="section-heading">
+            <h2 className="section-title" id="review-practice">语境重逢与复测</h2>
+            <ActionLink href="/training" variant="secondary">去练习<Icon icon={ArrowRight} /></ActionLink>
+          </div>
+        </section>}
+      </>;
 
-  const due = queue?.due ?? 0;
-  return <StudyPage title="训练" eyebrow="TRAINING">
-    <section className="review-entry" aria-labelledby="review-plan">
-      <h2 className="review-entry-label" id="review-plan">今日待训练</h2>
-      {queue ? <>
-        <p className="review-entry-count"><strong>{due}</strong><span>个词<br />{due ? "等你回顾" : "今天已完成"}</span></p>
-        {due > 0 ? <ActionLink href="/training/session">开始训练<Icon icon={ArrowRight} /></ActionLink>
-          : <ActionLink href="/vocabulary" variant="secondary">查看生词本</ActionLink>}
-      </> : <><p className="review-entry-unavailable">暂无可用的训练数据。</p>
-        <ActionLink href="/vocabulary" variant="secondary">查看生词本</ActionLink></>}
-    </section>
-    <ReviewForecast forecast={queue?.forecast} due={due} />
-    <section className="report-band" aria-labelledby="review-practice">
-      <div className="section-heading">
-        <h2 className="section-title" id="review-practice">语境重逢与复测</h2>
-        <ActionLink href="/training" variant="secondary">去练习<Icon icon={ArrowRight} /></ActionLink>
-      </div>
-    </section>
-  </StudyPage>;
+  return embedded
+    ? <div className="study-page-embedded">{content}</div>
+    : <StudyPage title="训练" eyebrow="TRAINING">{content}</StudyPage>;
 }
 
 export function ReviewSession({ active }: { active: boolean }) {

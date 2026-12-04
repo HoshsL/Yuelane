@@ -52,6 +52,33 @@
   width: 100%;
 }
 
+.labs-workspace[data-embedded] .workspace-shell {
+  min-height: 0;
+  max-width: none;
+  padding: 0;
+}
+
+.labs-workspace[data-embedded] .workspace-header {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+  min-height: 0;
+  margin-block-end: var(--yl-space-5);
+  border-block-end: 0;
+}
+
+.labs-workspace[data-embedded] .lab-tool-tabs {
+  justify-content: flex-start;
+  align-self: auto;
+}
+
+.labs-workspace[data-embedded] .lab-section {
+  width: 100%;
+  max-width: none;
+  padding: 0;
+}
+
+.labs-workspace[data-embedded] #lab-content { outline: none; }
+
 .labs-workspace main {
   outline: none;
 }

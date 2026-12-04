@@ -45,7 +45,7 @@ function tabFromHash(): TabId | undefined {
   return TABS.find((tab) => "#" + tab.id === window.location.hash)?.id;
 }
 
-export function LabsWorkspace() {
+export function LabsWorkspace({ embedded = false }: { embedded?: boolean }) {
   const [active, setActive] = useState<TabId>(() => tabFromHash() ?? "syntax");
   const { Content, title } = TABS.find((tab) => tab.id === active) ?? TABS[0];
 
@@ -59,28 +59,30 @@ export function LabsWorkspace() {
   }, []);
 
   useEffect(() => {
-    document.title = title;
-  }, [title]);
+    if (!embedded) document.title = title;
+  }, [title, embedded]);
+
+  const panel = <div id="lab-content" role="tabpanel" aria-labelledby={`lab-tab-${active}`} tabIndex={0}>
+    <Content />
+  </div>;
 
   return (
-    <div className="labs-workspace">
+    <div className="labs-workspace" data-embedded={embedded || undefined}>
       <div className="workspace-shell">
-        <SkipLink />
+        {!embedded && <SkipLink />}
         <header className="workspace-header">
-          <Brand href="/" label="返回阅澜阅读" />
+          {!embedded && <Brand href="/" label="返回阅澜阅读" />}
           <Tabs className="lab-tool-tabs" items={TABS} value={active} label="学习工具"
             role="tablist" idPrefix="lab-tab" ariaControls="lab-content" onChange={(tab) => {
               setActive(tab);
               if (tabFromHash() !== tab) window.location.hash = tab;
             }} />
         </header>
-        <main id="main-content" tabIndex={-1}>
+        {embedded ? panel : <main id="main-content" tabIndex={-1}>
           <h1 tabIndex={-1} className="sr-only">学习实验室</h1>
-          <div id="lab-content" role="tabpanel" aria-labelledby={`lab-tab-${active}`} tabIndex={0}>
-            <Content />
-          </div>
-        </main>
-        <SiteFooter />
+          {panel}
+        </main>}
+        {!embedded && <SiteFooter />}
       </div>
     </div>
   );
