@@ -2,6 +2,7 @@ import { useEffect, useId, useMemo, useState } from "react";
 import { CalendarClock, Pause, Play, RotateCcw, Trash2 } from "lucide-react";
 import { Tabs } from "../../components/Tabs";
 import { Button, IconButton, SearchInput, SelectControl } from "../../components/Controls";
+import { Combobox } from "../../components/Combobox";
 import { Pagination } from "../../components/Pagination";
 import { StudyPage } from "../../components/StudyPage";
 import { useToast } from "../../components/Toast";
@@ -87,6 +88,10 @@ function CardManager() {
   const now = Date.now();
   const dueCount = cards.filter((card) => isDue(card, now)).length;
   const suspendedCount = cards.filter((card) => card.suspended).length;
+  const dictionaryOptions = entries.map((entry) => ({
+    value: entry.sense_key,
+    label: `${entry.lemma} · ${entry.definition_zh}`,
+  }));
   const filtered = useMemo(() => {
     const term = query.trim().toLowerCase();
     return cards.filter((card) => {
@@ -115,30 +120,27 @@ function CardManager() {
       <h2 className="section-title" id="manager-heading">卡片管理</h2>
       <small className="muted">共 {cards.length} 张 · 待复习 {dueCount} 张 · 已暂停 {suspendedCount} 张</small>
     </div>
-    <div className="training-create">
-      <SelectControl variant="toolbar" value={senseKey} aria-label="选择要建卡的词义"
-        onChange={(event) => setSenseKey(event.target.value)}>
-        <option value="">从本地词典选择词义…</option>
-        {entries.slice(0, 40).map((entry) =>
-          <option key={entry.sense_key} value={entry.sense_key}>{entry.lemma} · {entry.definition_zh}</option>)}
-      </SelectControl>
+    <div className="training-toolbar">
+      <Combobox className="training-picker" label="词义" options={dictionaryOptions}
+        value={senseKey} onChange={setSenseKey} placeholder="从本地词典选择词义…" />
       <Button variant="primary" disabled={!senseKey || busy}
         onClick={() => void act(() => createCard({ sense_key: senseKey }), "已建立训练卡。")}>手动建卡</Button>
-    </div>
-    {cards.length > 0 && <div className="training-filters">
-      <Tabs label="卡片状态" value={filter} items={CARD_FILTERS}
-        onChange={(next) => { setFilter(next as CardFilter); resetPage(); }} />
-      <div className="training-fields">
-        <SearchInput withIcon aria-label="搜索卡片" placeholder="搜索词形、释义或来源"
-          value={query} onChange={(event) => { setQuery(event.target.value); resetPage(); }} />
-        <SelectControl variant="toolbar" aria-label="卡片排序" value={sort}
+      {cards.length > 0 && <>
+        <SearchInput withIcon className="training-search" aria-label="搜索卡片"
+          placeholder="搜索词形、释义或来源" value={query}
+          onChange={(event) => { setQuery(event.target.value); resetPage(); }} />
+        <SelectControl variant="toolbar" className="training-sort" aria-label="卡片排序" value={sort}
           onChange={(event) => { setSort(event.target.value); resetPage(); }}>
           <option value="due">按到期时间</option>
           <option value="term">按词形</option>
           <option value="reviews">按复习次数</option>
           <option value="created">按添加顺序</option>
         </SelectControl>
-      </div>
+      </>}
+    </div>
+    {cards.length > 0 && <div className="training-filters">
+      <Tabs label="卡片状态" value={filter} items={CARD_FILTERS}
+        onChange={(next) => { setFilter(next as CardFilter); resetPage(); }} />
     </div>}
     {cards.length === 0
       ? <p className="list-message">还没有训练卡。阅读时收词，或从本地词典手动建卡。</p>

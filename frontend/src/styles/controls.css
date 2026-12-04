@@ -154,6 +154,56 @@
 .select-control:has(select:open) > svg { rotate: 180deg; color: var(--yl-text-primary); }
 .select-control:has(select:disabled) > svg { color: var(--yl-action-disabled-fg); }
 
+.combobox { position: relative; min-inline-size: 0; }
+.combobox-trigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--yl-space-3);
+  inline-size: 100%;
+  min-block-size: var(--yl-tap-target-min);
+  padding: var(--yl-space-2) var(--yl-space-3);
+  border: 1px solid var(--yl-border-control);
+  border-radius: var(--yl-radius-md);
+  background: var(--yl-surface-raised);
+  color: var(--yl-text-primary);
+  text-align: start;
+}
+.combobox-trigger[data-placeholder] { color: var(--yl-text-secondary); }
+.combobox-trigger > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.combobox-trigger > svg { flex: none; color: var(--yl-text-secondary); }
+.combobox-panel {
+  position: absolute;
+  z-index: var(--yl-z-popover);
+  inset-block-start: calc(100% + var(--yl-space-1));
+  inset-inline: 0;
+  display: grid;
+  gap: var(--yl-space-2);
+  padding: var(--yl-space-2);
+  border: 1px solid var(--yl-border-default);
+  border-radius: var(--yl-radius-lg);
+  background: var(--yl-surface-raised);
+  box-shadow: var(--yl-shadow-3);
+}
+.combobox-options { max-block-size: min(18rem, 40vh); }
+.combobox-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--yl-space-2);
+  inline-size: 100%;
+  padding: var(--yl-space-2) var(--yl-space-3);
+  border: 0;
+  border-radius: var(--yl-radius-sm);
+  background: transparent;
+  color: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.combobox-option[data-active], .combobox-option:hover { background: var(--yl-surface-hover); }
+.combobox-option > span { overflow-wrap: anywhere; }
+.combobox-option > svg { flex: none; color: var(--yl-text-link); }
+
 @media (max-width: 767px) {
   .select-control > select.input, .search-control > .input { min-height: var(--yl-tap-target-min); }
 }
