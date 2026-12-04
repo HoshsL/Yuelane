@@ -167,6 +167,17 @@ LexiDNA 的词义判定不依赖在线模型，词典按三层取用：
 
 内置词典覆盖不到的专有名词与低频词，可以在阅读器里自己写释义后收进生词本。
 
+## 本地数据库备份与恢复
+
+停止前后端服务后，在仓库根目录激活 `.venv` 并运行：
+
+```powershell
+python -m app.local_backup export data/backup.db
+python -m app.local_backup restore data/backup.db --safety-copy data/before-restore.db --confirm
+```
+
+备份包含整个本地数据库的所有档案、共享文章和设置，可能包含 AI 密钥，请妥善保存。命令不会覆盖已有备份文件；恢复前会创建独立的恢复前副本，只接受数据库完整且迁移版本相同的备份。此命令仅支持本地 SQLite，不适用于托管账户模式或 PostgreSQL。恢复覆盖整个本地数据库，不是单个档案的合并导入。
+
 ## Docker Compose
 
 安装并启动 Docker Desktop 后，在仓库根目录执行：
