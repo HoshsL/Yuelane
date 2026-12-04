@@ -8,14 +8,15 @@ import type {
   SpanRole,
   SyntaxAnalysis,
   SyntaxClause,
+  SyntaxSentenceAnalysis,
 } from "../../types/labs";
 import {
   SectionHeading,
 } from "./shared";
 
-function roleAt(analysis: SyntaxAnalysis, position: number): SpanRole {
+function roleAt(unit: SyntaxSentenceAnalysis, position: number): SpanRole {
   return (
-    analysis.spans.find(
+    unit.spans.find(
       (span) => position >= span.start && position < span.end,
     )?.role ?? "main"
   );
@@ -26,7 +27,7 @@ function SentenceMarkup({
   folded,
   onToggle,
 }: {
-  analysis: SyntaxAnalysis;
+  analysis: SyntaxSentenceAnalysis;
   folded: Set<string>;
   onToggle: (clause: SyntaxClause) => void;
 }) {
@@ -48,7 +49,7 @@ function SentenceMarkup({
       if (nextRole !== currentRole) {
         parts.push(
           <span className={`syntax-text syntax-${currentRole}`} key={`${key}-${sectionStart}`}>
-            {analysis.sentence.slice(sectionStart, index)}
+              {analysis.sentence.slice(sectionStart, index)}
           </span>,
         );
         sectionStart = index;
@@ -108,13 +109,28 @@ export function SyntaxLab() {
   const notify = useToast();
   const [sentence, setSentence] = useState("");
   const [analysis, setAnalysis] = useState<SyntaxAnalysis | null>(null);
+  const [activeSentence, setActiveSentence] = useState(0);
   const [foldedIds, setFoldedIds] = useState<Set<string>>(new Set());
   const [loading, setLoading] = useState(false);
 
+  const sentenceUnits = useMemo<SyntaxSentenceAnalysis[]>(() => {
+    if (!analysis) return [];
+    if (analysis.sentences?.length) return analysis.sentences;
+    return [{
+      id: analysis.id,
+      sentence: analysis.sentence,
+      main_clause: analysis.main_clause,
+      spans: analysis.spans,
+      clauses: analysis.clauses,
+      dependencies: analysis.dependencies,
+      grammar_notes: analysis.grammar_notes,
+    }];
+  }, [analysis]);
+  const unit = sentenceUnits[Math.min(activeSentence, sentenceUnits.length - 1)];
   const modifierClauses = useMemo(
     () =>
-      analysis?.clauses.filter((clause) => clause.parent_id !== null) ?? [],
-    [analysis],
+      unit?.clauses.filter((clause) => clause.parent_id !== null) ?? [],
+    [unit],
   );
   const folded = useMemo(() => new Set(foldedIds), [foldedIds]);
 
@@ -124,6 +140,7 @@ export function SyntaxLab() {
     try {
       const result = await analyzeSyntax(sentence);
       setAnalysis(result);
+      setActiveSentence(0);
       setFoldedIds(new Set());
     } catch (caught) {
       notify(caught instanceof Error ? caught.message : "解析失败，请重试。", "error");
@@ -172,14 +189,34 @@ export function SyntaxLab() {
       </form>
 
 
-      {analysis ? (
+      {analysis && unit ? (
         <div className="analysis-layout syntax-layout">
           <article className="analysis-main">
             <div className="analysis-meta">
               <span className="badge">{analysis.analysis_mode}</span>
               <span>结构置信度 {Math.round(analysis.confidence * 100)}%</span>
+              {sentenceUnits.length > 1 ? <span>{sentenceUnits.length} 个句子</span> : null}
               {analysis.cached ? <span>来自本地缓存</span> : null}
             </div>
+            {sentenceUnits.length > 1 ? (
+              <div className="syntax-sentence-tabs" role="tablist" aria-label="选择句子">
+                {sentenceUnits.map((item, index) => (
+                  <Button
+                    key={item.id}
+                    type="button"
+                    role="tab"
+                    variant={index === activeSentence ? "secondary" : "ghost"}
+                    aria-selected={index === activeSentence}
+                    onClick={() => {
+                      setActiveSentence(index);
+                      setFoldedIds(new Set());
+                    }}
+                  >
+                    第 {index + 1} 句
+                  </Button>
+                ))}
+              </div>
+            ) : null}
             <div className="syntax-toolbar" aria-label="句子折叠操作">
               <Button variant="secondary"
                 type="button"
@@ -194,7 +231,7 @@ export function SyntaxLab() {
               </Button>
             </div>
             <SentenceMarkup
-              analysis={analysis}
+              analysis={unit}
               folded={folded}
               onToggle={toggleClause}
             />
@@ -206,7 +243,7 @@ export function SyntaxLab() {
 
             <div className="main-clause-block">
               <p className="eyebrow">MAIN CLAUSE</p>
-              <p>{analysis.main_clause}</p>
+              <p>{unit.main_clause}</p>
             </div>
             {analysis.translation ? (
               <div className="translation-block">
@@ -217,7 +254,7 @@ export function SyntaxLab() {
 
             <div className="grammar-notes">
               <h3>语法成分</h3>
-              {analysis.grammar_notes.map((note, index) => (
+              {unit.grammar_notes.map((note, index) => (
                 <div className={`grammar-note grammar-${note.role}`} key={`${note.label}-${index}`}>
                   <div>
                     <span className="eyebrow">{note.label}</span>
@@ -247,10 +284,11 @@ export function SyntaxLab() {
               ))}
             </div>
             <h3>依存关系</h3>
-            <DependencyTree nodes={analysis.dependencies} />
+            <DependencyTree nodes={unit.dependencies} />
             <p className="method-note">
-              当前为本地启发式分析，适合梳理主干与显式从句。复杂省略或倒装结构可能需要后续
-              NLP Provider 补强。
+              {analysis.provider.startsWith("spacy")
+                ? "结构由 spaCy 英文依存句法模型生成；语法标签仍建议结合上下文复核。"
+                : "当前为本地启发式回退分析。安装 spaCy 英文模型后可获得更可靠的依存结构。"}
             </p>
           </aside>
         </div>

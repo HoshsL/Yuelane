@@ -74,9 +74,10 @@
 - `clauses`：可逐层折叠的显式从句。
 - `dependencies`：主要谓语、主语、后续成分与修饰关系。
 - `grammar_notes`：中文语法说明和原句证据。
+- `sentences`：多句输入时每句话各自的结构、主干、从句与依存关系。
 - `provider`、`analysis_mode`、`confidence`：分析来源与置信度。
 
-本地分析模式为启发式，不等同于完整依存句法模型。配置 AI Provider 时，可将忠实中文翻译补充到 `translation`，结构结果仍由本地算法产生。
+默认使用 spaCy `en_core_web_sm` 依存句法分析。模型不可用时才回退到启发式规则；响应中的 `provider` 会明确区分 `spacy-en-core-web-sm` 与 `local-heuristic`。配置 AI Provider 时，可将忠实中文翻译补充到 `translation`，核心结构仍来自本地句法分析。
 
 ### MirrorRead
 

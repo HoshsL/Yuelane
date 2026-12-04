@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 from app.algorithms.independence import assess_independence
 from app.algorithms.mirror import generate_mirror
 from app.algorithms.perspective import compare_perspective
-from app.algorithms.syntax import analyze_syntax
+from app.algorithms.syntax import analyze_syntax, analyzer_signature
 from app.core.config import get_settings
 from app.db.session import get_db
 from app.api.dependencies import current_user_id
@@ -48,8 +48,17 @@ The explanation must be in Simplified Chinese and must clearly describe generate
 """
 
 
-def _cached_syntax(sentence: str, db: Session) -> dict | None:
-    return find_analysis(db, "syntax", content_hash({"sentence": sentence}))
+def _cached_syntax(sentence: str, analyzer: str, ai_identity: str, db: Session) -> dict | None:
+    payload = _syntax_cache_payload(sentence, analyzer, ai_identity)
+    return find_analysis(db, "syntax", content_hash(payload))
+
+
+def _syntax_cache_payload(sentence: str, analyzer: str, ai_identity: str) -> dict:
+    return {
+        "sentence": sentence,
+        "analyzer": analyzer,
+        "ai": ai_identity,
+    }
 
 
 @router.post("/syntax/analyze", response_model=SyntaxAnalysis)
@@ -59,12 +68,17 @@ def syntax_analyze(
 ) -> dict:
     if request.local_only or get_settings().auth_required:
         return analyze_syntax(request.sentence)
-    cached = _cached_syntax(request.sentence, db)
+    profile = db.get(User, user_id)
+    provider = get_ai_provider((profile.settings or {}).get("ai"))
+    analyzer = analyzer_signature()
+    digest = content_hash(
+        _syntax_cache_payload(request.sentence, analyzer, provider.identity)
+    )
+    cached = _cached_syntax(request.sentence, analyzer, provider.identity, db)
     if cached:
         return {**cached, "cached": True}
     result = analyze_syntax(request.sentence)
-    profile = db.get(User, user_id)
-    provider = get_ai_provider((profile.settings or {}).get("ai"))
+    ai_succeeded = False
     if provider.configured:
         try:
             enrichment = provider.generate_json(
@@ -75,14 +89,17 @@ def syntax_analyze(
             translation = enrichment.get("translation")
             if isinstance(translation, str) and translation.strip():
                 result["translation"] = translation.strip()
-                result["provider"] = "local-heuristic + ai-translation"
+                result["provider"] = f"{result['provider']} + ai-translation"
                 result["generated"] = True
+                ai_succeeded = True
         except AIProviderError:
             pass
+    if provider.configured and not ai_succeeded:
+        return result
     save_analysis(
         db,
         "syntax",
-        content_hash({"sentence": request.sentence}),
+        digest,
         result["provider"],
         result,
     )
