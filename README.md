@@ -27,7 +27,7 @@ Yuelane/
 │   └── src/
 │       ├── app/           应用入口、页面切换与导航
 │       ├── components/    跨功能复用的控件与列表动效
-│       ├── features/      发现、阅读、学习实验室与学习跟踪
+│       ├── features/      发现、阅读、训练与学习跟踪
 │       ├── lib/           文章 API 与共用类型
 │       └── styles/        全局与功能样式
 ├── backend/               FastAPI、配置、数据库和迁移入口
@@ -85,7 +85,7 @@ npm run dev
 
 如需使用其他数据库路径，可复制 `.env.example` 为 `.env`，设置 `YUELANE_DATABASE_URL` 并确保父目录存在。若目录保留早期原型的 `data/yuelane.db`，应为本地版使用独立的数据库路径。`v2` 迁移清理由早期 `v1` 安装的示例文章及其阅读记录，保留用户通过导入功能创建的文章。
 
-`v4` 迁移创建学习实验室的分析缓存与独立阅读评估表；紧随其后的两个迁移建立 LexiDNA、TideFade、TideMap 与 ContextEcho 所需的词义、掌握度和语境索引表。`v15` 把文章 URL 唯一性拆分为公共文章与账户私有文章两个作用域。Local Edition 默认在启动时补齐当前模型表；可通过 `YUELANE_AUTO_CREATE_SCHEMA=false` 关闭自动建表，仅使用 Alembic。
+`v4` 迁移创建分析缓存与独立阅读评估表；紧随其后的两个迁移建立 LexiDNA、TideFade、TideMap 与 ContextEcho 所需的词义、掌握度和语境索引表。`v15` 把文章 URL 唯一性拆分为公共文章与账户私有文章两个作用域。Local Edition 默认在启动时补齐当前模型表；可通过 `YUELANE_AUTO_CREATE_SCHEMA=false` 关闭自动建表，仅使用 Alembic。
 
 ### 配置外刊来源
 

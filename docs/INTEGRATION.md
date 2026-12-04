@@ -152,5 +152,5 @@
 - 完整 ECDICT 由 `EcdictDictionary` 读取本地 SQLite，不随仓库分发。下载 `ecdict.csv` 后运行 `python scripts/import_ecdict.py ecdict.csv --target data/ecdict.db`，再设置 `YUELANE_ECDICT_PATH`。内置词典子集由 `scripts/build_bundled_dictionary.py` 从同一份 CSV 生成，遵守上游 MIT 许可。
 - ECDICT 的英文释义被用作区分线索，属于近似匹配；当一个词有多个义项且上下文没有足够线索时仍返回歧义，不自动猜测。
 - 阅读器在标签页隐藏时暂停段落停留计时。TideMap 同时过滤异常时长。
-- 没有时间衰减：长期不复习的词掌握度不会自然下降，待接入 FSRS 复习记录后补充。
+- 长期未复习时，阅读器可根据 FSRS 估计临时增加一级提示；不会改写掌握度，阈值仍需校准。
 - 本地使用档案 ID，托管模式使用服务端会话验证后的账户 ID。管理与部署方式见[部署说明](./DEPLOYMENT.md)。

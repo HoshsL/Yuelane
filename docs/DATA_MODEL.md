@@ -12,7 +12,7 @@
 - ArticleAnalysis / AIAnalysisCache：可复用分析结果。
 
 ## 用户私有数据
-- User：启用认证或多用户能力时的用户身份；本地单用户形态的身份表示方式待设计。
+- User：本地档案或托管账户关联的用户身份。
 - UserArticle：收藏、导入或阅读关系。
 - UserSenseMastery：用户对 WordSense 的掌握状态。
 - ReadingSession / ReadingEvent：阅读会话和查词、解析、曝光、重复阅读等事件。
@@ -34,10 +34,10 @@
 
 本轮实现先落两张支撑表，避免把演示结果写入公共内容表：
 
-- `analysis_cache`：以 `feature + content_hash` 保存 SyntaxLab、MirrorRead、Perspective 的结构化结果和 Provider 标识。相同输入在本地复用缓存；公共内容与用户学习数据尚未接入此表。
-- `independence_assessment`：保存本地学习者的原始五项指标、综合分、能力状态、维度说明、时间和备注。`learner_key` 当前固定为服务端常量 `local`。
+- `analysis_cache`：以 `feature + content_hash` 保存可复用的句法结果和 Provider 标识。简化阅读、报道比较和训练页 AI 解读不写入共享缓存。
+- `independence_assessment`：保存学习者的原始五项指标、综合分、能力状态、维度说明、时间和备注。`learner_key` 对应服务端解析的用户 ID。
 
-`independence_assessment` 属于私有学习数据。未来启用账户后，应将其关联到验证后的用户身份，禁止客户端指定 `learner_key`。
+`independence_assessment` 属于私有学习数据；托管模式从已验证会话解析用户身份，客户端不能指定 `learner_key`。
 
 ## 复习与阅读时长
 
@@ -45,4 +45,4 @@
 - `review_logs`：每次评分一行，记录评分、评分前后的状态、间隔、稳定性与难度，以及调度理由。卡片状态可由日志重算。
 - `reading_sessions`：按 `(用户, 文章, 本地日期)` 累计的阅读秒数。日期由客户端提供，因为服务端无法得知阅读者的时区，而学习日历只有按本地日期统计才有意义。
 
-三者都属于私有学习数据，`user_id` 在本地版固定为服务端常量。
+三者都属于私有学习数据，`user_id` 对应当前本地档案或已验证的托管账户。

@@ -32,13 +32,13 @@ Web 前后端分离 + Monorepo + 模块化单体。初期不拆微服务，通�
 
 ## 代码目录
 
-- 前端 `app` 组织页面入口、导航与应用外壳。`features` 按业务划分，四个实验室工具及其专用展示集中在 `features/labs`。
+- 前端 `app` 组织页面入口、导航与应用外壳。`features` 按业务划分；句法、简化阅读、报道比较及独立阅读的组件位于 `features/labs`，分别嵌入训练、阅读与报告页面。
 - 前端 `components` 保存跨功能复用的按钮、下拉框、弹窗、标签栏、站点标识和学习页布局。`lib` 保存 API 请求与跨页面数据访问逻辑。`styles` 将通用样式和各场景布局分开，视觉语义来自 `design-system/tokens.css`。
 - 后端 `api/v1` 声明路由和请求入口，`api/dependencies.py` 解析本地档案或已认证会话。`services` 用验证后的用户 ID 编排业务，`repositories` 集中维护查询，`models` 和 Alembic 管理持久化结构。
 - 后端 `algorithms` 计算阅读、复习与评估规则，`providers` 适配词典等外部数据来源，`schemas` 定义 API 数据契约。
 
 ## Local Edition
-本地多档案运行。SQLite、本地文件和词典提供基础阅读学习，也可选用已配置的 OpenAI 兼容接口为实验室补充解释。默认使用本地档案引导。
+本地多档案运行。SQLite、本地文件和词典提供基础阅读学习；语境释义、简化阅读、报道比较、训练句法解读和报告解读使用已配置的 OpenAI 兼容接口。默认使用本地档案引导。
 
 当前文章库通过 `/api/v1/articles` 提供读本、搜索、筛选、导入和详情，并通过 `/api/v1/articles/{id}/progress` 与 `/api/v1/articles/{id}/bookmark` 分别保存阅读位置与收藏。SQLAlchemy 分别存储文章、段落与单用户阅读状态。阅读进度的定位包含段落序号和段内位置，便于在版心或字号变化后恢复。阅读设置保存在浏览器，朗读只选择设备提供的本地英语语音。
 
@@ -68,11 +68,11 @@ Web 前后端分离 + Monorepo + 模块化单体。初期不拆微服务，通�
 
 当前增量在既有模块化单体中加入四个能力，不引入微服务或新数据库：
 
-- `algorithms/syntax.py`：无模型时的可解释句法结构启发式，输出主干、显式从句、关系树与语法说明。
-- `algorithms/mirror.py`：本地简化、句段映射和数字事实校验；AI 输出只有通过来源句覆盖与数字校验后才被采用。
-- `algorithms/perspective.py`：基于共同数字、重复主题词和措辞线索的观点比较，所有比较项携带原文证据。
+- `algorithms/syntax.py`：本地依存句法结构与模型缺失时的启发式，输出主干、显式从句、关系树与语法说明；训练页再请求 AI 解读。
+- `algorithms/mirror.py`：校验 AI 简化结果的来源句、语言与数字，失败时提示重试。
+- 报道比较通过 AI 生成，服务端检查每条引用属于对应的输入报道。
 - `algorithms/independence.py`：固定权重、可解释的个人独立性综合分，不承担考试评级。
-- `providers/ai.py`：服务端 OpenAI 兼容 Provider。API Key 不进入浏览器；无配置或请求失败时保留本地能力。
+- `providers/ai.py`：服务端 OpenAI 兼容 Provider。部署密钥可由环境配置；本地档案也可通过设置界面填写密钥。
 - `services/analysis_store.py`：分析缓存与独立性评估持久化。
 
 独立性评估和可核对练习均按当前档案或托管账户记录。托管模式的用户 ID 来自服务端会话。
