@@ -9,11 +9,13 @@ from dataclasses import dataclass
 from html.parser import HTMLParser
 from http.client import HTTPConnection, HTTPSConnection
 from ipaddress import ip_address
+from time import monotonic
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlsplit, urlunsplit
 from urllib.request import (
     HTTPHandler,
     HTTPRedirectHandler,
+    HTTPSHandler,
     ProxyHandler,
     Request,
     build_opener,
@@ -25,6 +27,7 @@ MAX_DOWNLOAD_BYTES = 2_000_000
 MAX_ARTICLE_CHARS = 120_000
 MIN_ARTICLE_CHARS = 160
 FETCH_TIMEOUT_SECONDS = 10
+READ_CHUNK_BYTES = 64_000
 USER_AGENT = "Yuelane/0.1 article importer"
 
 
@@ -47,11 +50,29 @@ class ImportedArticle:
     original_url: str
 
 
+def _remaining_seconds(deadline: float) -> float:
+    remaining = deadline - monotonic()
+    if remaining <= 0:
+        raise LinkImportError(504, "article_link_timeout", "网页抓取超过 10 秒限制。")
+    return remaining
+
+
+def _bounded_timeout(deadline: float, configured: object) -> float:
+    remaining = _remaining_seconds(deadline)
+    if isinstance(configured, (int, float)):
+        return min(remaining, float(configured))
+    return remaining
+
+
 class _SafeRedirectHandler(HTTPRedirectHandler):
     max_redirections = 5
 
+    def __init__(self, deadline: float) -> None:
+        super().__init__()
+        self.deadline = deadline
+
     def redirect_request(self, req, fp, code, msg, headers, newurl):
-        _validate_public_url(newurl)
+        _validate_public_url(newurl, deadline=self.deadline)
         return super().redirect_request(req, fp, code, msg, headers, newurl)
 
 
@@ -96,51 +117,83 @@ def _connect_public_socket(
 class _PublicHTTPConnection(HTTPConnection):
     """Resolve and validate the address used by the connection itself."""
 
+    def __init__(self, host, port=None, *, deadline: float, **kwargs) -> None:
+        super().__init__(host, port, **kwargs)
+        self.deadline = deadline
+
     def connect(self) -> None:
         self.sock = _connect_public_socket(
             self.host,
             self.port,
-            self.timeout,
+            _bounded_timeout(self.deadline, self.timeout),
             self.source_address,
         )
         if self._tunnel_host:
             self._tunnel()
+        self.sock.settimeout(_remaining_seconds(self.deadline))
 
 
 class _PublicHTTPSConnection(HTTPSConnection):
+    def __init__(self, host, port=None, *, deadline: float, **kwargs) -> None:
+        super().__init__(host, port, **kwargs)
+        self.deadline = deadline
+
     def connect(self) -> None:
         self.sock = _connect_public_socket(
             self.host,
             self.port,
-            self.timeout,
+            _bounded_timeout(self.deadline, self.timeout),
             self.source_address,
         )
         if self._tunnel_host:
             self._tunnel()
         server_hostname = self._tunnel_host or self.host
         self.sock = self._context.wrap_socket(self.sock, server_hostname=server_hostname)
+        self.sock.settimeout(_remaining_seconds(self.deadline))
 
 
 class _PublicHTTPHandler(HTTPHandler):
-    def http_open(self, req):
-        return self.do_open(_PublicHTTPConnection, req)
-
-
-class _PublicHTTPSHandler(HTTPHandler):
-    def __init__(self, context: ssl.SSLContext) -> None:
+    def __init__(self, deadline: float) -> None:
         super().__init__()
+        self.deadline = deadline
+
+    def http_open(self, req):
+        return self.do_open(_PublicHTTPConnection, req, deadline=self.deadline)
+
+
+class _PublicHTTPSHandler(HTTPSHandler):
+    def __init__(self, context: ssl.SSLContext, deadline: float) -> None:
+        super().__init__(context=context)
         self._context = context
+        self.deadline = deadline
 
     def https_open(self, req):
-        return self.do_open(_PublicHTTPSConnection, req, context=self._context)
+        return self.do_open(
+            _PublicHTTPSConnection,
+            req,
+            context=self._context,
+            deadline=self.deadline,
+        )
 
 
-def _validate_public_url(value: str) -> str:
+def _build_opener(deadline: float):
+    return build_opener(
+        ProxyHandler({}),
+        _SafeRedirectHandler(deadline),
+        _PublicHTTPHandler(deadline),
+        _PublicHTTPSHandler(ssl.create_default_context(), deadline),
+    )
+
+
+def _validate_public_url(value: str, *, deadline: float | None = None) -> str:
+    if deadline is not None:
+        _remaining_seconds(deadline)
     try:
         parsed = urlsplit(value)
     except ValueError as error:
         raise LinkImportError(422, "article_link_invalid", "文章链接格式不正确。") from error
-    if parsed.scheme not in {"http", "https"} or not parsed.hostname:
+    scheme = parsed.scheme.casefold()
+    if scheme not in {"http", "https"} or not parsed.hostname:
         raise LinkImportError(422, "article_link_invalid", "只支持 http 或 https 网页链接。")
     if parsed.username or parsed.password:
         raise LinkImportError(422, "article_link_invalid", "文章链接不能包含用户名或密码。")
@@ -149,23 +202,45 @@ def _validate_public_url(value: str) -> str:
     except ValueError as error:
         raise LinkImportError(422, "article_link_invalid", "文章链接端口无效。") from error
 
-    hostname = parsed.hostname.rstrip(".").lower()
-    _resolve_public_addresses(hostname, port or (443 if parsed.scheme == "https" else 80))
+    raw_hostname = parsed.hostname.rstrip(".").casefold()
+    try:
+        hostname = str(ip_address(raw_hostname))
+    except ValueError:
+        try:
+            hostname = raw_hostname.encode("idna").decode("ascii")
+        except UnicodeError as error:
+            raise LinkImportError(422, "article_link_invalid", "文章链接的域名无效。") from error
+    if not hostname:
+        raise LinkImportError(422, "article_link_invalid", "文章链接的域名无效。")
+    default_port = 443 if scheme == "https" else 80
+    _resolve_public_addresses(hostname, port or default_port)
+    if deadline is not None:
+        _remaining_seconds(deadline)
 
-    clean = urlunsplit((parsed.scheme, parsed.netloc, parsed.path or "/", parsed.query, ""))
+    authority = f"[{hostname}]" if ":" in hostname else hostname
+    if port is not None and port != default_port:
+        authority = f"{authority}:{port}"
+    path = parsed.path or "/"
+    if len(path) > 1:
+        path = path.rstrip("/") or "/"
+    clean = urlunsplit((scheme, authority, path, parsed.query, ""))
     if len(clean) > 2048:
         raise LinkImportError(422, "article_link_invalid", "文章链接过长。")
     return clean
 
 
+def _set_response_timeout(response, timeout: float) -> None:
+    stream = getattr(response, "fp", None)
+    raw = getattr(stream, "raw", None)
+    connection = getattr(response, "_sock", None) or getattr(raw, "_sock", None)
+    if connection is not None and hasattr(connection, "settimeout"):
+        connection.settimeout(timeout)
+
+
 def _download_html(url: str) -> tuple[str, str]:
-    safe_url = _validate_public_url(url)
-    opener = build_opener(
-        ProxyHandler({}),
-        _SafeRedirectHandler(),
-        _PublicHTTPHandler(),
-        _PublicHTTPSHandler(ssl.create_default_context()),
-    )
+    deadline = monotonic() + FETCH_TIMEOUT_SECONDS
+    safe_url = _validate_public_url(url, deadline=deadline)
+    opener = _build_opener(deadline)
     request = Request(
         safe_url,
         headers={
@@ -175,25 +250,36 @@ def _download_html(url: str) -> tuple[str, str]:
         },
     )
     try:
-        with opener.open(request, timeout=FETCH_TIMEOUT_SECONDS) as response:
-            final_url = _validate_public_url(response.geturl())
+        timeout = _bounded_timeout(deadline, FETCH_TIMEOUT_SECONDS)
+        with opener.open(request, timeout=timeout) as response:
+            final_url = _validate_public_url(response.geturl(), deadline=deadline)
             content_type = response.headers.get_content_type().lower()
             if content_type not in {"text/html", "application/xhtml+xml"}:
                 raise LinkImportError(422, "article_link_content_type", "链接不是网页文章。")
             declared_length = response.headers.get("Content-Length")
             if declared_length and int(declared_length) > MAX_DOWNLOAD_BYTES:
                 raise LinkImportError(413, "article_link_too_large", "网页内容超过 2 MB 限制。")
-            body = response.read(MAX_DOWNLOAD_BYTES + 1)
+            body = bytearray()
+            read = getattr(response, "read1", None) or response.read
+            while len(body) <= MAX_DOWNLOAD_BYTES:
+                remaining = _remaining_seconds(deadline)
+                _set_response_timeout(response, remaining)
+                chunk = read(min(READ_CHUNK_BYTES, MAX_DOWNLOAD_BYTES + 1 - len(body)))
+                if not chunk:
+                    break
+                body.extend(chunk)
             if len(body) > MAX_DOWNLOAD_BYTES:
                 raise LinkImportError(413, "article_link_too_large", "网页内容超过 2 MB 限制。")
             charset = response.headers.get_content_charset() or "utf-8"
     except LinkImportError:
         raise
-    except (HTTPError, URLError, TimeoutError, socket.timeout, ValueError) as error:
+    except (TimeoutError, socket.timeout) as error:
+        raise LinkImportError(504, "article_link_timeout", "网页抓取超过 10 秒限制。") from error
+    except (HTTPError, URLError, ValueError) as error:
         raise LinkImportError(502, "article_link_unreachable", "网页暂时无法访问。") from error
 
     try:
-        html = body.decode(charset, errors="replace")
+        html = bytes(body).decode(charset, errors="replace")
     except LookupError:
         html = body.decode("utf-8", errors="replace")
     return html, final_url

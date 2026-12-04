@@ -24,6 +24,11 @@ from app.services.link_import import LinkImportError, fetch_and_extract
 router = APIRouter(prefix="/integrations", tags=["integration contracts"])
 
 
+def _is_article_url_conflict(error: IntegrityError) -> bool:
+    message = str(error.orig).casefold()
+    return "original_url" in message and ("unique" in message or "duplicate" in message)
+
+
 @router.post(
     "/articles/import-link",
     response_model=ArticleDetail,
@@ -40,7 +45,10 @@ def import_link(
         raise_api_error(error.status_code, error.code, error.message)
 
     existing = db.scalar(
-        select(Article).where(Article.original_url == extracted.original_url)
+        select(Article).where(
+            articles.article_scope(user_id),
+            Article.original_url == extracted.original_url,
+        )
     )
     if existing is not None:
         raise_api_error(409, "article_already_imported", "这篇链接文章已在文章库中。")
@@ -60,15 +68,17 @@ def import_link(
     db.add(article)
     try:
         db.flush()
-        reading_integration.index_article_sentences(
-            db,
-            article_id=article.uid,
-            sentences=reading_sentences(article),
-        )
-        db.commit()
-    except IntegrityError:
+    except IntegrityError as error:
         db.rollback()
-        raise_api_error(409, "article_already_imported", "这篇链接文章已在文章库中。")
+        if _is_article_url_conflict(error):
+            raise_api_error(409, "article_already_imported", "这篇链接文章已在文章库中。")
+        raise
+    reading_integration.index_article_sentences(
+        db,
+        article_id=article.uid,
+        sentences=reading_sentences(article),
+    )
+    db.commit()
     articles.attach_reading(db, user_id=user_id, articles=[article])
     return article
 
