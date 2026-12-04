@@ -19,6 +19,7 @@ export type Preferences = {
   measure: (typeof measures)[number];
   theme: ReadingTheme;
   ttsRate: VoiceRate;
+  voiceURI?: string;
 };
 
 function valid<T>(values: readonly T[], value: unknown) {
@@ -39,6 +40,7 @@ export function readPreferences(): Preferences {
     measure: valid(measures, stored.measure) ?? 700,
     theme: stored.theme === "paper" || stored.theme === "white" ? stored.theme : "system",
     ttsRate: valid(rates, stored.ttsRate) ?? 1,
+    voiceURI: typeof stored.voiceURI === "string" ? stored.voiceURI : undefined,
   };
 }
 
@@ -91,10 +93,31 @@ export function RateSelect({ rate, setRate }: { rate: VoiceRate; setRate: (rate:
   );
 }
 
-export function ReaderSettings({ settings, mobile, onChange }: {
+export type VoiceOption = { value: string; label: string };
+
+export function VoiceSelect({ value, options, onChange }: {
+  value?: string;
+  options: readonly VoiceOption[];
+  onChange: (value?: string) => void;
+}) {
+  // A stored voice can be gone after switching devices or removing a language
+  // pack. Falling back to the empty value keeps the control readable instead of
+  // showing a blank row with no matching option.
+  const selected = options.some((option) => option.value === value) ? value : undefined;
+  return (
+    <select className="input rate-input" aria-label="朗读音色" value={selected ?? ""}
+      onChange={(event) => onChange(event.target.value || undefined)}>
+      <option value="">自动选择</option>
+      {options.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+    </select>
+  );
+}
+
+export function ReaderSettings({ settings, mobile, onChange, voiceOptions = [] }: {
   settings: Preferences;
   mobile: boolean;
   onChange: (settings: Preferences) => void;
+  voiceOptions?: readonly VoiceOption[];
 }) {
   const currentSize = settings.fontSize ?? (mobile ? 17 : 19);
   const index = sizes.indexOf(currentSize);
@@ -131,6 +154,13 @@ export function ReaderSettings({ settings, mobile, onChange }: {
       <div className="setting-group">
         <p>朗读语速</p>
         <RateSelect rate={settings.ttsRate} setRate={(ttsRate) => onChange({ ...settings, ttsRate })} />
+      </div>
+      <div className="setting-group">
+        <p>朗读音色</p>
+        {voiceOptions.length > 0
+          ? <VoiceSelect value={settings.voiceURI} options={voiceOptions}
+              onChange={(voiceURI) => onChange({ ...settings, voiceURI })} />
+          : <p className="muted">当前浏览器没有检测到英语语音，朗读暂不可用。</p>}
       </div>
     </div>
   );
