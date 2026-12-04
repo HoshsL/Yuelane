@@ -429,7 +429,7 @@
 }
 .report-overview {
   display: grid;
-  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
   gap: var(--yl-space-8);
   align-items: start;
 }
@@ -489,24 +489,27 @@
 
 .ability-radar {
   display: grid;
-  grid-template-columns: minmax(10rem, 1.15fr) minmax(8rem, 1fr);
+  grid-template-columns: minmax(12rem, 1fr) minmax(14rem, 1.1fr);
   align-items: center;
-  gap: var(--yl-space-5);
+  gap: var(--yl-space-6);
   margin: var(--yl-space-4) 0 0;
 }
 .radar-dial { position: relative; }
-.radar-dial svg { inline-size: 100%; max-inline-size: 16rem; block-size: auto; margin-inline: auto; overflow: visible; }
+.radar-dial svg { inline-size: 100%; max-inline-size: 18rem; block-size: auto; margin-inline: auto; overflow: visible; }
 .radar-grid, .radar-axis { fill: none; stroke: var(--yl-chart-grid); }
-.radar-grid:nth-child(4) { stroke: var(--yl-chart-baseline); fill: var(--yl-surface-selected); fill-opacity: .55; }
+.radar-grid:nth-child(5) { stroke: var(--yl-chart-baseline); fill: var(--yl-surface-selected); fill-opacity: .55; }
 .radar-axis { stroke: var(--yl-chart-baseline); stroke-opacity: .64; }
+.radar-stop-start { stop-color: var(--yl-chart-fill-top); }
+.radar-stop-end { stop-color: var(--yl-chart-fill-bottom); }
 .radar-tick { fill: var(--yl-text-secondary); font: 10px/1 var(--yl-font-sans); font-variant-numeric: tabular-nums; }
 .radar-axis-label { fill: var(--yl-text-primary); font: var(--yl-text-body-s-size) var(--yl-font-sans); }
 .radar-shape {
   transform-origin: 50% 50%;
   animation: radar-draw var(--yl-motion-page) both;
 }
-.radar-shape polygon { fill: var(--yl-chart-fill-top); fill-opacity: .38; stroke: var(--yl-chart-1); stroke-width: 2; }
+.radar-shape polygon { fill-opacity: 1; stroke: var(--yl-chart-1); stroke-width: 2; stroke-linejoin: round; }
 .radar-shape circle { fill: var(--yl-chart-1); stroke: var(--yl-surface-raised); stroke-width: 2; }
+.radar-shape .radar-center { fill: var(--yl-text-secondary); stroke-width: 1.5; }
 @keyframes radar-draw { from { transform: scale(0); opacity: 0; } }
 .radar-dial-empty {
   position: absolute;
@@ -519,13 +522,36 @@
   font-size: var(--yl-text-caption-size);
   white-space: nowrap;
 }
-.radar-scores > div { padding-block: var(--yl-space-2); border-block-end: 1px solid var(--yl-border-default); }
+.radar-scores {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--yl-space-3);
+  margin: 0;
+}
+.radar-scores > div {
+  display: grid;
+  gap: var(--yl-space-2);
+  padding: var(--yl-space-3);
+  border: 1px solid var(--yl-border-subtle);
+  border-radius: var(--yl-radius-lg);
+  background: var(--yl-surface-raised);
+}
 .radar-scores dt { display: flex; align-items: center; gap: var(--yl-space-2); font-size: var(--yl-text-body-s-size); }
-.radar-scores dt small { color: var(--yl-text-link); font-variant-numeric: tabular-nums; }
-.radar-scores dd { display: flex; align-items: center; gap: var(--yl-space-2); color: var(--yl-text-primary); }
-.radar-scores dd strong { min-inline-size: 3ch; font-variant-numeric: tabular-nums; }
-.radar-scores meter { min-inline-size: 0; inline-size: 100%; height: 5px; appearance: none; }
-.radar-scores meter::-webkit-meter-bar { height: 5px; background: var(--yl-heatmap-0); border: 0; }
+.radar-scores dt small {
+  display: grid;
+  place-items: center;
+  inline-size: 18px;
+  block-size: 18px;
+  border-radius: var(--yl-radius-sm);
+  background: var(--yl-surface-selected);
+  color: var(--yl-text-link);
+  font-size: var(--yl-text-caption-size);
+  font-variant-numeric: tabular-nums;
+}
+.radar-scores dd { display: grid; gap: var(--yl-space-2); margin: 0; }
+.radar-scores dd strong { font: 500 var(--yl-text-h2-size)/var(--yl-text-h2-lh) var(--yl-font-serif); color: var(--yl-text-primary); font-variant-numeric: tabular-nums; }
+.radar-scores meter { inline-size: 100%; block-size: 6px; appearance: none; }
+.radar-scores meter::-webkit-meter-bar { block-size: 6px; background: var(--yl-heatmap-0); border: 0; }
 .radar-scores meter::-webkit-meter-optimum-value { background: var(--yl-chart-1); }
 .radar-scores meter::-moz-meter-bar { background: var(--yl-chart-1); }
 .ability-radar figcaption {
@@ -536,12 +562,12 @@
 }
 @media (max-width: 767px) {
   .ability-radar { grid-template-columns: minmax(0, 1fr); gap: var(--yl-space-4); }
-  .radar-dial svg { max-inline-size: 14rem; }
-  .radar-scores { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--yl-space-4); }
+  .radar-dial svg { max-inline-size: 15rem; }
 }
 @media (max-width: 360px) {
   .report-panel { padding-inline: var(--yl-space-3); }
-  .radar-dial svg { max-inline-size: 12rem; }
+  .radar-dial svg { max-inline-size: 13rem; }
+  .radar-scores { grid-template-columns: minmax(0, 1fr); }
 }
 .reading-trend {
   display: block;

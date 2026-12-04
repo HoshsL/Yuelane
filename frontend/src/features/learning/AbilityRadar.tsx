@@ -1,3 +1,4 @@
+import { useId } from "react";
 import type { Skill } from "./types";
 
 const CENTER = 120;
@@ -22,6 +23,7 @@ function polygon(scores: number[]) {
 }
 
 export function AbilityRadar({ skills }: { skills: Skill[] }) {
+  const gradientId = "radar-fill-" + useId().replace(/:/g, "");
   const dimensions = skills.slice(0, DIRECTIONS.length);
   const empty = !dimensions.some(({ score }) => score > 0);
   const scores = dimensions.map(({ score }) => score);
@@ -30,6 +32,12 @@ export function AbilityRadar({ skills }: { skills: Skill[] }) {
   return <figure className="ability-radar" data-empty={empty || undefined}>
     <div className="radar-dial" aria-hidden="true">
       <svg viewBox="0 0 240 240">
+        <defs>
+          <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" className="radar-stop-start" />
+            <stop offset="100%" className="radar-stop-end" />
+          </linearGradient>
+        </defs>
         {GRID.map((score) => <polygon key={score} className="radar-grid"
           points={polygon(DIRECTIONS.map(() => score))} />)}
         {DIRECTIONS.map((_, index) => {
@@ -42,13 +50,14 @@ export function AbilityRadar({ skills }: { skills: Skill[] }) {
           return <text key={score} className="radar-tick" x={CENTER + 5} y={y + 4}>{score}</text>;
         })}
         {!empty && <g className="radar-shape">
-          <polygon points={polygon(scores)} />
+          <polygon points={polygon(scores)} fill={`url(#${gradientId})`} />
           {scores.map((score, index) => {
             const [x, y] = point(index, score);
             return <circle key={index} cx={x} cy={y} r={4.5}>
               <title>{dimensions[index].label}：{score} 分</title>
             </circle>;
           })}
+          <circle className="radar-center" cx={CENTER} cy={CENTER} r={2.5} />
         </g>}
         {dimensions.map(({ label }, index) => {
           const [x, y] = point(index, 100);
@@ -64,7 +73,7 @@ export function AbilityRadar({ skills }: { skills: Skill[] }) {
       </svg>
       {empty && <span className="radar-dial-empty">待积累</span>}
     </div>
-    <dl className="radar-scores" aria-label="各项能力得分，满分 100">
+    <dl className="radar-scores" aria-label="各项能力得分">
       {dimensions.map(({ label, score }, index) => <div key={label}>
         <dt><small aria-hidden="true">{index + 1}</small>{label}</dt>
         <dd><strong>{score}</strong><meter min={0} max={100} value={score} aria-hidden="true" /></dd>
