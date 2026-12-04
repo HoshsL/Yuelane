@@ -489,24 +489,25 @@
 
 .ability-radar {
   display: grid;
-  grid-template-columns: minmax(7.5rem, 1.2fr) minmax(7.5rem, 1fr);
+  grid-template-columns: minmax(10rem, 1.15fr) minmax(8rem, 1fr);
   align-items: center;
-  gap: var(--yl-space-3);
+  gap: var(--yl-space-5);
   margin: var(--yl-space-4) 0 0;
 }
 .radar-dial { position: relative; }
-.radar-dial svg { inline-size: 100%; max-inline-size: 15rem; block-size: auto; margin-inline: auto; }
+.radar-dial svg { inline-size: 100%; max-inline-size: 16rem; block-size: auto; margin-inline: auto; overflow: visible; }
 .radar-grid, .radar-axis { fill: none; stroke: var(--yl-chart-grid); }
 .radar-grid:nth-child(4) { stroke: var(--yl-chart-baseline); fill: var(--yl-surface-selected); fill-opacity: .55; }
 .radar-axis { stroke: var(--yl-chart-baseline); stroke-opacity: .64; }
-.radar-index { fill: var(--yl-text-secondary); font: var(--yl-text-caption-size) var(--yl-font-sans); }
+.radar-tick { fill: var(--yl-text-secondary); font: 10px/1 var(--yl-font-sans); font-variant-numeric: tabular-nums; }
+.radar-axis-label { fill: var(--yl-text-primary); font: var(--yl-text-body-s-size) var(--yl-font-sans); }
 .radar-shape {
   transform-origin: 50% 50%;
   animation: radar-draw var(--yl-motion-page) both;
 }
-.radar-shape polygon { fill: var(--yl-chart-fill-top); stroke: var(--yl-chart-1); stroke-width: 2; }
-.radar-shape circle { fill: var(--yl-chart-1); stroke: var(--yl-surface-raised); stroke-width: 1.5; }
-@keyframes radar-draw { from { transform: scale(0); } }
+.radar-shape polygon { fill: var(--yl-chart-fill-top); fill-opacity: .38; stroke: var(--yl-chart-1); stroke-width: 2; }
+.radar-shape circle { fill: var(--yl-chart-1); stroke: var(--yl-surface-raised); stroke-width: 2; }
+@keyframes radar-draw { from { transform: scale(0); opacity: 0; } }
 .radar-dial-empty {
   position: absolute;
   inset: 50% auto auto 50%;
@@ -533,11 +534,14 @@
   font-size: var(--yl-text-caption-size);
   line-height: var(--yl-text-caption-lh);
 }
+@media (max-width: 767px) {
+  .ability-radar { grid-template-columns: minmax(0, 1fr); gap: var(--yl-space-4); }
+  .radar-dial svg { max-inline-size: 14rem; }
+  .radar-scores { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--yl-space-4); }
+}
 @media (max-width: 360px) {
   .report-panel { padding-inline: var(--yl-space-3); }
-  .ability-radar { grid-template-columns: minmax(0, 1fr); }
-  .radar-dial svg { max-inline-size: 10rem; }
-  .radar-scores { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--yl-space-4); }
+  .radar-dial svg { max-inline-size: 12rem; }
 }
 .reading-trend {
   display: block;
@@ -591,7 +595,7 @@
   .reading-trend { height: 180px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .activity-days button:not([data-level="0"]) { animation: none; }
+  .activity-days button:not([data-level="0"]), .radar-shape { animation: none; }
   .review-card-inner, .review-card[data-flipped] .review-card-inner, .review-back { transform: none; }
   .review-face { opacity: 1; transition: opacity 120ms; }
   .review-face[aria-hidden="true"] { opacity: 0; pointer-events: none; }
