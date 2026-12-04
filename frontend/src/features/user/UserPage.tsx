@@ -1,7 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Check, Plus, Trash2, UserRound } from "lucide-react";
 import { FeedPicker } from "./FeedPicker";
-import { BackupPanel } from "./BackupPanel";
 import { CustomSourceForm } from "./CustomSourceForm";
 import { Tabs } from "../../components/Tabs";
 import { ActionLink, Button, Icon, IconButton, Input } from "../../components/Controls";
@@ -23,13 +22,12 @@ import {
 import type { FeedSetting, Profile } from "../../lib/users";
 import { StudyPage } from "../../components/StudyPage";
 
-type Tab = "profile" | "feeds" | "ai" | "history" | "backup";
+type Tab = "profile" | "feeds" | "ai" | "history";
 const TABS: { id: Tab; label: string }[] = [
   { id: "profile", label: "档案" },
   { id: "feeds", label: "订阅源" },
   { id: "ai", label: "AI 接口" },
   { id: "history", label: "阅读历史" },
-  { id: "backup", label: "备份" },
 ];
 
 export function UserPage({ deployment, onSwitch, onExhausted }: {
@@ -172,7 +170,7 @@ export function UserPage({ deployment, onSwitch, onExhausted }: {
   return <StudyPage title="用户" eyebrow="USER PROFILES">
     <div className="user-page">
       <Tabs role="tablist" label="用户设置" value={tab} idPrefix="user-tab" ariaControls="user-settings-panel"
-        items={hosted ? TABS.filter((item) => ["profile", "history", "backup"].includes(item.id)) : TABS}
+        items={hosted ? TABS.filter((item) => item.id === "profile" || item.id === "history") : TABS}
         onChange={setTab} />
       {loadFailed && <Button onClick={refresh}>重新载入用户资料</Button>}
 
@@ -251,8 +249,6 @@ export function UserPage({ deployment, onSwitch, onExhausted }: {
           </div>
           <Button variant="primary" onClick={() => void saveAi()}>保存配置</Button>
         </section>}
-
-        {tab === "backup" && <BackupPanel />}
 
         {tab === "history" && <section className="user-panel">
           <h2 className="section-title">阅读历史</h2>

@@ -461,18 +461,6 @@
 
 返回或更新当前档案的设置（`level_baseline`、`feeds`、`ai`）。`POST /users/me/baseline` 把自测结果写成真实的掌握度等级，用于初始化 TideFade。
 
-## 档案备份
-
-### `GET /backup/export`
-
-返回 `format`、`version`、`exported_at`、`profile` 以及 `senses`、`articles`、`article_refs`、`rows`。导出覆盖当前档案的掌握度、辅助记录、事件、阅读时长与进度、批注、收藏句、复习卡与日志、练习、练习句子引用、独立性评估和文章分组。公共文章、词典与分析缓存不复制；词义以 `sense_key`、文章以 UUID 记录，恢复时按稳定标识解析。
-
-导出的 JSON 包含档案设置，其中可能有用户保存的 AI 密钥，下载后应妥善保存。
-
-### `POST /backup/restore`
-
-提交完整的导出文档，以事务方式替换当前档案的全部私有数据。重复恢复不会产生重复行；无法识别的数据段返回 `422 backup_unsupported_data`。目标档案名在与其他档案重名时保持不变，其余设置按备份还原。本机档案下缺失的公共文章引用会被跳过，其阅读进度不会恢复。
-
 ## 语境重逢
 
 ### `POST /echo/sentences`

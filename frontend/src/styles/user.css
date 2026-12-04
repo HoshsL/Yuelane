@@ -32,23 +32,6 @@
 
 .user-panel > .button, .user-panel > .account-form { justify-self: start; }
 
-.backup-panel { animation: settle-up var(--yl-motion-enter) both; }
-
-.backup-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: end;
-  gap: var(--yl-space-3);
-}
-
-.backup-file { flex: 1 1 18rem; min-inline-size: 0; max-inline-size: 28rem; }
-
-.backup-file .input { padding-block: var(--yl-space-1); }
-
-@media (prefers-reduced-motion: reduce) {
-  .backup-panel { animation: none; }
-}
-
 .profile-list, .feed-list, .history-list { display: grid; gap: var(--yl-space-2); margin: 0; padding: 0; list-style: none; }
 
 .profile-list li {
