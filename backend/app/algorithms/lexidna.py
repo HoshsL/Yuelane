@@ -19,6 +19,7 @@ if TYPE_CHECKING:
 
 MIN_CONFIDENCE = 0.5
 SINGLE_SENSE_CONFIDENCE = 1.0
+SINGLE_UNSUPPORTED_CONFIDENCE = 0.4
 AMBIGUOUS_CONFIDENCE = 0.0
 
 _BASE_CONFIDENCE = 0.55
@@ -65,6 +66,17 @@ class Resolution:
     @property
     def ambiguous(self) -> bool:
         return self.chosen is None
+
+    @property
+    def recordable(self) -> bool:
+        """Whether this resolution may be stored as a learning record.
+
+        A chosen sense is not enough on its own: a glossary line can name a
+        meaning without the sentence supporting it. Callers that persist
+        occurrences or change mastery must check this property rather than
+        ``chosen is not None``.
+        """
+        return self.chosen is not None and self.confidence >= MIN_CONFIDENCE
 
 
 def words(text: str) -> list[str]:
@@ -114,13 +126,27 @@ def resolve(
 
     if len(senses) == 1:
         only = senses[0]
+        sentence_words = {word.lower() for word in _WORD.findall(sentence)}
+        hits = _cue_hits(only, sentence_words)
+        if hits > 0:
+            return Resolution(
+                surface=surface,
+                lemma=lemma,
+                candidates=(ScoredSense(only, hits, SINGLE_SENSE_CONFIDENCE),),
+                chosen=only,
+                confidence=SINGLE_SENSE_CONFIDENCE,
+                reason="该词形只有一个已知词义，且句中命中线索词",
+            )
+        # Having only one candidate is not evidence. Without a cue hit in the
+        # sentence this is a glossary lookup, so it stays below MIN_CONFIDENCE
+        # and `recordable` reports False for every downstream consumer.
         return Resolution(
             surface=surface,
             lemma=lemma,
-            candidates=(ScoredSense(only, 0, SINGLE_SENSE_CONFIDENCE),),
+            candidates=(ScoredSense(only, 0, SINGLE_UNSUPPORTED_CONFIDENCE),),
             chosen=only,
-            confidence=SINGLE_SENSE_CONFIDENCE,
-            reason="该词形只有一个已知词义",
+            confidence=SINGLE_UNSUPPORTED_CONFIDENCE,
+            reason="该词形只有一条释义且无线索词，置信度低于自动记录门槛，需用户确认",
         )
 
     sentence_words = {word.lower() for word in _WORD.findall(sentence)}
@@ -166,10 +192,15 @@ def resolve(
     )
 
 
-def _score(sense: SenseRecord, sentence_words: set[str]) -> ScoredSense:
+def _cue_hits(sense: SenseRecord, sentence_words: set[str]) -> int:
+    """Count how many cue words of ``sense`` occur in the sentence."""
     hits = 0
     for cue in sense.cues:
         cue_words = cue.lower().split()
         if all(word in sentence_words for word in cue_words):
             hits += 1
-    return ScoredSense(sense, hits, 0.0)
+    return hits
+
+
+def _score(sense: SenseRecord, sentence_words: set[str]) -> ScoredSense:
+    return ScoredSense(sense, _cue_hits(sense, sentence_words), 0.0)
