@@ -127,12 +127,22 @@ export function Reader({ article, settings, setSettings, onBack, onBookmark, isB
   const activePanel = panelClosing ? null : panel;
   const [mobile, setMobile] = useState(() => window.matchMedia("(max-width: 767px)").matches);
   const progress = useReadingPosition(article.id, article.reading, body, bar, progressIndicator, article.reading_minutes);
-  const speech = useReaderSpeech(article.paragraphs, settings.ttsRate);
+  const speech = useReaderSpeech(article.paragraphs, settings.ttsRate, settings.voiceURI);
   const sense = useArticleMarks(article.id);
   const signals = useParagraphSignals(article.uid, body);
   const lookup = useWordLookup(article, { onMarksChanged: sense.refresh, onLookup: signals.reportLookup });
   useReadingTime(article);
   const playing = !!speech.current;
+
+  useEffect(() => {
+    if (!speech.current) return;
+    // "nearest" leaves the page alone while the spoken sentence is visible and
+    // only scrolls once reading moves past the viewport.
+    body.current?.querySelector<HTMLElement>(".spoken-sentence")?.scrollIntoView({
+      block: "nearest",
+      behavior: prefersReducedMotion() ? "auto" : "smooth",
+    });
+  }, [speech.current]);
   const [dictionaryWords, setDictionaryWords] = useState<Set<string>>(new Set());
   const [annotations, setAnnotations] = useState<Annotation[]>([]);
   const [favorites, setFavorites] = useState<FavoriteSentence[]>([]);
@@ -373,7 +383,11 @@ export function Reader({ article, settings, setSettings, onBack, onBookmark, isB
               <span>{panel === "settings" ? "阅读设置" : "收藏句"}</span>
               <IconButton icon={X} label="关闭" onClick={() => closePanel()} />
             </div>
-            {panel === "settings" ? <ReaderSettings settings={settings} mobile={mobile} onChange={setSettings} />
+            {panel === "settings" ? <ReaderSettings settings={settings} mobile={mobile} onChange={setSettings}
+          voiceOptions={speech.voices.map((voice) => ({
+            value: voice.voiceURI,
+            label: `${voice.name}（${voice.lang}${voice.localService ? "，本地" : "，在线"}）`,
+          }))} />
               : favorites.length
                 ? <ul className="favorite-list">
                   {favorites.map((item) => <li key={item.id}>
