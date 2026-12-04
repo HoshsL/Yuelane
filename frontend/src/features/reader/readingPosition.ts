@@ -20,11 +20,17 @@ const clamp = (value: number) => Math.max(0, Math.min(1, value));
 const scrollLimit = () => Math.max(0, (document.scrollingElement?.scrollHeight ?? 0) - window.innerHeight);
 const emptyPosition = { paragraph_index: 0, paragraph_offset: 0, fraction: 0 };
 
-export function useReadingPosition(id: number, initial: ReadingPosition, body: RefObject<HTMLDivElement | null>) {
+export function useReadingPosition(
+  id: number,
+  initial: ReadingPosition,
+  body: RefObject<HTMLDivElement | null>,
+  bar: RefObject<HTMLElement | null>,
+  progress: RefObject<HTMLProgressElement | null>,
+  readingMinutes: number,
+) {
   const position = useRef(savedInTab.get(id) ?? initial);
-  const [fraction, setFraction] = useState(position.current.fraction);
   const [saveFailed, setSaveFailed] = useState(false);
-  const [timeHint, setTimeHint] = useState(false);
+  const [timeHint, setTimeHint] = useState<number | null>(null);
   const retry = useRef<() => void>(() => {});
 
   useLayoutEffect(() => {
@@ -37,7 +43,10 @@ export function useReadingPosition(id: number, initial: ReadingPosition, body: R
     let unsaved = true;
     let lastScroll = 0;
     let hintShown = position.current.fraction > 0;
-    const readingLine = () => (document.querySelector(".reader-bar")?.getBoundingClientRect().height ?? 0) + 16;
+    let hintVisible = false;
+    let hintMinutes = 0;
+    const indicator = progress.current;
+    const readingLine = () => (bar.current?.offsetHeight ?? 0) + 16;
 
     const stored = position.current;
     const paragraph = paragraphs[stored.paragraph_index];
@@ -53,6 +62,7 @@ export function useReadingPosition(id: number, initial: ReadingPosition, body: R
     }
     window.scrollTo(0, Math.max(0, start));
     lastScroll = window.scrollY;
+    if (indicator) indicator.value = stored.fraction;
 
     function save() {
       window.clearTimeout(timer);
@@ -66,7 +76,6 @@ export function useReadingPosition(id: number, initial: ReadingPosition, body: R
     }
 
     function record() {
-      frame = 0;
       const scroll = window.scrollY;
       if (scroll === lastScroll) return;
       lastScroll = scroll;
@@ -89,23 +98,44 @@ export function useReadingPosition(id: number, initial: ReadingPosition, body: R
           fraction: scroll >= limit - 1 ? 1 : clamp(scroll / limit),
         };
       }
-      if (!hintShown && scroll > 400 && position.current.fraction < 1) {
+      const { fraction } = position.current;
+      if (alive && !hintShown && scroll > 400 && fraction < 1) {
         hintShown = true;
-        setTimeHint(true);
-        hintTimer = window.setTimeout(() => setTimeHint(false), 4_200);
+        hintVisible = true;
+        hintTimer = window.setTimeout(() => {
+          hintVisible = false;
+          setTimeHint(null);
+        }, 4_200);
       }
-      setFraction(position.current.fraction);
+      if (alive && hintVisible) {
+        const minutes = Math.max(1, Math.ceil(readingMinutes * (1 - fraction)));
+        if (minutes !== hintMinutes) {
+          hintMinutes = minutes;
+          setTimeHint(minutes);
+        }
+      }
+      if (indicator) indicator.value = fraction;
       savedInTab.set(id, position.current);
       unsaved = true;
       window.clearTimeout(timer);
       timer = window.setTimeout(save, 450);
     }
 
-    const onScroll = () => { if (!frame) frame = window.requestAnimationFrame(record); };
-    const onHide = () => { if (document.visibilityState === "hidden") save(); };
+    const onScroll = () => {
+      if (frame) return;
+      frame = window.requestAnimationFrame(() => {
+        frame = 0;
+        record();
+      });
+    };
+    const flush = () => {
+      record();
+      save();
+    };
+    const onHide = () => { if (document.visibilityState === "hidden") flush(); };
     retry.current = save;
     window.addEventListener("scroll", onScroll, { passive: true });
-    window.addEventListener("pagehide", save);
+    window.addEventListener("pagehide", flush);
     document.addEventListener("visibilitychange", onHide);
     timer = window.setTimeout(save, 450);
     return () => {
@@ -113,12 +143,13 @@ export function useReadingPosition(id: number, initial: ReadingPosition, body: R
       if (frame) window.cancelAnimationFrame(frame);
       window.clearTimeout(hintTimer);
       window.removeEventListener("scroll", onScroll);
-      window.removeEventListener("pagehide", save);
+      window.removeEventListener("pagehide", flush);
       document.removeEventListener("visibilitychange", onHide);
-      save();
+      if (frame) flush();
+      else save();
     };
   // An article view is keyed by id. Bookmark updates do not reset its reading position.
-  }, [body, id]);
+  }, [bar, body, id, progress, readingMinutes]);
 
-  return { fraction, position, saveFailed, timeHint, retry: () => retry.current() };
+  return { position, saveFailed, timeHint, retry: () => retry.current() };
 }

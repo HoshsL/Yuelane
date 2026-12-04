@@ -96,17 +96,23 @@
 
 .anchored-popover {
   position: fixed;
+  inset: 0 auto auto 0;
   z-index: var(--yl-z-popover);
   inline-size: min(19rem, calc(100vw - 2 * var(--yl-space-3)));
-  padding: var(--yl-space-3) var(--yl-space-4);
   overflow: auto;
   overscroll-behavior: contain;
+  scrollbar-gutter: stable;
   border: 1px solid var(--yl-popover-border);
   border-radius: var(--yl-popover-radius);
   box-shadow: var(--yl-popover-shadow);
   background: var(--yl-popover-bg);
   color: var(--yl-text-primary);
   animation: fade-in var(--yl-motion-enter) both;
+}
+.anchored-popover-content {
+  display: flow-root;
+  padding: var(--yl-space-3) var(--yl-space-4);
+  overflow-wrap: anywhere;
 }
 .anchored-popover-heading {
   display: flex;

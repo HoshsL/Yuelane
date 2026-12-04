@@ -29,12 +29,15 @@ export function AnnotatedText({ text, marks, dictionaryWords, highlights }: {
     const mark = marks.find((item) => item.start <= token.start && item.end >= token.end);
     const level = mark?.level ?? 4;
     const annotation = highlights.find((item) => item.start < token.end && item.end > token.start);
+    const gloss = dictionaryWords.has(token.text.toLowerCase());
     nodes.push(
       <span
         key={token.start}
         className="word-token"
         data-word={token.text}
-        data-gloss={dictionaryWords.has(token.text.toLowerCase()) || undefined}
+        data-word-start={token.start}
+        data-gloss={gloss || undefined}
+        tabIndex={gloss ? -1 : undefined}
         data-level={level <= 3 ? level : undefined}
         data-kept={mark?.kept || undefined}
         data-annotation={annotation?.kind}

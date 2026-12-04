@@ -1,6 +1,6 @@
 import { useToast } from "../../components/Toast";
-import { useCallback, useEffect, useRef, useState } from "react";
-import type { MouseEvent } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import type { MouseEvent, RefObject } from "react";
 import { Button, Input } from "../../components/Controls";
 import { AnchoredPopover } from "../../components/AnchoredPopover";
 import { ApiError } from "../../lib/api";
@@ -9,19 +9,7 @@ import type { ArticleMark, ResolveResult } from "../../lib/learning";
 import type { Article } from "../../lib/articles";
 import { SentenceHelp } from "./SentenceHelp";
 
-const WORD = /[A-Za-z][A-Za-z'\u2019-]*/g;
 const SENTENCE = /[^.!?]*[.!?]+["'\u201d)]*\s*|[^.!?]+$/g;
-
-type Hit = { word: string; start: number; end: number };
-
-export function wordAt(text: string, offset: number): Hit | null {
-  for (const match of text.matchAll(WORD)) {
-    const start = match.index ?? 0;
-    const end = start + match[0].length;
-    if (offset >= start && offset <= end) return { word: match[0], start, end };
-  }
-  return null;
-}
 
 export function sentenceAt(text: string, offset: number): string {
   let last = "";
@@ -39,6 +27,7 @@ type Target = {
   sentence: string;
   paragraphIndex: number;
   anchor: HTMLElement;
+  fragment?: number;
 };
 
 type State =
@@ -60,12 +49,6 @@ export function useWordLookup(article: Article, options: LookupOptions = {}) {
   const [state, setState] = useState<State>({ status: "loading" });
   const [keptAs, setKeptAs] = useState<number | null>(null);
 
-  const open = useCallback((surface: string, sentence: string, paragraphIndex: number, anchor: HTMLElement) => {
-    setKeptAs(null);
-    setState({ status: "loading" });
-    setTarget({ surface, sentence, paragraphIndex, anchor });
-  }, []);
-
   const close = useCallback(() => {
     setTarget(null);
   }, []);
@@ -74,18 +57,27 @@ export function useWordLookup(article: Article, options: LookupOptions = {}) {
     if (event.defaultPrevented) return;
     if (window.getSelection()?.toString().trim()) return;
     const token = (event.target as Element).closest<HTMLElement>("[data-word]");
-    if (!token || !token.dataset.gloss) return;
+    if (!token?.dataset.gloss || !token.dataset.word) return;
     const paragraph = token.closest<HTMLElement>("p[data-paragraph]");
     if (!paragraph || !event.currentTarget.contains(paragraph)) return;
-    const text = paragraph.textContent ?? "";
-    const before = document.createRange();
-    before.selectNodeContents(paragraph);
-    before.setEndBefore(token);
-    const word = wordAt(text, before.toString().length);
-    if (!word) return;
     event.preventDefault();
-    open(word.word, sentenceAt(text, word.start), Number(paragraph.dataset.paragraph), token);
-  }, [open]);
+    if (token === target?.anchor) {
+      close();
+      return;
+    }
+    const { clientX, clientY } = event;
+    const fragment = Array.from(token.getClientRects()).findIndex((rect) =>
+      clientX >= rect.left && clientX <= rect.right && clientY >= rect.top && clientY <= rect.bottom);
+    setKeptAs(null);
+    setState({ status: "loading" });
+    setTarget({
+      surface: token.dataset.word,
+      sentence: sentenceAt(paragraph.textContent ?? "", Number(token.dataset.wordStart)),
+      paragraphIndex: Number(paragraph.dataset.paragraph),
+      anchor: token,
+      fragment: fragment >= 0 ? fragment : undefined,
+    });
+  }, [close, target?.anchor]);
 
   useEffect(() => {
     if (!target) return;
@@ -126,20 +118,30 @@ export function useWordLookup(article: Article, options: LookupOptions = {}) {
   return { target, state, keptAs, onClick, close, keep };
 }
 
-export function WordPopover({ lookup, onClose, marks, onMarksChanged, onExplain }: {
+export function WordPopover({ lookup, onClose, marks, topBoundary, layoutRoot, onMarksChanged, onExplain }: {
   lookup: WordLookup;
   onClose: () => void;
   marks: Map<number, ArticleMark>;
+  topBoundary: RefObject<HTMLElement | null>;
+  layoutRoot: RefObject<HTMLElement | null>;
   onMarksChanged: () => void;
   onExplain: (paragraphIndex: number) => void;
 }) {
   const { target, state, keptAs } = lookup;
+  const anchor = target?.anchor;
+
+  useLayoutEffect(() => {
+    if (!anchor) return;
+    anchor.setAttribute("data-lookup-word", "");
+    return () => anchor.removeAttribute("data-lookup-word");
+  }, [anchor]);
 
   if (!target) return null;
   const kept = keptAs !== null || (state.status === "ready" && state.result.kept);
 
   return (
-    <AnchoredPopover anchor={target.anchor} title={target.surface} id="word-card" onClose={onClose}>
+    <AnchoredPopover anchor={target.anchor} fragment={target.fragment} topBoundary={topBoundary}
+      layoutRoot={layoutRoot} title={target.surface} id="word-card" onClose={onClose}>
       {state.status === "loading" && <p className="word-popover-muted" role="status">正在查词典…</p>}
 
       {state.status === "ready" && <PopoverBody result={state.result} kept={kept} onKeep={lookup.keep}

@@ -357,7 +357,7 @@
 
 .word-token { border-radius: 2px; transition: background-color var(--yl-duration-fast) ease, box-shadow var(--yl-duration-fast) ease; }
 .word-token[data-gloss] { cursor: pointer; box-shadow: inset 0 -1px 0 var(--yl-border-mid); }
-.word-token[data-gloss]:hover { background: var(--yl-surface-selected); }
+.word-token[data-gloss]:hover, .word-token[data-lookup-word] { background: var(--yl-surface-selected); }
 .word-token[data-level="0"], .word-token[data-level="1"] { box-shadow: inset 0 -2px 0 var(--yl-mastery-1); }
 .word-token[data-level="2"] { box-shadow: inset 0 -1px 0 var(--yl-mastery-2); }
 .word-token[data-annotation="highlight"] { background: var(--yl-surface-selected); }

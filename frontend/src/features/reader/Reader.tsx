@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { memo, useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { ComponentProps, MouseEvent } from "react";
 import { ArrowLeft, Bookmark, BookOpen, Highlighter, Pause, Play, Settings2, Volume2, X } from "lucide-react";
 import { ActionLink, Button, Icon, IconButton } from "../../components/Controls";
@@ -23,7 +23,7 @@ import {
   loadAnnotations, loadDictionaryWords, loadFavorites, removeFavorite,
   saveAnnotation, saveFavorite, translateSentence,
 } from "../../lib/learning";
-import type { Annotation, FavoriteSentence } from "../../lib/learning";
+import type { Annotation, ArticleMark, FavoriteSentence } from "../../lib/learning";
 
 type Panel = "settings" | "favorites";
 
@@ -77,6 +77,37 @@ function ReaderControl({ text, icon, ...props }: ComponentProps<typeof IconButto
   );
 }
 
+const ReaderParagraphs = memo(function ReaderParagraphs({
+  paragraphs, annotations, marks, dictionaryWords, spoken, sentences,
+}: {
+  paragraphs: Article["paragraphs"];
+  annotations: Annotation[];
+  marks: Map<number, ArticleMark[]>;
+  dictionaryWords: Set<string>;
+  spoken: { paragraph: number; sentence: number } | undefined;
+  sentences: string[][];
+}) {
+  return paragraphs.map(({ position, text }) => {
+    const ranges: HighlightRange[] = annotations
+      .filter((item) => item.paragraph_index === position && item.note)
+      .map((item) => {
+        const start = text.indexOf(item.note ?? "");
+        return { start: Math.max(0, start), end: Math.max(0, start) + (item.note?.length ?? 0), kind: item.kind };
+      })
+      .filter((item) => item.end > item.start);
+    return (
+      <p key={position} tabIndex={-1} data-paragraph={position}>
+        {spoken?.paragraph === position
+          ? sentences[position].map((sentence, index) => index === spoken.sentence
+            ? <span key={index} className="spoken-sentence">{sentence}</span>
+            : sentence)
+          : <AnnotatedText text={text} marks={marks.get(position) ?? []}
+              dictionaryWords={dictionaryWords} highlights={ranges} />}
+      </p>
+    );
+  });
+});
+
 export function Reader({ article, settings, setSettings, onBack, onBookmark, isBookmarking }: {
   article: Article;
   settings: Preferences;
@@ -87,13 +118,15 @@ export function Reader({ article, settings, setSettings, onBack, onBookmark, isB
 }) {
   const notify = useToast();
   const body = useRef<HTMLDivElement>(null);
+  const bar = useRef<HTMLElement>(null);
+  const progressIndicator = useRef<HTMLProgressElement>(null);
   const panelNode = useRef<HTMLDivElement>(null);
   const opener = useRef<HTMLElement | null>(null);
   const [panel, setPanel] = useState<Panel | null>(null);
   const [panelClosing, setPanelClosing] = useState(false);
   const activePanel = panelClosing ? null : panel;
   const [mobile, setMobile] = useState(() => window.matchMedia("(max-width: 767px)").matches);
-  const progress = useReadingPosition(article.id, article.reading, body);
+  const progress = useReadingPosition(article.id, article.reading, body, bar, progressIndicator, article.reading_minutes);
   const speech = useReaderSpeech(article.paragraphs, settings.ttsRate);
   const sense = useArticleMarks(article.id);
   const signals = useParagraphSignals(article.uid, body);
@@ -306,8 +339,8 @@ export function Reader({ article, settings, setSettings, onBack, onBookmark, isB
     <div className="reader-shell" data-reading-theme={settings.theme} data-theme={settings.theme === "system" ? undefined : "light"}
       data-playing={playing || undefined}>
       <SkipLink target="article-body" label="跳到正文" />
-      <header className="reader-bar">
-        <progress className="reading-progress" aria-label="阅读进度" max={1} value={progress.fraction} />
+      <header className="reader-bar" ref={bar}>
+        <progress className="reading-progress" aria-label="阅读进度" max={1} ref={progressIndicator} />
         <div className="reader-bar-inner">
           <BackLink onBack={onBack} />
           <span className="reader-source">{article.source ?? "我的文章"}</span>
@@ -369,31 +402,14 @@ export function Reader({ article, settings, setSettings, onBack, onBookmark, isB
           <div id="article-body" ref={body} className="article-body" lang="en" tabIndex={-1}
             onClick={lookup.onClick} onMouseUp={captureSelection}
             data-lookup-active={lookup.target ? "" : undefined} data-select-mode={selectMode || undefined}>
-            {article.paragraphs.map(({ position, text }) => {
-              const ranges: HighlightRange[] = annotations
-                .filter((item) => item.paragraph_index === position && item.note)
-                .map((item) => {
-                  const start = text.indexOf(item.note ?? "");
-                  return { start: Math.max(0, start), end: Math.max(0, start) + (item.note?.length ?? 0), kind: item.kind };
-                })
-                .filter((item) => item.end > item.start);
-              return (
-                <p key={position} tabIndex={-1} data-paragraph={position}>
-                  {speech.current?.paragraph === position
-                    ? speech.text[position].map((sentence, index) => index === speech.current?.sentence
-                      ? <span key={index} className="spoken-sentence">{sentence}</span>
-                      : sentence)
-                    : <AnnotatedText text={text} marks={sense.byParagraph.get(position) ?? []}
-                        dictionaryWords={dictionaryWords} highlights={ranges} />}
-                </p>
-              );
-            })}
+            <ReaderParagraphs paragraphs={article.paragraphs} annotations={annotations} marks={sense.byParagraph}
+              dictionaryWords={dictionaryWords} spoken={speech.current} sentences={speech.text} />
           </div>
           <div className="article-end" aria-hidden="true" />
         </article>
 
-        {progress.timeHint && !playing && !panel && (
-          <p className="reading-time-hint">剩余约 {Math.max(1, Math.ceil(article.reading_minutes * (1 - progress.fraction)))} 分钟</p>
+        {progress.timeHint !== null && !playing && !panel && (
+          <p className="reading-time-hint">剩余约 {progress.timeHint} 分钟</p>
         )}
         <div className="speech-bar" role="group" aria-label="朗读控制" data-open={playing || undefined} inert={!playing}>
           <IconButton icon={speech.paused ? Play : Pause} label={speech.paused ? "继续朗读" : "暂停朗读"}
@@ -416,7 +432,7 @@ export function Reader({ article, settings, setSettings, onBack, onBookmark, isB
           <Button variant="ghost" onClick={() => setSelection(null)}>取消</Button>
         </div>
       </div>}
-      <WordPopover lookup={lookup} onClose={lookup.close} marks={sense.bySense}
+      <WordPopover lookup={lookup} onClose={lookup.close} marks={sense.bySense} topBoundary={bar} layoutRoot={body}
         onMarksChanged={sense.refresh} onExplain={signals.reportExplanation} />
     </div>
   );
