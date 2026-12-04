@@ -1,4 +1,5 @@
 import { useId, useState } from "react";
+import { AnchoredPopover } from "../../components/AnchoredPopover";
 import { SurfaceButton } from "../../components/Controls";
 import { localDay } from "../../lib/learning";
 import type { StudyGoals } from "../../lib/users";
@@ -13,7 +14,8 @@ function shift(date: Date, days: number) {
 
 export function GoalCalendar({ days, goals }: { days: StudyDay[]; goals: StudyGoals }) {
   const heading = useId();
-  const [selected, setSelected] = useState<string>();
+  const detailId = useId();
+  const [selected, setSelected] = useState<{ date: string; anchor: HTMLButtonElement }>();
   const byDate = new Map(days.map((day) => [day.date, day]));
   const today = new Date();
   const todayKey = localDay(today);
@@ -25,7 +27,7 @@ export function GoalCalendar({ days, goals }: { days: StudyDay[]; goals: StudyGo
     const rings = goalRings(dayProgress(byDate.get(key)), goals);
     return { key, rings, closed: closedRings(rings), future: key > todayKey };
   });
-  const chosen = cells.find((cell) => cell.key === selected);
+  const chosen = cells.find((cell) => cell.key === selected?.date);
 
   return <section className="goal-calendar" aria-labelledby={heading}>
     <div className="section-heading">
@@ -40,19 +42,28 @@ export function GoalCalendar({ days, goals }: { days: StudyDay[]; goals: StudyGo
         className="goal-calendar-cell" disabled={cell.future}
         data-closed={cell.closed === 3 || undefined}
         data-partial={cell.closed > 0 && cell.closed < 3 || undefined}
-        aria-pressed={selected === cell.key}
+        aria-haspopup="dialog"
+        aria-expanded={chosen?.key === cell.key}
+        aria-controls={chosen?.key === cell.key ? detailId : undefined}
         aria-label={`${cell.key}，三环闭合 ${cell.closed} 项`}
-        onClick={() => setSelected(cell.key)} />)}
+        onClick={(event) => {
+          const anchor = event.currentTarget;
+          setSelected((current) => current?.date === cell.key ? undefined : { date: cell.key, anchor });
+        }} />)}
     </div>
     <div className="goal-calendar-legend" aria-label="颜色表示闭合程度">
       <span><i data-state="none" />未达成</span>
       <span><i data-state="partial" />部分闭合</span>
       <span><i data-state="closed" />三环闭合</span>
     </div>
-    {chosen && <div className="goal-calendar-detail" aria-live="polite">
-      <strong>{chosen.key}</strong>
-      <span>{chosen.closed === 3 ? "三环闭合" : `已闭合 ${chosen.closed} / 3`}</span>
-      <span>{chosen.rings.map((ring) => `${ring.label} ${ring.value}/${ring.target}`).join(" · ")}</span>
-    </div>}
+    {selected && chosen && <AnchoredPopover id={detailId} title={chosen.key} anchor={selected.anchor}
+      onClose={() => setSelected(undefined)}>
+      <p className="calendar-detail-metrics">{chosen.closed === 3 ? "三环闭合" : `已闭合 ${chosen.closed} / 3`}</p>
+      <dl className="goal-calendar-detail">
+        {chosen.rings.map((ring) => <div key={ring.key}>
+          <dt>{ring.label}</dt><dd>{ring.value} / {ring.target}</dd>
+        </div>)}
+      </dl>
+    </AnchoredPopover>}
   </section>;
 }

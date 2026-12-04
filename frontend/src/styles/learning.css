@@ -783,13 +783,22 @@
 .goal-calendar-cell[data-partial] { background: var(--yl-chart-2); }
 .goal-calendar-cell[data-closed] { background: var(--yl-chart-1); }
 .goal-calendar-cell:disabled { opacity: .35; }
-.goal-calendar-cell[aria-pressed="true"] { outline: var(--yl-focus-width) solid var(--yl-focus-ring); outline-offset: 1px; }
+.goal-calendar-cell[aria-expanded="true"] { outline: var(--yl-focus-width) solid var(--yl-focus-ring); outline-offset: 1px; }
 .goal-calendar-legend { display: flex; flex-wrap: wrap; gap: var(--yl-space-3); margin-block-start: var(--yl-space-2); color: var(--yl-text-secondary); font-size: var(--yl-text-caption-size); }
 .goal-calendar-legend span { display: flex; align-items: center; gap: var(--yl-space-1); }
 .goal-calendar-legend i { inline-size: 10px; block-size: 10px; border-radius: 2px; background: var(--yl-surface-subtle); }
 .goal-calendar-legend i[data-state="partial"] { background: var(--yl-chart-2); }
 .goal-calendar-legend i[data-state="closed"] { background: var(--yl-chart-1); }
-.goal-calendar-detail { display: flex; flex-wrap: wrap; gap: var(--yl-space-2); margin-block-start: var(--yl-space-3); padding-block-start: var(--yl-space-2); border-block-start: 1px solid var(--yl-border-subtle); color: var(--yl-text-secondary); font-size: var(--yl-text-caption-size); }
+.goal-calendar-detail {
+  display: grid;
+  gap: var(--yl-space-2);
+  padding-block-start: var(--yl-space-2);
+  border-block-start: 1px solid var(--yl-border-subtle);
+  color: var(--yl-text-secondary);
+  font-size: var(--yl-text-body-s-size);
+}
+.goal-calendar-detail > div { display: flex; justify-content: space-between; gap: var(--yl-space-3); }
+.goal-calendar-detail dd { color: var(--yl-text-primary); font-variant-numeric: tabular-nums; white-space: nowrap; }
 
 .speed-chart-readout {
   display: flex;
