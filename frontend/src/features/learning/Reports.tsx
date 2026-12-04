@@ -40,7 +40,7 @@ function GoalsEditor({ initial, streak, met }: { initial: StudyGoals; streak: nu
     }
   }
 
-  return <section className="report-panel goals-editor" aria-labelledby="goals-heading">
+  return <section className="report-band goals-editor" aria-labelledby="goals-heading">
     <div className="section-heading"><h2 className="section-title" id="goals-heading">每日目标</h2>
       <small className="muted">连续 {streak} 天 · 近 30 天达标 {met} 天</small></div>
     <div className="goals-fields">
@@ -79,8 +79,15 @@ function ReportBody({ data, period, setPeriod, theme }: {
       <div><dt>连续学习</dt><dd>{data.streak_days}<small> 天</small></dd></div>
       <div><dt>每千词查词</dt><dd>{data.lookup_density}<small> 次</small></dd></div>
     </dl>
+    <div className="report-overview report-band">
+      <StudyCalendar data={data} />
+      <section className="report-panel" aria-labelledby="ability-heading">
+        <div className="section-heading"><h2 className="section-title" id="ability-heading">能力画像</h2><small className="muted">满分 100</small></div>
+        <AbilityRadar skills={data.skills} />
+      </section>
+    </div>
     <GoalsEditor initial={data.goals} streak={data.streak_days} met={data.goal_met_days} />
-    {data.reading_speed_trend.length > 0 && <section className="report-panel" aria-labelledby="speed-heading">
+    {data.reading_speed_trend.length > 0 && <section className="report-band" aria-labelledby="speed-heading">
       <div className="section-heading"><h2 className="section-title" id="speed-heading">阅读速度趋势</h2>
         <small className="muted">词 / 分钟</small></div>
       <ul className="speed-trend">
@@ -89,13 +96,6 @@ function ReportBody({ data, period, setPeriod, theme }: {
       </ul>
     </section>}
     <PracticeEvidence from={shown[0]?.date} />
-    <div className="report-overview report-band">
-      <StudyCalendar data={data} />
-      <section className="report-panel" aria-labelledby="ability-heading">
-        <div className="section-heading"><h2 className="section-title" id="ability-heading">能力画像</h2><small className="muted">满分 100</small></div>
-        <AbilityRadar skills={data.skills} />
-      </section>
-    </div>
     <ReadingTrend days={shown} theme={theme} />
   </StudyPage>;
 }

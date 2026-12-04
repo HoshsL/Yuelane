@@ -620,10 +620,10 @@
 .training-card-actions { display: flex; gap: var(--yl-space-1); }
 .review-reason { margin: var(--yl-space-2) auto 0; max-width: 52ch; color: var(--yl-text-secondary);
   font-size: var(--yl-text-caption-size); text-align: center; animation: fade-in var(--yl-motion-enter) both; }
-.goals-editor { margin-bottom: var(--yl-space-4); }
-.goals-fields { display: flex; flex-wrap: wrap; gap: var(--yl-space-3); align-items: end; padding: var(--yl-space-4); }
+.goals-editor .goals-fields { margin-block-start: var(--yl-space-4); }
+.goals-fields { display: flex; flex-wrap: wrap; gap: var(--yl-space-3); align-items: end; }
 .goals-fields label { display: grid; gap: var(--yl-space-1); font-size: var(--yl-text-body-s-size); }
-.speed-trend { display: flex; flex-wrap: wrap; gap: var(--yl-space-3); margin: 0; padding: var(--yl-space-4); list-style: none; }
+.speed-trend { display: flex; flex-wrap: wrap; gap: var(--yl-space-3); margin: var(--yl-space-4) 0 0; padding: 0; list-style: none; }
 .speed-trend li { display: grid; gap: 2px; min-width: 64px; }
 .speed-trend span { color: var(--yl-text-secondary); font-size: var(--yl-text-caption-size); }
 @media (prefers-reduced-motion: reduce) {
