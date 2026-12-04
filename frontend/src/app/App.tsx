@@ -37,7 +37,12 @@ function plainClick(event: MouseEvent) {
   return !event.defaultPrevented && event.button === 0 && !(event.metaKey || event.ctrlKey || event.shiftKey || event.altKey);
 }
 
-const articleError = (reason: unknown) => reason instanceof ApiError && reason.status === 404 ? "missing" : "network";
+function articleError(reason: unknown): "missing" | "server" | "network" {
+  if (!(reason instanceof ApiError)) return "network";
+  if (reason.status === 404) return "missing";
+  if (reason.status >= 500) return "server";
+  return "network";
+}
 
 type LocalEntry = { profile: Profile; deployment: Deployment };
 
@@ -136,7 +141,7 @@ function ProfileApp({ entry, onSwitch, onExhausted }: {
   const [settings, setSettings] = useState(readPreferences);
   const [revision, setRevision] = useState(0);
   const [retry, setRetry] = useState(0);
-  const [readError, setReadError] = useState<{ id: number; kind: "missing" | "network" }>();
+  const [readError, setReadError] = useState<{ id: number; kind: "missing" | "network" | "server" }>();
   const [isBookmarking, setIsBookmarking] = useState(false);
   const [welcome, setWelcome] = useState<Profile | "first" | null>(
     entry && !entry.profile.onboarded_at ? entry.profile : null,

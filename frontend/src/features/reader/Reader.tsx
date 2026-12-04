@@ -45,7 +45,7 @@ export function BackLink({ onBack, label = "返回发现" }: {
 }
 
 export function ReaderState({ error, onBack, onRetry }: {
-  error?: "missing" | "network";
+  error?: "missing" | "network" | "server";
   onBack: (event: MouseEvent<HTMLAnchorElement>) => void;
   onRetry: () => void;
 }) {
@@ -54,9 +54,12 @@ export function ReaderState({ error, onBack, onRetry }: {
       <header className="reader-bar"><div className="reader-bar-inner"><BackLink onBack={onBack} /></div></header>
       <main id="main-content" className="reader-message" aria-busy={!error || undefined} tabIndex={-1}>
         <h1 className="page-title" tabIndex={-1}>
-          {error === "missing" ? "找不到这篇文章" : error ? "无法载入文章" : "正在载入文章…"}
+          {error === "missing" ? "找不到这篇文章"
+            : error === "server" ? "文章暂时无法载入"
+              : error ? "无法载入文章" : "正在载入文章…"}
         </h1>
         {error === "network" && <><p className="muted">请确认本地服务已运行。</p><Button onClick={onRetry}>重试</Button></>}
+        {error === "server" && <><p className="muted">服务处理请求时出错，请稍后重试。</p><Button onClick={onRetry}>重试</Button></>}
         {error === "missing" && <ActionLink href="/">去发现文章</ActionLink>}
       </main>
     </div>
