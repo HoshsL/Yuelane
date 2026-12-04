@@ -7,6 +7,7 @@ from app.core.config import OnlineFeed, get_settings
 from app.core.time import utcnow
 from app.models.account import Account
 from app.models.analysis import IndependenceAssessment
+from app.models.annotations import Annotation, FavoriteSentence
 from app.models.article import LocalReadingState
 from app.models.echo import EchoSeen
 from app.models.learning import AssistanceRecord, SenseEventLog, UserSenseMastery
@@ -68,6 +69,7 @@ def delete_user(session: Session, *, user_id: int) -> bool:
     for model in (
         ReviewLog, ReviewCard, ReadingSession, LocalReadingState, EchoSeen, ParagraphEvent,
         PracticeSession, AssistanceRecord, SenseEventLog, UserSenseMastery,
+        Annotation, FavoriteSentence,
     ):
         session.execute(delete(model).where(model.user_id == user_id))
     session.execute(delete(IndependenceAssessment).where(IndependenceAssessment.learner_key == str(user_id)))
