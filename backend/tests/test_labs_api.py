@@ -11,6 +11,7 @@ from app.db.session import get_db
 from app.main import app
 from app.models.analysis import AnalysisCache, IndependenceAssessment
 from app.models.user import DEFAULT_USER_ID, User
+from app.api.v1 import labs
 
 test_engine = create_engine(
     "sqlite://",
@@ -94,3 +95,28 @@ def test_syntax_api_rejects_short_input() -> None:
         app.dependency_overrides.clear()
 
     assert response.status_code == 422
+
+
+def test_perspective_checks_ai_quotes_against_sources(client, monkeypatch):
+    class Provider:
+        configured = True
+
+        def generate_json(self, _instructions, _payload):
+            return {"common_facts": [{"fact": "两篇都报道了计划。", "evidence": [
+                {"report_id": "a", "quote": "The city announced a plan."},
+                {"report_id": "b", "quote": "The city announced a plan."},
+            ]}], "differences": []}
+
+    monkeypatch.setattr(labs, "get_ai_provider", lambda *_: Provider())
+    body = {"event": "城市计划", "reports": [
+        {"id": "a", "source": "A", "title": "A report", "text": "The city announced a plan. The report explains the timetable."},
+        {"id": "b", "source": "B", "title": "B report", "text": "The city announced a plan. Another report describes its cost."},
+    ]}
+    response = client.post("/api/v1/labs/perspective/compare", json=body)
+    assert response.status_code == 200
+    assert response.json()["common_facts"][0]["evidence"][0]["source"] == "A"
+
+    body["reports"][1]["text"] = "Another report describes the plan and its likely total cost."
+    response = client.post("/api/v1/labs/perspective/compare", json=body)
+    assert response.status_code == 503
+    assert response.json()["detail"]["code"] == "ai_invalid_analysis"

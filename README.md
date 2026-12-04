@@ -149,7 +149,7 @@ npm run dev
 
 ## 可选 AI 配置
 
-无 API Key 时，SyntaxLab、MirrorRead 与 Perspective 的本地能力仍可使用。MirrorRead 的中文解释和更复杂的英文改写需要 OpenAI 兼容的 `/chat/completions` 接口。将 `.env.example` 复制为 `.env` 后设置：
+报道比较、阅读器语境解释及 MirrorRead 的 AI 改写需要 OpenAI 兼容的 `/chat/completions` 接口。将 `.env.example` 复制为 `.env` 后设置：
 
 ```dotenv
 YUELANE_AI_BASE_URL=https://api.example.com/v1

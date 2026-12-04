@@ -178,7 +178,7 @@ export function Perspective() {
           </div>
           <div className="comparison-columns">
             <section>
-              <h3>共同事实</h3>
+              <h3>共同内容</h3>
               {analysis.common_facts.length > 0 ? (
                 analysis.common_facts.map((fact) => (
                   <article className="comparison-item" key={fact.fact}>
@@ -187,7 +187,7 @@ export function Perspective() {
                   </article>
                 ))
               ) : (
-                <p className="availability-note">未找到两篇以上报道共享的可核验数字或主题词。</p>
+                <p className="availability-note">没有识别出有足够原文证据的共同内容。</p>
               )}
             </section>
             <section>
