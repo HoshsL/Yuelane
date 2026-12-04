@@ -2,9 +2,10 @@ import { useToast } from "../../components/Toast";
 import { Tabs } from "../../components/Tabs";
 import { useEffect, useId, useRef, useState } from "react";
 import type { FormEvent } from "react";
-import { ArrowUpRight, ChevronLeft, ChevronRight, Plus } from "lucide-react";
+import { ArrowUpRight, Plus } from "lucide-react";
 import { ActionLink, Button, Icon, Modal, SearchInput, SelectControl, Input, TextArea, SurfaceButton } from "../../components/Controls";
 import { ResultsMotion } from "../../components/ResultsMotion";
+import { Pagination } from "../../components/Pagination";
 import { articleHref } from "../../lib/articles";
 import { ApiError } from "../../lib/api";
 import { localDay, dropWord, keepWord, setMasteryLevel, setVocabularyNote } from "../../lib/learning";
@@ -238,13 +239,9 @@ export function Vocabulary({ active }: { active: boolean }) {
           </ul> : <div className="section-empty study-empty"><p>没有匹配的词。</p>
             <Button variant="ghost" onClick={() => { setQuery(""); setSource(""); setFilter("全部"); resetPage(); }}>清除筛选</Button></div>}
         </div>
-        {pageCount > 1 && <div className="pagination" data-align="center">
-          <Button variant="ghost" aria-controls={id} disabled={pageIndex === 0 || notebook.loading}
-            onClick={() => setPageIndex((index) => index - 1)}><Icon icon={ChevronLeft} />上一页</Button>
-          <span className="pagination-status" aria-live="polite">第 {Math.min(pageIndex + 1, pageCount)} / {pageCount} 页</span>
-          <Button variant="ghost" aria-controls={id} disabled={pageIndex + 1 >= pageCount || notebook.loading}
-            onClick={() => setPageIndex((index) => index + 1)}>下一页<Icon icon={ChevronRight} /></Button>
-        </div>}
+        <Pagination page={Math.min(pageIndex + 1, pageCount)} pageCount={pageCount}
+          disabled={notebook.loading} controls={id}
+          onChange={(next) => setPageIndex(next - 1)} />
       </ResultsMotion>
     </>}
     {overlay === "add" && <Modal title="添加单词" onClose={() => close()}>

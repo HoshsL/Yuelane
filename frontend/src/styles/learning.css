@@ -615,10 +615,16 @@
 .training-manager .training-create { margin-block-start: var(--yl-space-4); }
 .training-create { display: flex; flex-wrap: wrap; gap: var(--yl-space-2); align-items: center; }
 .training-create > :first-child { flex: 1 1 18rem; min-inline-size: 0; max-inline-size: 28rem; }
+.training-filters { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--yl-space-3);
+  margin-block-start: var(--yl-space-4); padding-block: var(--yl-space-3); border-block: 1px solid var(--yl-border-subtle); }
+.training-fields { display: flex; flex-wrap: wrap; gap: var(--yl-space-2); align-items: center; }
+.training-fields .field, .training-fields .input, .training-fields .search-input { min-inline-size: 0; }
+.training-fields .input { inline-size: min(18rem, 100%); }
+.training-fields .search-control { flex: 1 1 18rem; max-inline-size: 20rem; }
 .training-card-list { display: grid; gap: var(--yl-space-2); margin: var(--yl-space-4) 0 0; padding: 0; list-style: none; }
 .training-tile {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(8rem, 1fr) minmax(10rem, 1.6fr) minmax(7rem, 0.8fr) minmax(6rem, 0.7fr) auto;
   align-items: center;
   gap: var(--yl-space-3);
   padding: var(--yl-space-3) var(--yl-space-4);
@@ -627,11 +633,24 @@
   background: var(--yl-surface-raised);
 }
 .training-tile[data-suspended] { background: var(--yl-surface-subtle); color: var(--yl-text-secondary); }
-.training-tile > div:first-child { display: grid; gap: 2px; min-inline-size: 0; }
-.training-tile strong { font-family: var(--yl-font-serif); font-size: var(--yl-text-body-l-size); overflow-wrap: anywhere; }
-.training-tile span { color: var(--yl-text-secondary); }
-.training-tile small { color: var(--yl-text-secondary); }
+.training-card-primary, .training-card-detail, .training-card-status, .training-card-due { display: grid; gap: 2px; min-inline-size: 0; }
+.training-card-primary strong { font-family: var(--yl-font-serif); font-size: var(--yl-text-body-l-size); overflow-wrap: anywhere; }
+.training-card-detail > span { overflow-wrap: anywhere; }
+.training-card-detail > small, .training-card-primary small, .training-card-status small, .training-card-due small { color: var(--yl-text-secondary); }
+.training-card-status > span { justify-self: start; padding: 2px var(--yl-space-2); border-radius: var(--yl-radius-sm);
+  background: var(--yl-surface-selected); color: var(--yl-text-secondary); font-size: var(--yl-text-caption-size); }
+.training-card-status > span[data-state="new"] { color: var(--yl-text-link); }
+.training-card-status > span[data-state="learning"], .training-card-status > span[data-state="relearning"] { color: var(--yl-text-accent); }
+.training-card-status > span[data-state="suspended"] { background: var(--yl-surface-sunken); }
+.training-card-due > strong { font-size: var(--yl-text-body-s-size); font-weight: var(--yl-weight-medium); }
 .training-card-actions { display: flex; flex-wrap: wrap; gap: var(--yl-space-1); }
+
+@media (max-width: 1023px) {
+  .training-tile { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) auto; }
+  .training-card-status, .training-card-due { grid-column: 1 / -1; grid-row: auto; }
+  .training-card-status { display: flex; flex-wrap: wrap; align-items: center; gap: var(--yl-space-2); }
+  .training-card-due { display: flex; flex-wrap: wrap; align-items: center; gap: var(--yl-space-2); }
+}
 
 @media (max-width: 640px) {
   .training-tile { grid-template-columns: minmax(0, 1fr); }
