@@ -238,7 +238,7 @@ function ProfileApp({ entry, onSwitch, onExhausted }: {
   const id = readerId(navigation.path);
   const canLoad = ready && !welcome;
   const report = useReport(canLoad && navigation.path === "/reports");
-  const library = useLibrary(canLoad && navigation.path === "/", revision);
+  const library = useLibrary(canLoad && (navigation.path === "/" || navigation.path === "/user"), revision);
   const article = id ? opened.current.get(id) : undefined;
   const readingError = readError?.id === id ? readError?.kind : undefined;
 
@@ -364,9 +364,10 @@ function ProfileApp({ entry, onSwitch, onExhausted }: {
     "/training": <TrainingPage />,
     "/practice": <Practice />,
     "/reports": <Reports data={report.data} loading={report.loading} theme={appearance.resolved} />,
-    "/user": <UserPage deployment={deployment} onSwitch={(profile) => {
-      if (deployment && !deployment.authentication_required) onSwitch({ profile, deployment });
-    }} onExhausted={onExhausted} />,
+    "/user": <UserPage deployment={deployment} library={library} onImport={() => setDialog("import")}
+      onSwitch={(profile) => {
+        if (deployment && !deployment.authentication_required) onSwitch({ profile, deployment });
+      }} onExhausted={onExhausted} />,
     "/admin": deployment?.administration_enabled && deployment.can_administer && deployment.account
       ? <AdminPage currentId={deployment.account.user_id} />
       : <SectionPage />,

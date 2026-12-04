@@ -8,7 +8,6 @@ import type { ArticleSummary, Difficulty, Duration } from "../../lib/articles";
 import { titleLanguage } from "../../lib/articleTitle";
 import { ArticleList } from "./ArticleList";
 import { ArticleMeta } from "./ArticleMeta";
-import { PersonalArticles } from "./PersonalArticles";
 import type { DiscoveryLibrary } from "./useDiscovery";
 
 const themes = [["", "全部"], ...Object.entries(TOPICS)] as const;
@@ -119,6 +118,5 @@ export function Discovery({ library, onImport, onBookmark, isBookmarking }: {
             ? "暂未接入外刊来源。" : "没有符合条件的文章。"} />
       </div>
     </section>
-    <PersonalArticles library={library} onImport={onImport} />
   </main>;
 }
