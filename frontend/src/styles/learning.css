@@ -441,15 +441,6 @@
   border-block-start: 2px solid var(--yl-action-primary);
   background: var(--yl-surface-raised);
 }
-.report-overview .report-panel:last-child {
-  border: 0;
-  border-block-start: 2px solid var(--yl-border-strong);
-  background: var(--yl-surface-subtle);
-}
-.report-overview .report-panel:last-child .section-heading {
-  padding-block-end: 0;
-  border-block-end: 0;
-}
 .report-panel .section-heading {
   flex-wrap: wrap;
   align-items: baseline;
