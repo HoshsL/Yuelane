@@ -162,6 +162,8 @@
   margin: 0;
   border-radius: 0;
 }
+.modal.word-drawer .modal-scroll { height: 100%; max-height: none; }
+
 .modal.word-drawer[open] { animation: word-drawer-in var(--yl-motion-overlay) both; }
 .modal.word-drawer[open][data-exiting] { animation: fade-out var(--yl-motion-exit) both; }
 @keyframes word-drawer-in { from { opacity: 0; transform: translateX(var(--yl-space-6)); } }

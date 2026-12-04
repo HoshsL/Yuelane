@@ -3,6 +3,7 @@ import type { ComponentPropsWithRef, InvalidEvent, ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
 import { ChevronDown, LoaderCircle, Search, X } from "lucide-react";
 import { useToast } from "./toastContext";
+import { ScrollArea } from "./ScrollArea";
 
 export function Icon({ icon: Glyph, size = 16 }: { icon: LucideIcon; size?: number }) {
   return <Glyph size={size} strokeWidth={1.75} aria-hidden="true" focusable="false" />;
@@ -150,8 +151,12 @@ export function Modal({ title, children, onClose, sheet = false, drawer = false,
   useLayoutEffect(() => {
     const node = dialog.current;
     const opener = document.activeElement;
+    const scrollY = window.scrollY;
     node?.showModal();
-    node?.querySelector<HTMLElement>("[data-initial-focus]")?.focus({ preventScroll: true });
+    if (window.scrollY !== scrollY) window.scrollTo(0, scrollY);
+    const initial = node?.querySelector<HTMLElement>("[data-initial-focus]")
+      ?? node?.querySelector<HTMLElement>(".modal-heading .icon-button");
+    initial?.focus({ preventScroll: true });
     return () => {
       node?.close();
       if (opener instanceof HTMLElement && opener.isConnected) opener.focus({ preventScroll: true });
@@ -175,13 +180,15 @@ export function Modal({ title, children, onClose, sheet = false, drawer = false,
       }}
       onClick={(event) => { if (event.target === event.currentTarget && !busy) onClose(); }}
     >
-      <div className="modal-body">
-        <div className="modal-heading">
-          <h2 id={titleId} className="section-title">{title}</h2>
-          <IconButton icon={X} label="关闭" onClick={onClose} disabled={busy} />
+      <ScrollArea className="modal-scroll">
+        <div className="modal-body">
+          <div className="modal-heading">
+            <h2 id={titleId} className="section-title">{title}</h2>
+            <IconButton icon={X} label="关闭" onClick={onClose} disabled={busy} />
+          </div>
+          {children}
         </div>
-        {children}
-      </div>
+      </ScrollArea>
     </dialog>
   );
 }
