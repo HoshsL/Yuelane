@@ -3,6 +3,7 @@ import type { PropsWithChildren, RefObject } from "react";
 import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 import { IconButton } from "./Controls";
+import { ScrollArea } from "./ScrollArea";
 
 export function AnchoredPopover({ anchor, fragment, topBoundary, layoutRoot, title, id, children, onClose }: PropsWithChildren<{
   anchor: HTMLElement;
@@ -135,7 +136,7 @@ export function AnchoredPopover({ anchor, fragment, topBoundary, layoutRoot, tit
   }, [anchor]);
 
   return createPortal(
-    <div ref={node} id={id} className="anchored-popover" role="dialog" aria-labelledby={titleId}>
+    <ScrollArea ref={node} id={id} className="anchored-popover" role="dialog" aria-labelledby={titleId}>
       <div ref={content} className="anchored-popover-content">
         <div className="anchored-popover-heading">
           <h3 id={titleId}>{title}</h3>
@@ -143,7 +144,7 @@ export function AnchoredPopover({ anchor, fragment, topBoundary, layoutRoot, tit
         </div>
         {children}
       </div>
-    </div>,
+    </ScrollArea>,
     document.body,
   );
 }
