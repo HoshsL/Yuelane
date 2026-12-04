@@ -49,7 +49,11 @@ The explanation must be in Simplified Chinese and must clearly describe generate
 
 
 def _cached_syntax(sentence: str, db: Session) -> dict | None:
-    return find_analysis(db, "syntax", content_hash({"sentence": sentence}))
+    return find_analysis(db, "syntax", content_hash(_syntax_cache_payload(sentence)))
+
+
+def _syntax_cache_payload(sentence: str) -> dict:
+    return {"sentence": sentence, "analyzer_version": "spacy-2"}
 
 
 @router.post("/syntax/analyze", response_model=SyntaxAnalysis)
@@ -82,7 +86,7 @@ def syntax_analyze(
     save_analysis(
         db,
         "syntax",
-        content_hash({"sentence": request.sentence}),
+        content_hash(_syntax_cache_payload(request.sentence)),
         result["provider"],
         result,
     )

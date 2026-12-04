@@ -48,6 +48,18 @@ class GrammarNote(BaseModel):
     evidence: str
 
 
+class SyntaxSentenceAnalysis(BaseModel):
+    """Structural analysis for one sentence in the submitted text."""
+
+    id: str
+    sentence: str
+    main_clause: str
+    spans: list[SyntaxSpan]
+    clauses: list[SyntaxClause]
+    dependencies: list[DependencyNode]
+    grammar_notes: list[GrammarNote]
+
+
 class SyntaxAnalysis(BaseModel):
     id: str
     sentence: str
@@ -57,6 +69,7 @@ class SyntaxAnalysis(BaseModel):
     clauses: list[SyntaxClause]
     dependencies: list[DependencyNode]
     grammar_notes: list[GrammarNote]
+    sentences: list[SyntaxSentenceAnalysis] = Field(default_factory=list)
     provider: str
     analysis_mode: str
     generated: bool

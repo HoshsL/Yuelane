@@ -33,6 +33,16 @@ export interface GrammarNote {
   evidence: string;
 }
 
+export interface SyntaxSentenceAnalysis {
+  id: string;
+  sentence: string;
+  main_clause: string;
+  spans: SyntaxSpan[];
+  clauses: SyntaxClause[];
+  dependencies: DependencyNode[];
+  grammar_notes: GrammarNote[];
+}
+
 export interface SyntaxAnalysis {
   id: string;
   sentence: string;
@@ -42,6 +52,7 @@ export interface SyntaxAnalysis {
   clauses: SyntaxClause[];
   dependencies: DependencyNode[];
   grammar_notes: GrammarNote[];
+  sentences: SyntaxSentenceAnalysis[];
   provider: string;
   analysis_mode: string;
   generated: boolean;

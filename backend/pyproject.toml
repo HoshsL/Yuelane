@@ -13,6 +13,7 @@ dependencies = [
   "sqlalchemy>=2.0,<3",
   "alembic>=1.14,<2",
   "pydantic-settings>=2.7,<3",
+  "spacy>=3.7,<4",
 ]
 
 [project.optional-dependencies]

@@ -317,6 +317,20 @@
   margin-bottom: var(--yl-space-4);
 }
 
+.labs-workspace .syntax-sentence-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--yl-space-2);
+  margin-bottom: var(--yl-space-4);
+  padding-bottom: var(--yl-space-3);
+  border-bottom: 1px solid var(--yl-border-subtle);
+}
+
+.labs-workspace .syntax-sentence-tabs .button {
+  min-height: var(--yl-btn-height-sm);
+  padding: var(--yl-btn-padding-sm);
+}
+
 .labs-workspace .syntax-toolbar .button {
   min-height: var(--yl-btn-height-sm);
   padding: var(--yl-btn-padding-sm);
