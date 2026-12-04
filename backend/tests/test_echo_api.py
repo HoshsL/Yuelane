@@ -71,6 +71,20 @@ def test_candidates_are_ranked_by_score(client, stored_sense) -> None:
     assert candidates[0]["score"] >= candidates[1]["score"]
 
 
+def test_candidates_prefer_profile_goal_topic(client, stored_sense):
+    client.patch("/api/v1/users/me", json={"survey": {"goal": "读懂专业资料"}, "onboarded": True}).raise_for_status()
+    for topic in ("science", "culture"):
+        response = client.post("/api/v1/articles", json={
+            "title": topic, "topic": topic,
+            "text": "Leaders must address the problem quickly. This report explains the wider context.",
+        })
+        assert response.status_code == 201
+    results = client.get("/api/v1/echo/candidates", params={"word_sense_id": stored_sense}).json()["candidates"]
+    assert len(results) == 2
+    assert results[0]["score"] > results[1]["score"]
+    assert "主题符合" in results[0]["reason"]
+
+
 def test_seen_sentence_is_not_offered_again(client, stored_sense) -> None:
     _index(client, [_sentence(ARTICLE_1, SENTENCE_1, "We must address the problem quickly.")])
     candidate = client.get(

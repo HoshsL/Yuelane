@@ -765,4 +765,4 @@
 - 完整 ECDICT 词库文件需要本地导入；内置高频词典随仓库分发：
   `python scripts/import_ecdict.py <stardict.csv> --target data/ecdict.db`，
   并通过 `YUELANE_ECDICT_PATH` 配置。
-- 兴趣匹配：`echo/candidates` 目前只接受 `target_difficulty`，用户画像与主题偏好尚未接入。
+- 陌生语境排序结合目标难度与当前档案的近期阅读主题、自填阅读目标。
