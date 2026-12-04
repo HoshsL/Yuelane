@@ -117,7 +117,7 @@
 
 `target_level` 支持 `A2`、`B1`、`B2`。响应中的 `mappings` 保持来源句与简化句的一一对应，`fact_check` 报告来源数字、简化数字、句段覆盖率与数字是否完整保留。
 
-`generated` 始终为 `true`，表示简化文本属于生成内容。无 AI 配置时，`provider` 为 `local-rule-based`；AI 输出校验失败时，响应保留 `warning` 并使用本地结果。
+简化阅读需要 AI 服务；未配置、服务失败或输出未通过来源句与数字校验时返回 `503`，不生成本地替代结果。
 
 ### Perspective
 

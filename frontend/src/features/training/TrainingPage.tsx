@@ -15,9 +15,10 @@ import { listDictionaryEntries } from "../../lib/users";
 import type { DictionaryEntry } from "../../lib/users";
 import { Review } from "../learning/Review";
 import { Practice } from "../practice/Practice";
-import { LabsWorkspace } from "../labs/LabsWorkspace";
+import { SyntaxLab } from "../labs/SyntaxLab";
+import { Perspective } from "../labs/Perspective";
 
-type Tab = "cards" | "context" | "labs";
+type Tab = "cards" | "context" | "syntax" | "perspective";
 type CardFilter = "all" | "due" | "learning" | "suspended";
 
 const PAGE_SIZE = 20;
@@ -191,14 +192,15 @@ export function TrainingPage() {
     items={[
       { id: "cards", label: "词汇训练" },
       { id: "context", label: "语境练习" },
-      { id: "labs", label: "学习实验室" },
+      { id: "syntax", label: "句子结构" },
+      { id: "perspective", label: "报道比较" },
     ]}
     onChange={(value) => setTab(value as Tab)}
   />}>
     <div className="training-panel" key={tab}>
       {tab === "cards" ? <><Review active embedded /><CardManager /></>
         : tab === "context" ? <Practice embedded />
-          : <LabsWorkspace embedded />}
+          : tab === "syntax" ? <SyntaxLab /> : <Perspective />}
     </div>
   </StudyPage>;
 }

@@ -120,3 +120,20 @@ def test_perspective_checks_ai_quotes_against_sources(client, monkeypatch):
     response = client.post("/api/v1/labs/perspective/compare", json=body)
     assert response.status_code == 503
     assert response.json()["detail"]["code"] == "ai_invalid_analysis"
+
+
+def test_mirror_requires_valid_ai_output(client, monkeypatch):
+    class Provider:
+        configured = True
+
+        def generate_json(self, _instructions, _payload):
+            return {"segments": [{"source": "The city built 10 schools last year.",
+                                  "simplified": "The city built 9 schools last year."}]}
+
+    monkeypatch.setattr(labs, "get_ai_provider", lambda *_: Provider())
+    response = client.post("/api/v1/labs/mirror/read", json={
+        "title": "Schools", "text": "The city built 10 schools last year. It opened them in September.",
+        "target_level": "B1",
+    })
+    assert response.status_code == 503
+    assert response.json()["detail"]["code"] == "ai_invalid_analysis"

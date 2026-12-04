@@ -165,7 +165,7 @@ export function SyntaxLab() {
     <section className="lab-section" aria-labelledby="syntax-heading">
       <SectionHeading
         id="syntax-heading"
-        eyebrow="SyntaxLab · 结构解析"
+        eyebrow="句子结构解析"
         title="先看见骨架，再恢复细节"
         description="提取主干、折叠从句并展开可追溯的语法解释。分析按需触发，不打断原文阅读。"
       />

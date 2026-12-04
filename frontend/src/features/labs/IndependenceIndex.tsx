@@ -171,7 +171,7 @@ function TrendChart({ items }: { items: IndependenceResult[] }) {
   );
 }
 
-export function IndependenceIndex() {
+export function IndependenceIndex({ showEvidence = true }: { showEvidence?: boolean }) {
   const notify = useToast();
   const [values, setValues] = useState<Partial<Record<keyof IndependenceMetrics, string>>>({});
   const hasValues = METRIC_FIELDS.every(({ key }) => values[key]?.trim());
@@ -231,11 +231,11 @@ export function IndependenceIndex() {
     <section className="lab-section" aria-labelledby="independence-heading">
       <SectionHeading
         id="independence-heading"
-        eyebrow="Independence Index · 独立阅读"
+        eyebrow="独立阅读"
         title="看见自己少依赖一点"
         description="查看可核对的阅读和词义练习结果，也可记录自己的阅读观察。"
       />
-      <PracticeEvidence />
+      {showEvidence && <PracticeEvidence />}
       <div className="independence-layout">
         <form className="assessment-form" onSubmit={assess}>
           <h3>手动记录阅读观察</h3>

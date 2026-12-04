@@ -80,7 +80,7 @@ export function Perspective() {
     <section className="lab-section" aria-labelledby="perspective-heading">
       <SectionHeading
         id="perspective-heading"
-        eyebrow="Perspective · 多视角阅读"
+        eyebrow="多视角阅读"
         title="同一事件，不只一种叙述"
         description="把共同事实、报道重点和措辞倾向并排查看。每一条判断都回到可核验的原句。"
       />

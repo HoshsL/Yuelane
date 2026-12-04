@@ -113,29 +113,15 @@ def mirror_read(
     request: MirrorRequest, db: Session = Depends(get_db),
     user_id: int = Depends(current_user_id),
 ) -> dict:
-    if get_settings().auth_required:
-        return generate_mirror(request.title, request.text, request.target_level)
-    payload = request.model_dump()
-    digest = content_hash(payload)
-    cached = find_analysis(db, "mirror", digest)
-    if cached:
-        return {**cached, "cached": True}
-
-    ai_payload = None
     profile = db.get(User, user_id)
-    provider = get_ai_provider((profile.settings or {}).get("ai"))
-    if provider.configured:
-        try:
-            ai_payload = provider.generate_json(
-                MIRROR_INSTRUCTIONS,
-                {
-                    "title": request.title,
-                    "text": request.text,
-                    "target_level": request.target_level,
-                },
-            )
-        except AIProviderError:
-            ai_payload = None
+    override = (profile.settings or {}).get("ai") if profile and not get_settings().auth_required else None
+    provider = get_ai_provider(override)
+    if not provider.configured:
+        raise_api_error(503, "ai_unavailable", "请先配置 AI 服务，再使用简化阅读。")
+    try:
+        ai_payload = provider.generate_json(MIRROR_INSTRUCTIONS, request.model_dump())
+    except AIProviderError:
+        raise_api_error(503, "ai_unavailable", "AI 服务暂时不可用，请稍后重试。")
 
     result = generate_mirror(
         request.title,
@@ -143,7 +129,8 @@ def mirror_read(
         request.target_level,
         ai_payload=ai_payload,
     )
-    save_analysis(db, "mirror", digest, result["provider"], result)
+    if result["provider"] != "ai-gateway":
+        raise_api_error(503, "ai_invalid_analysis", "AI 输出未通过原文和数字校验，请重试。")
     return result
 
 

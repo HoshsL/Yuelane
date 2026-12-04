@@ -1,7 +1,8 @@
 import { memo, useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { ComponentProps, MouseEvent } from "react";
-import { ArrowLeft, Bookmark, BookOpen, Highlighter, Pause, Play, Settings2, Volume2, X } from "lucide-react";
-import { ActionLink, Button, Icon, IconButton } from "../../components/Controls";
+import { ArrowLeft, Bookmark, BookOpen, BookOpenText, Highlighter, Pause, Play, Settings2, Volume2, X } from "lucide-react";
+import { ActionLink, Button, Icon, IconButton, Modal } from "../../components/Controls";
+import { MirrorRead } from "../labs/MirrorRead";
 import { AnnotatedText } from "../../components/AnnotatedText";
 import type { HighlightRange } from "../../components/AnnotatedText";
 import { SkipLink } from "../../components/SkipLink";
@@ -123,6 +124,7 @@ export function Reader({ article, settings, setSettings, onBack, onBookmark, isB
   const panelNode = useRef<HTMLDivElement>(null);
   const opener = useRef<HTMLElement | null>(null);
   const [panel, setPanel] = useState<Panel | null>(null);
+  const [showSimplified, setShowSimplified] = useState(false);
   const [panelClosing, setPanelClosing] = useState(false);
   const activePanel = panelClosing ? null : panel;
   const [mobile, setMobile] = useState(() => window.matchMedia("(max-width: 767px)").matches);
@@ -363,6 +365,8 @@ export function Reader({ article, settings, setSettings, onBack, onBookmark, isB
               aria-expanded={activePanel === "favorites"}
               aria-controls={activePanel === "favorites" ? "reader-panel" : undefined}
               onClick={(event) => togglePanel("favorites", event.currentTarget)} />
+            <ReaderControl icon={BookOpenText} label="简化阅读" text="简化阅读"
+              onClick={() => setShowSimplified(true)} />
             <ReaderControl icon={Volume2} label={playing ? "停止朗读" : "朗读"} text="朗读"
               id="reader-speech-trigger"
               aria-pressed={playing} disabled={!speech.supported}
@@ -449,6 +453,9 @@ export function Reader({ article, settings, setSettings, onBack, onBookmark, isB
       </div>}
       <WordPopover lookup={lookup} onClose={lookup.close} marks={sense.bySense} topBoundary={bar} layoutRoot={body}
         onMarksChanged={sense.refresh} onExplain={signals.reportExplanation} />
+      {showSimplified && <Modal title="简化阅读" onClose={() => setShowSimplified(false)}>
+        <MirrorRead initialTitle={article.title} initialText={article.paragraphs.map((paragraph) => paragraph.text).join("\n\n")} />
+      </Modal>}
     </div>
   );
 }

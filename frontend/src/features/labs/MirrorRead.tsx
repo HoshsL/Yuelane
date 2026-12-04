@@ -29,10 +29,10 @@ function Paragraphs({ text }: { text: string }) {
   );
 }
 
-export function MirrorRead() {
+export function MirrorRead({ initialTitle = "", initialText = "" }: { initialTitle?: string; initialText?: string }) {
   const notify = useToast();
-  const [title, setTitle] = useState("");
-  const [text, setText] = useState("");
+  const [title, setTitle] = useState(initialTitle);
+  const [text, setText] = useState(initialText);
   const [level, setLevel] = useState<"A2" | "B1" | "B2">("B1");
   const [view, setView] = useState<ViewMode>("simplified");
   const [analysis, setAnalysis] = useState<MirrorAnalysis | null>(null);
@@ -65,7 +65,7 @@ export function MirrorRead() {
     <section className="lab-section" aria-labelledby="mirror-heading">
       <SectionHeading
         id="mirror-heading"
-        eyebrow="MirrorRead · 双层文章"
+        eyebrow="文章辅助阅读"
         title="保留事实，换一种阅读坡度"
         description="在原文、简化英文与中文解释之间切换。数字和来源句会逐条核对，生成内容始终与原文明示区分。"
       />
