@@ -105,17 +105,17 @@ export function MastheadSearch() {
       }}>
       <IconButton ref={trigger} className="masthead-search-trigger" icon={Search} label="搜索文章"
         aria-expanded={open} aria-controls={panelId} aria-keyshortcuts="Control+K Meta+K"
-        onClick={open ? closeWithFocus : show} />
-      <div id={panelId} className="masthead-search-panel" data-results={Boolean(query) || undefined} inert={!open}>
+        inert={open} onClick={show} />
+      <div id={panelId} className="masthead-search-panel" inert={!open}>
         <form className="masthead-search-field" role="search" aria-label="文章"
           onSubmit={(event) => {
             event.preventDefault();
             root.current?.querySelector<HTMLAnchorElement>(".search-result")?.focus();
           }}>
-          <Icon icon={Search} size={19} />
+          <Icon icon={Search} size={18} />
           <label className="sr-only" htmlFor={inputId}>搜索文章标题、来源或作者</label>
           <SearchInput ref={field} id={inputId} name="query"
-            value={input} maxLength={120} placeholder="搜索标题、来源或作者" onChange={(event) => setInput(event.target.value)} />
+            value={input} maxLength={120} placeholder="搜索文章" onChange={(event) => setInput(event.target.value)} />
           <IconButton icon={X} label={input ? "清空搜索" : "收起搜索"} iconSize={14} onClick={clearOrClose} />
         </form>
         {query && (
