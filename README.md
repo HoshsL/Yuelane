@@ -172,7 +172,7 @@ LexiDNA 的词义判定不依赖在线模型，词典按三层取用：
 
 ## 本地数据库备份与恢复
 
-停止前后端服务后，在仓库根目录激活 `.venv` 并运行：
+本地版可在「用户 → 档案」下载数据库快照。也可停止前后端服务，在仓库根目录激活 `.venv` 后运行：
 
 ```powershell
 python -m app.local_backup export data/backup.db

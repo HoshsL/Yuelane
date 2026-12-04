@@ -3,6 +3,7 @@ import sqlite3
 import pytest
 
 from app.local_backup import export_database, restore_database
+from app.api.v1 import backups
 
 
 def create_database(path, name="first", revision="v15"):
@@ -40,3 +41,13 @@ def test_restore_rejects_wrong_version_before_modifying_database(tmp_path):
         restore_database(snapshot, live, safety)
     assert profile(live) == "current"
     assert not safety.exists()
+
+
+def test_local_backup_download(client, tmp_path, monkeypatch):
+    live = tmp_path / "live.db"
+    create_database(live)
+    monkeypatch.setattr(backups, "local_database", lambda: live)
+    response = client.post("/api/v1/backups/local")
+    assert response.status_code == 200
+    assert response.content.startswith(b"SQLite format 3\x00")
+    assert response.headers["cache-control"] == "no-store"

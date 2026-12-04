@@ -9,7 +9,7 @@ import { useToast } from "../../components/Toast";
 import { signOut } from "../../lib/accounts";
 import type { Deployment } from "../../lib/accounts";
 import { ApiError } from "../../lib/api";
-import { currentUserId } from "../../lib/currentUser";
+import { currentUserId, userHeaders } from "../../lib/currentUser";
 import { loadReport } from "../../lib/learning";
 import type { StudyReport } from "../../lib/learning";
 import type { DiscoveryLibrary } from "../library/useDiscovery";
@@ -52,9 +52,29 @@ export function UserPage({ deployment, library, onImport, onSwitch, onExhausted 
   const [creating, setCreating] = useState(false);
   const [confirming, setConfirming] = useState<number | null>(null);
   const [removing, setRemoving] = useState(false);
+  const [backingUp, setBackingUp] = useState(false);
   const focusAfterRemoval = useRef(false);
   const nameInput = useRef<HTMLInputElement>(null);
   const profileList = useRef<HTMLUListElement>(null);
+
+  async function downloadBackup() {
+    setBackingUp(true);
+    try {
+      const response = await fetch("/api/v1/backups/local", { method: "POST", headers: userHeaders() });
+      if (!response.ok) throw new Error("备份失败，请确认本地数据库已完成迁移。");
+      const url = URL.createObjectURL(await response.blob());
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "yuelane-backup.db";
+      link.click();
+      URL.revokeObjectURL(url);
+      notify("备份已下载。", "success");
+    } catch (error) {
+      notify(error instanceof Error ? error.message : "备份失败，请重试。", "error");
+    } finally {
+      setBackingUp(false);
+    }
+  }
 
   function refresh() {
     setLoadFailed(false);
@@ -223,6 +243,11 @@ export function UserPage({ deployment, library, onImport, onSwitch, onExhausted 
               onChange={(event) => setName(event.target.value)} />
             <Button variant="primary" type="submit" busy={creating} disabled={!name.trim()}><Icon icon={Plus} size={16} />新建档案</Button>
           </form>
+          <div className="user-panel">
+            <h3 className="section-title">本机数据备份</h3>
+            <p className="muted">下载整个本机数据库，包含所有档案、文章和设置，可能含 AI 密钥。恢复前请停止服务，并按部署说明操作。</p>
+            <Button busy={backingUp} disabled={backingUp} onClick={() => void downloadBackup()}>下载备份</Button>
+          </div>
         </section>}
 
         {tab === "feeds" && <section className="user-panel">
