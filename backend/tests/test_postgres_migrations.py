@@ -10,9 +10,13 @@ from alembic.config import Config
 from sqlalchemy import create_engine, text
 from sqlalchemy.engine import make_url
 from sqlalchemy.orm import Session
+from fastapi.testclient import TestClient
 
 from app.core.config import get_settings
 from app.services.users import create_user
+from app.services.accounts import create_account
+from app.db.session import get_db
+from app.main import app
 
 
 @pytest.mark.parametrize("legacy", [False, True])
@@ -50,6 +54,31 @@ def test_postgres_upgrade_in_isolated_schema(monkeypatch, legacy):
                 assert tuple(row) == (1, 1, 0.25, 0.5, True)
             profile = create_user(db, name="new profile")
             assert profile.id == (2 if legacy else 1)
+        if not legacy:
+            monkeypatch.setenv("YUELANE_AUTH_REQUIRED", "true")
+            monkeypatch.setenv("YUELANE_SESSION_COOKIE_SECURE", "false")
+            monkeypatch.setenv("YUELANE_AUTO_CREATE_SCHEMA", "false")
+            get_settings.cache_clear()
+            with Session(isolated) as db:
+                create_account(db, handle="editor", password="test-password-2026", admin=True)
+
+            def session_override():
+                with Session(isolated) as db:
+                    yield db
+
+            app.dependency_overrides[get_db] = session_override
+            try:
+                with TestClient(app) as client:
+                    assert client.post("/api/v1/auth/session", json={"handle": "editor", "password": "test-password-2026"}).status_code == 200
+                    assert client.post("/api/v1/admin/accounts", json={"handle": "reader", "password": "test-password-2026"}).status_code == 201
+                    article = client.post("/api/v1/articles", json={"title": "Private report", "text": "We must address the problem before noon."}).raise_for_status().json()
+                    client.post("/api/v1/vocabulary", json={"term": "privateword", "definition": "私有词"}).raise_for_status()
+                    client.delete("/api/v1/auth/session").raise_for_status()
+                    client.post("/api/v1/auth/session", json={"handle": "reader", "password": "test-password-2026"}).raise_for_status()
+                    assert client.get(f"/api/v1/articles/{article['id']}").status_code == 404
+                    assert client.get("/api/v1/vocabulary").json()["total"] == 0
+            finally:
+                app.dependency_overrides.clear()
     finally:
         isolated.dispose()
         with admin.begin() as db:

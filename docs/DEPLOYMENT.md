@@ -17,3 +17,5 @@
 5. 通过 HTTPS 确认登录、退出、账户停用、私有内容隔离和匿名入口的行为。仅在本机明文 HTTP 试运行时，可以设置 `YUELANE_SESSION_COOKIE_SECURE=false`。
 
 服务端通过会话 Cookie 验证账户和角色。读者能访问已提供的公共内容及自己的导入文章、分组、练习、词汇、进度和报告。管理员能管理账户状态。停用账户立即撤销其会话，学习历史保留。网页链接导入及其他外部能力契约见 [功能 API](./API.md)。
+
+PostgreSQL 回归测试可通过 `YUELANE_TEST_POSTGRES_URL` 指向专用测试数据库后运行 `python -m pytest backend/tests/test_postgres_migrations.py`。测试在随机命名的独立 schema 中执行空库迁移、旧进度升级和账户隔离验证，完成后删除该测试 schema；不要将生产数据库用于测试。
