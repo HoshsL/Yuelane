@@ -242,7 +242,7 @@ export function UserPage({ deployment, library, onImport, onSwitch, onExhausted 
         {tab === "ai" && <section className="user-panel">
           <h2 className="section-title">AI 接口</h2>
           <p className="muted">可选。密钥保存在本机当前档案里，不会写进浏览器之外的任何地方；查词与复习不依赖它。</p>
-          <p className="muted">阅读器的 AI 语境解释将通过单独的接口接入。目前可以使用本地句子结构和词典释义。</p>
+          <p className="muted">配置 AI 服务后，可在阅读器中请求语境解释。密钥由服务端使用。</p>
           <div className="ai-form">
             <label className="field">接口地址<Input value={ai.base_url}
               placeholder="https://api.example.com/v1" onChange={(event) => setAi({ ...ai, base_url: event.target.value })} /></label>

@@ -25,14 +25,32 @@ from app.services.link_import import (
 PASSWORD = "link-import-test-passphrase"
 
 
-@pytest.mark.parametrize(("path", "body", "code"), [
-    ("ai/context-explanation", {"surface": "bank", "sentence": "The river flooded the bank."},
-     "context_provider_unavailable"),
-])
-def test_reserved_provider_routes_are_explicitly_unavailable(client, path, body, code):
-    response = client.post(f"/api/v1/integrations/{path}", json=body)
-    assert response.status_code == 501
-    assert response.json()["detail"]["code"] == code
+def test_context_explanation_requires_provider(client, monkeypatch):
+    class Unconfigured:
+        configured = False
+
+    monkeypatch.setattr(integrations, "get_ai_provider", lambda *_: Unconfigured())
+    response = client.post("/api/v1/integrations/ai/context-explanation", json={
+        "surface": "bank", "sentence": "The river flooded the bank."
+    })
+    assert response.status_code == 503
+    assert response.json()["detail"]["code"] == "context_provider_unavailable"
+
+
+def test_context_explanation_uses_provider_and_validates_output(client, monkeypatch):
+    class Provider:
+        configured = True
+
+        def generate_json(self, instructions, payload):
+            assert payload["surface"] == "bank"
+            return {"gloss": "河岸", "explanation": "指河边的土地。", "example": None}
+
+    monkeypatch.setattr(integrations, "get_ai_provider", lambda *_: Provider())
+    response = client.post("/api/v1/integrations/ai/context-explanation", json={
+        "surface": "bank", "sentence": "The river flooded the bank."
+    })
+    assert response.status_code == 200
+    assert response.json()["gloss"] == "河岸"
 
 
 def test_reader_can_request_local_sentence_help_only(client, monkeypatch):

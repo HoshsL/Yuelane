@@ -8,7 +8,7 @@
 
 ## 外部能力契约
 
-网页链接导入和文章来源预览已接入；AI 语境解释在连接相应服务前仍返回 `501` 和结构化 `detail.code`、`detail.message`。URL 参数接受 HTTP 或 HTTPS。
+网页链接导入和文章来源预览已接入。AI 语境解释使用当前档案或服务端配置的 AI 服务；未配置、请求失败或返回格式无效时返回 `503` 和结构化错误。URL 参数接受 HTTP 或 HTTPS。
 
 | 路径（均为 `POST`） | 请求 | 成功响应 |
 | --- | --- | --- |
@@ -762,8 +762,7 @@
 
 ## 尚未实现
 
-- AI 语境释义；本模块的词义判定完全基于本地词典，不依赖在线模型。
-- ECDICT 词库文件需要本地导入，不随版本控制分发：
+- 完整 ECDICT 词库文件需要本地导入；内置高频词典随仓库分发：
   `python scripts/import_ecdict.py <stardict.csv> --target data/ecdict.db`，
   并通过 `YUELANE_ECDICT_PATH` 配置。
 - 兴趣匹配：`echo/candidates` 目前只接受 `target_difficulty`，用户画像与主题偏好尚未接入。
