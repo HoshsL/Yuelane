@@ -208,6 +208,7 @@ export const resolveWord = (sentence: string, surface: string) =>
 export function listVocabulary(filters: {
   scope?: string;
   query?: string;
+  source?: string;
   sort?: string;
   limit?: number;
   offset?: number;
@@ -215,6 +216,7 @@ export function listVocabulary(filters: {
   const params = new URLSearchParams();
   if (filters.scope && filters.scope !== "all") params.set("scope", filters.scope);
   if (filters.query) params.set("q", filters.query);
+  if (filters.source) params.set("source", filters.source);
   if (filters.sort) params.set("sort", filters.sort);
   if (filters.limit) params.set("limit", String(filters.limit));
   if (filters.offset) params.set("offset", String(filters.offset));

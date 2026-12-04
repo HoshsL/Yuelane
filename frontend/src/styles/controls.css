@@ -231,3 +231,11 @@
 
 .pagination { display: flex; flex-wrap: wrap; gap: var(--yl-space-3); margin-top: var(--yl-space-6); }
 .pagination[data-align="center"] { justify-content: center; }
+
+.pagination-status {
+  align-self: center;
+  min-inline-size: 6rem;
+  color: var(--yl-text-secondary);
+  font-size: var(--yl-text-caption-size);
+  text-align: center;
+}

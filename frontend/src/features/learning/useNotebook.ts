@@ -8,8 +8,10 @@ const SEARCH_DELAY = 220;
 export type NotebookQuery = {
   scope: string;
   query: string;
+  source: string;
   sort: string;
   limit: number;
+  offset: number;
 };
 
 export function useNotebook(enabled: boolean, filters: NotebookQuery) {
@@ -18,14 +20,14 @@ export function useNotebook(enabled: boolean, filters: NotebookQuery) {
   const [error, setError] = useState("");
   const [version, setVersion] = useState(0);
 
-  const { scope, query, sort, limit } = filters;
+  const { scope, query, source, sort, limit, offset } = filters;
 
   useEffect(() => {
     if (!enabled) return;
     let active = true;
     setLoading(true);
     const timer = window.setTimeout(() => {
-      listVocabulary({ scope, query, sort, limit })
+      listVocabulary({ scope, query, source, sort, limit, offset })
         .then((result) => {
           if (!active) return;
           setPage(result);
@@ -44,7 +46,7 @@ export function useNotebook(enabled: boolean, filters: NotebookQuery) {
       active = false;
       window.clearTimeout(timer);
     };
-  }, [enabled, scope, query, sort, limit, version]);
+  }, [enabled, scope, query, source, sort, limit, offset, version]);
 
   const refresh = useCallback(() => setVersion((count) => count + 1), []);
 

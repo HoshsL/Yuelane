@@ -559,7 +559,7 @@
 
 ### `GET /vocabulary`
 
-查询参数：`scope` 取 `all`、`learning`、`mastered`、`due`；`q` 匹配词形、释义、原文语境与来源标题；`sort` 取 `recent` 或 `alphabetical`；`limit` 取 1–60；`offset` 用于分页。
+查询参数：`scope` 取 `all`、`learning`、`mastered`、`due`；`q` 匹配词形、释义、原文语境与来源标题；`source` 按来源标题精确筛选，与分页、总数统计一致；`sort` 取 `recent` 或 `alphabetical`；`limit` 取 1–60；`offset` 用于分页。
 
 ```json
 {
