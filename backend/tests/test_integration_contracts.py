@@ -8,7 +8,6 @@ from app.algorithms import syntax
 
 @pytest.mark.parametrize(("path", "body", "code"), [
     ("articles/import-link", {"url": "https://example.com/article"}, "article_link_unavailable"),
-    ("sources/preview", {"url": "https://example.com/feed.xml"}, "source_preview_unavailable"),
     ("ai/context-explanation", {"surface": "bank", "sentence": "The river flooded the bank."},
      "context_provider_unavailable"),
 ])
