@@ -17,6 +17,7 @@ export type FeedSetting = {
 export type StudyGoals = {
   daily_minutes: number;
   daily_words: number;
+  daily_articles: number;
   reminder_enabled: boolean;
   reminder_time: string;
 };

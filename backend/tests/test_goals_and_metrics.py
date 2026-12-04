@@ -10,6 +10,7 @@ def test_profile_goals_are_persisted_and_returned(client):
             "goals": {
                 "daily_minutes": 15,
                 "daily_words": 3,
+                "daily_articles": 2,
                 "reminder_enabled": True,
                 "reminder_time": "20:30",
             }
@@ -18,6 +19,7 @@ def test_profile_goals_are_persisted_and_returned(client):
     assert response.status_code == 200
     goals = response.json()["goals"]
     assert goals["daily_minutes"] == 15
+    assert goals["daily_articles"] == 2
     assert goals["reminder_time"] == "20:30"
 
     assert client.get("/api/v1/users/me").json()["goals"] == goals
@@ -38,7 +40,9 @@ def test_report_exposes_streak_density_speed_and_interruptions(client):
         json={"sense_key": "address#v#deal_with", "context": "address the problem"},
     ).json()
     today = date.today().isoformat()
-    client.patch("/api/v1/users/me", json={"goals": {"daily_minutes": 1}})
+    client.patch("/api/v1/users/me", json={
+        "goals": {"daily_minutes": 1, "daily_words": 1, "daily_articles": 1}
+    })
 
     assert client.post(
         "/api/v1/insights/reading-time",
@@ -68,3 +72,6 @@ def test_report_exposes_streak_density_speed_and_interruptions(client):
     assert today_stat["lookups"] == 1
     assert today_stat["interruptions"] == 1
     assert today_stat["words_read"] > 0
+
+    client.patch("/api/v1/users/me", json={"goals": {"daily_words": 100}})
+    assert client.get("/api/v1/insights/report").json()["goal_met_days"] == 0

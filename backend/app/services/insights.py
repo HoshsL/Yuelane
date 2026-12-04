@@ -174,7 +174,10 @@ def build_report(
         goals=goals,
         streak_days=_streak(ordered, anchor),
         goal_met_days=sum(
-            1 for day in ordered[-30:] if day.minutes >= goals.daily_minutes
+            1 for day in ordered[-30:]
+            if day.minutes >= goals.daily_minutes
+            and day.words >= goals.daily_words
+            and len(day.article_ids) >= goals.daily_articles
         ),
         lookup_density=_lookup_density(ordered),
         reading_speed_trend=[

@@ -1,17 +1,35 @@
 import { Tabs } from "../../components/Tabs";
-import { useMemo, useState } from "react";
-import { Button, Checkbox, Input } from "../../components/Controls";
+import { useEffect, useMemo, useState } from "react";
+import { Checkbox, Input } from "../../components/Controls";
 import { useToast } from "../../components/Toast";
+import { localDay } from "../../lib/learning";
 import { updateMe } from "../../lib/users";
 import type { StudyGoals } from "../../lib/users";
-import type { StudyReport } from "./types";
+import type { StudyReport, StudyDay } from "./types";
 import { StudyEmpty, StudyLoading, StudyPage } from "../../components/StudyPage";
 import { AbilityRadar } from "./AbilityRadar";
 import { StudyCalendar } from "./StudyCalendar";
 import { ReadingTrend } from "./ReadingTrend";
 import { PracticeEvidence } from "../practice/PracticeEvidence";
+import { GoalRings } from "./GoalRings";
+import { GoalCalendar } from "./GoalCalendar";
+import { SpeedTrendChart } from "./SpeedTrendChart";
+import { closedRings, dayProgress, goalRings } from "./goalProgress";
+import type { GoalKey } from "./goalProgress";
 
 const ranges = [{ label: "近 7 天", length: 7 }, { label: "近 30 天", length: 30 }, { label: "全部", length: 182 }];
+
+function readFlag(key: string) {
+  try { return window.localStorage.getItem(key) === "1"; } catch { return false; }
+}
+
+function writeFlag(key: string) {
+  try { window.localStorage.setItem(key, "1"); } catch { /* 存储不可用时仅跳过去重 */ }
+}
+
+function pad(value: number) {
+  return String(value).padStart(2, "0");
+}
 
 export function Reports({ data, loading, theme }: { data: StudyReport | null; loading: boolean; theme: "light" | "dark" }) {
   const [period, setPeriod] = useState(1);
@@ -22,10 +40,44 @@ export function Reports({ data, loading, theme }: { data: StudyReport | null; lo
   return <ReportBody data={data} period={period} setPeriod={setPeriod} theme={theme} />;
 }
 
-function GoalsEditor({ initial, streak, met }: { initial: StudyGoals; streak: number; met: number }) {
+function GoalsEditor({ initial, streak, met, days }: {
+  initial: StudyGoals; streak: number; met: number; days: StudyDay[];
+}) {
   const notify = useToast();
   const [goals, setGoals] = useState(initial);
   const [busy, setBusy] = useState(false);
+  const today = localDay(new Date());
+  const progress = dayProgress(days.find((day) => day.date === today));
+  const rings = goalRings(progress, goals);
+  const closed = closedRings(rings) === 3;
+
+  useEffect(() => {
+    if (!closed) return;
+    const key = `yuelane:goal-closed:${today}`;
+    if (readFlag(key)) return;
+    writeFlag(key);
+    notify("今日三项目标已达成，三环闭合。", "success");
+  }, [closed, today, notify]);
+
+  useEffect(() => {
+    if (!goals.reminder_enabled) return;
+    const check = () => {
+      const now = new Date();
+      if (`${pad(now.getHours())}:${pad(now.getMinutes())}` !== goals.reminder_time) return;
+      const key = `yuelane:goal-reminder:${localDay(now)}`;
+      if (readFlag(key)) return;
+      writeFlag(key);
+      notify("阅读提醒：该完成今日目标了。", "info");
+    };
+    check();
+    const timer = window.setInterval(check, 30_000);
+    return () => window.clearInterval(timer);
+  }, [goals.reminder_enabled, goals.reminder_time, notify]);
+
+  function changeGoal(key: GoalKey, value: number) {
+    const field = key === "minutes" ? "daily_minutes" : key === "words" ? "daily_words" : "daily_articles";
+    setGoals((current) => ({ ...current, [field]: Math.max(1, Math.round(value || 1)) }));
+  }
 
   async function save() {
     if (busy) return;
@@ -42,17 +94,17 @@ function GoalsEditor({ initial, streak, met }: { initial: StudyGoals; streak: nu
 
   return <section className="report-band goals-editor" aria-labelledby="goals-heading">
     <div className="section-heading"><h2 className="section-title" id="goals-heading">每日目标</h2>
-      <small className="muted">连续 {streak} 天 · 近 30 天达标 {met} 天</small></div>
-    <div className="goals-fields">
-      <label>阅读分钟<Input type="number" min={1} max={240} value={goals.daily_minutes}
-        onChange={(event) => setGoals({ ...goals, daily_minutes: Number(event.target.value) })} /></label>
-      <label>新增词汇<Input type="number" min={1} max={100} value={goals.daily_words}
-        onChange={(event) => setGoals({ ...goals, daily_words: Number(event.target.value) })} /></label>
+      <small className="muted">连续 {streak} 天 · 近 30 天三环闭合 {met} 天</small></div>
+    <div className="goals-content">
+      <GoalRings goals={goals} progress={progress} onChange={changeGoal}
+        onSave={() => void save()} busy={busy} />
+      <GoalCalendar days={days} goals={goals} />
+    </div>
+    <div className="goals-reminder">
       <label>提醒时间<Input type="time" value={goals.reminder_time}
         onChange={(event) => setGoals({ ...goals, reminder_time: event.target.value })} /></label>
       <Checkbox checked={goals.reminder_enabled}
         onChange={(event) => setGoals({ ...goals, reminder_enabled: event.target.checked })}>开启提醒</Checkbox>
-      <Button variant="primary" busy={busy} disabled={busy} onClick={() => void save()}>保存目标</Button>
     </div>
   </section>;
 }
@@ -86,14 +138,11 @@ function ReportBody({ data, period, setPeriod, theme }: {
         <AbilityRadar skills={data.skills} />
       </section>
     </div>
-    <GoalsEditor initial={data.goals} streak={data.streak_days} met={data.goal_met_days} />
+    <GoalsEditor initial={data.goals} streak={data.streak_days} met={data.goal_met_days} days={data.days} />
     {data.reading_speed_trend.length > 0 && <section className="report-band" aria-labelledby="speed-heading">
       <div className="section-heading"><h2 className="section-title" id="speed-heading">阅读速度趋势</h2>
         <small className="muted">词 / 分钟</small></div>
-      <ul className="speed-trend">
-        {data.reading_speed_trend.slice(-7).map((point) =>
-          <li key={point.date}><span>{point.date.slice(5)}</span><strong>{point.wpm}</strong></li>)}
-      </ul>
+      <SpeedTrendChart points={data.reading_speed_trend.slice(-7)} />
     </section>}
     <PracticeEvidence from={shown[0]?.date} />
     <ReadingTrend days={shown} theme={theme} />

@@ -29,6 +29,7 @@ class StudyGoals(BaseModel):
 
     daily_minutes: int = Field(default=20, ge=1, le=240)
     daily_words: int = Field(default=5, ge=1, le=100)
+    daily_articles: int = Field(default=1, ge=1, le=20)
     reminder_enabled: bool = False
     reminder_time: str = Field(default="09:00", pattern=r"^([01]\d|2[0-3]):[0-5]\d$")
 

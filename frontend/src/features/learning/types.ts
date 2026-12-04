@@ -29,7 +29,7 @@ export type StudyReport = {
   forecast?: number[];
   total_cards: number;
   due_today: number;
-  goals: { daily_minutes: number; daily_words: number; reminder_enabled: boolean; reminder_time: string };
+  goals: { daily_minutes: number; daily_words: number; daily_articles: number; reminder_enabled: boolean; reminder_time: string };
   streak_days: number;
   goal_met_days: number;
   lookup_density: number;
