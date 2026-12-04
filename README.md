@@ -159,6 +159,8 @@ YUELANE_AI_MODEL=model-name
 
 密钥只由后端读取。简化阅读会校验 AI 输出是否覆盖全部原句并保留全部数字；校验失败时提示重试。
 
+也可以使用本机运行的 OpenAI 兼容服务。Windows NVIDIA GPU 用户可从 [llama.cpp 官方发行页](https://github.com/ggml-org/llama.cpp/releases)下载匹配的 CUDA 13 程序和运行库，将它们分别解压到 `data/local-ai/runtime` 和 `data/local-ai/cuda`；将 [Qwen3.5-4B Q4_K_M](https://huggingface.co/ggml-org/Qwen3.5-4B-GGUF) 模型文件放到 `data/local-ai/`。在 `.env` 中设置 `YUELANE_AI_BASE_URL=http://127.0.0.1:18080/v1`、独立随机的 `YUELANE_AI_API_KEY`、`YUELANE_AI_MODEL=qwen3.5-4b` 及 `YUELANE_AI_TIMEOUT_SECONDS=120`，然后执行 `./scripts/start-local-ai.ps1`。脚本仅绑定回环地址并使用配置的密钥。模型和运行程序存放在本地数据目录，不纳入 Git。
+
 LexiDNA 的词义判定不依赖在线模型，词典按三层取用：
 
 1. **手写种子义项**——8 个常用词根、17 条义项，带人工撰写的辨义线索，判定质量最高，优先回答；
