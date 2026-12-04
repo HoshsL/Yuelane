@@ -12,7 +12,6 @@ import { Reports } from "../features/learning/Reports";
 import { Review, ReviewSession } from "../features/learning/Review";
 import { Vocabulary } from "../features/learning/Vocabulary";
 import { ImportDialog } from "../features/library/LibraryDialogs";
-import { LabsWorkspace } from "../features/labs/LabsWorkspace";
 import { Reader, ReaderState } from "../features/reader/Reader";
 import { Practice } from "../features/practice/Practice";
 import { TrainingPage } from "../features/training/TrainingPage";
@@ -258,7 +257,7 @@ function ProfileApp({ entry, onSwitch, onExhausted }: {
   }, [canLoad, id, article, readingError, retry]);
 
   useEffect(() => {
-    const extraTitles: Record<string, string> = { "/labs": "学习实验室", "/practice": "阅读练习", "/training": "训练", "/admin": "账户管理" };
+    const extraTitles: Record<string, string> = { "/practice": "阅读练习", "/training": "训练", "/admin": "账户管理" };
     const title = extraTitles[navigation.path]
       ? extraTitles[navigation.path]
       : article?.title ?? (id ? "阅读" : navigation.path === "/review/session" ? "复习会话"
@@ -388,7 +387,7 @@ function ProfileApp({ entry, onSwitch, onExhausted }: {
 
   return (
     <div onClick={follow} id="route-view">
-      {navigation.path === "/labs" ? <LabsWorkspace /> : id ? article
+      {id ? article
         ? <Reader key={id} article={article} settings={settings} setSettings={updateSettings} onBack={back}
             onBookmark={() => void bookmark(article)} isBookmarking={isBookmarking} />
         : <ReaderState onBack={back} error={readingError} onRetry={() => { setReadError(undefined); setRetry((count) => count + 1); }} />
