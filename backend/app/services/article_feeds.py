@@ -1,5 +1,7 @@
 """Import full-text RSS and Atom entries from configured publication feeds."""
 
+import ipaddress
+import socket
 from html.parser import HTMLParser
 from urllib.parse import urljoin, urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
@@ -21,6 +23,33 @@ MEDIA = "{http://search.yahoo.com/mrss/}"
 MAX_FEED_BYTES = 2 * 1024 * 1024
 MAX_ENTRIES = 20
 MAX_COVER_BYTES = 2048
+
+
+class BlockedSourceError(ValueError):
+    """A user-supplied source points somewhere the server must not fetch."""
+
+
+def _ensure_public_url(url: str) -> None:
+    """Reject addresses that would make the server reach its own network.
+
+    A subscriber can type any URL, so resolving the host and checking every
+    address is the only way to keep loopback, private and link-local targets out
+    of reach.
+    """
+    parts = urlsplit(url)
+    if parts.scheme not in {"http", "https"} or not parts.hostname:
+        raise BlockedSourceError("仅支持 http 或 https 地址")
+    if parts.username or parts.password:
+        raise BlockedSourceError("地址中不能包含用户名或密码")
+    try:
+        infos = socket.getaddrinfo(parts.hostname, None)
+    except OSError as error:
+        raise BlockedSourceError("无法解析该地址的域名") from error
+    for info in infos:
+        address = ipaddress.ip_address(info[4][0])
+        if (address.is_private or address.is_loopback or address.is_link_local
+                or address.is_reserved or address.is_multicast):
+            raise BlockedSourceError("该地址指向内网或保留地址，无法抓取")
 
 # urllib identifies itself as "Python-urllib/x.y", which several publishers block
 # outright. The compatible-bot form is the polite convention: it identifies the
@@ -140,6 +169,37 @@ def _fetch_feed(url: str) -> str:
     if len(payload) > MAX_FEED_BYTES:
         raise ValueError("Feed exceeded the maximum size")
     return payload.decode("utf-8-sig")
+
+
+def preview_feed(url: str) -> tuple[str, int]:
+    """Validate a reader-supplied feed URL and describe it.
+
+    Returns the publication title and the number of entries found. Nothing is
+    stored: the caller shows the result so the reader can decide whether to
+    subscribe.
+    """
+    _ensure_public_url(url)
+    payload = _fetch_feed(url)
+    if "<!DOCTYPE" in payload.upper():
+        raise ValueError("不支持包含文档类型声明的内容")
+    try:
+        root = ET.fromstring(payload)
+    except ET.ParseError as error:
+        raise ValueError("该地址不是可解析的 RSS 或 Atom 源") from error
+
+    if root.tag == f"{ATOM}feed":
+        title = (root.findtext(f"{ATOM}title") or "").strip()
+        entries = root.findall(f"{ATOM}entry")
+    else:
+        channel = root.find("channel")
+        if channel is None:
+            raise ValueError("该地址不是 RSS 或 Atom 源")
+        title = (channel.findtext("title") or "").strip()
+        entries = channel.findall("item")
+
+    if not entries:
+        raise ValueError("该源没有可用条目")
+    return title or (urlsplit(url).hostname or "自定义来源"), len(entries)
 
 
 def _feed_articles(feed: OnlineFeed) -> list[Article]:
