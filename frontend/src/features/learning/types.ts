@@ -1,3 +1,5 @@
+import type { ReportSkill } from "../../lib/learning";
+
 export type StudyDay = {
   date: string;
   minutes: number;
@@ -20,12 +22,10 @@ export type StudyArticle = {
   cover?: string;
 };
 
-export type Skill = { label: string; score: number; hint?: string };
-
 export type StudyReport = {
   days: StudyDay[];
   articles: StudyArticle[];
-  skills: Skill[];
+  skills: ReportSkill[];
   forecast?: number[];
   total_cards: number;
   due_today: number;

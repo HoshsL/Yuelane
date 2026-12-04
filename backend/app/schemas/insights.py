@@ -57,6 +57,7 @@ class SkillOut(BaseModel):
     label: str
     score: int
     hint: str
+    has_sample: bool
 
 
 class SpeedPointOut(BaseModel):

@@ -508,20 +508,15 @@
 .radar-stop-start { stop-color: var(--yl-chart-fill-top); }
 .radar-stop-end { stop-color: var(--yl-chart-fill-bottom); }
 .radar-tick { fill: var(--yl-text-secondary); font: 10px/1 var(--yl-font-sans); font-variant-numeric: tabular-nums; }
-.radar-shape polygon { stroke: var(--yl-chart-1); stroke-width: 2; stroke-linejoin: round; }
-.radar-center { fill: var(--yl-text-secondary); }
-.radar-interaction { cursor: pointer; outline: none; }
-.radar-hit { fill: transparent; }
+.radar-shape { stroke: var(--yl-chart-1); stroke-width: 2; stroke-linejoin: round; }
+.radar-interaction { cursor: pointer; }
+.radar-hit { stroke: transparent; stroke-width: 26; }
 .radar-point {
   fill: var(--yl-chart-1);
   stroke: var(--yl-surface-raised);
   stroke-width: 1.5;
-  transform-box: fill-box;
-  transform-origin: center;
-  transition: transform var(--yl-motion-enter), stroke var(--yl-motion-enter), opacity var(--yl-motion-enter);
 }
-.radar-interaction[data-active] .radar-point { transform: scale(1.35); }
-.radar-interaction:focus-visible .radar-point { stroke: var(--yl-focus-ring); stroke-width: 3; }
+.radar-point-active { stroke-width: 2.5; pointer-events: none; }
 .radar-axis-label {
   fill: var(--yl-text-secondary);
   font: var(--yl-text-body-s-size) var(--yl-font-sans);
@@ -537,26 +532,9 @@
   background: var(--yl-surface-subtle);
   color: var(--yl-text-secondary);
   font-size: var(--yl-text-caption-size);
-  white-space: nowrap;
-}
-.radar-tooltip {
-  position: absolute;
-  z-index: var(--yl-z-popover);
-  padding: 2px var(--yl-space-2);
-  border: 1px solid var(--yl-border-default);
-  border-radius: var(--yl-radius-sm);
-  background: var(--yl-surface-raised);
-  box-shadow: var(--yl-shadow-3);
-  color: var(--yl-text-primary);
-  font-size: var(--yl-text-caption-size);
-  font-variant-numeric: tabular-nums;
   pointer-events: none;
   white-space: nowrap;
-  transform: translate(-50%, calc(-100% - 8px));
 }
-.radar-tooltip[data-axis="0"] { transform: translate(-50%, 8px); }
-.radar-tooltip[data-axis="1"] { transform: translate(0, -50%); }
-.radar-tooltip[data-axis="3"] { transform: translate(-100%, -50%); }
 .radar-scores { min-inline-size: 0; margin: 0; }
 .radar-score-head {
   display: flex;
@@ -570,11 +548,12 @@
 .radar-score-row { border-bottom: 1px solid var(--yl-border-subtle); }
 .radar-score-trigger {
   display: grid;
-  grid-template-columns: 2.5rem minmax(0, 1fr) minmax(4.5rem, auto);
-  grid-template-areas: "index name value" ". track track";
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: "name value" "track track";
   align-items: center;
   gap: var(--yl-space-2);
   inline-size: 100%;
+  min-block-size: 44px;
   padding: var(--yl-space-3) var(--yl-space-2);
   border: 0;
   background: transparent;
@@ -582,16 +561,8 @@
   text-align: start;
   transition: background-color var(--yl-motion-enter);
 }
-.radar-score-trigger:hover:not(:disabled) { background: var(--yl-surface-hover); }
 .radar-score-row[data-active] .radar-score-trigger { background: var(--yl-surface-hover); }
 .radar-score-trigger:focus-visible { outline: var(--yl-focus-width) solid var(--yl-focus-ring); outline-offset: -2px; }
-.radar-score-trigger:disabled { cursor: default; }
-.radar-score-index {
-  grid-area: index;
-  color: var(--yl-text-secondary);
-  font-size: var(--yl-text-caption-size);
-  font-variant-numeric: tabular-nums;
-}
 .radar-score-name { grid-area: name; font-size: var(--yl-text-body-s-size); }
 .radar-score-value {
   grid-area: value;
@@ -622,8 +593,9 @@
   transition: background-color var(--yl-motion-enter);
 }
 .radar-score-row[data-active] .radar-score-fill { background: var(--yl-action-primary); }
-.ability-radar figcaption {
-  grid-column: 1 / -1;
+.radar-detail {
+  min-block-size: 2lh;
+  padding: var(--yl-space-2);
   color: var(--yl-text-secondary);
   font-size: var(--yl-text-caption-size);
   line-height: var(--yl-text-caption-lh);
@@ -765,35 +737,44 @@
   margin-block-start: var(--yl-space-4);
 }
 .goal-rings-layout { display: flex; flex-wrap: wrap; align-items: center; gap: var(--yl-space-6); }
-.goal-rings-dial svg { inline-size: min(10rem, 100%); block-size: auto; }
+.goal-rings-dial { flex: 0 1 10rem; }
+.goal-rings-dial svg { display: block; inline-size: 100%; block-size: auto; }
+.goal-ring-interaction { cursor: pointer; }
+.goal-ring-interaction[data-muted] .goal-ring-value { opacity: .4; }
+.goal-ring-hit { fill: none; stroke: transparent; stroke-width: 14; pointer-events: stroke; }
 .goal-ring-track { fill: none; stroke: var(--yl-border-subtle); stroke-width: 10; }
 .goal-ring-value {
   fill: none;
+  stroke: var(--ring-color);
   stroke-width: 10;
   stroke-linecap: round;
-  transition: stroke-dashoffset var(--yl-motion-enter), opacity var(--yl-motion-enter);
+  transition: opacity var(--yl-motion-enter);
 }
-.goal-rings-dial g:nth-child(1) .goal-ring-value { stroke: var(--yl-chart-1); }
-.goal-rings-dial g:nth-child(2) .goal-ring-value { stroke: var(--yl-chart-2); }
-.goal-rings-dial g:nth-child(3) .goal-ring-value { stroke: var(--yl-chart-3); }
+.goal-rings-layout [data-ring="0"] { --ring-color: var(--yl-chart-1); }
+.goal-rings-layout [data-ring="1"] { --ring-color: var(--yl-chart-2); }
+.goal-rings-layout [data-ring="2"] { --ring-color: var(--yl-chart-3); }
+.goal-ring-count, .goal-ring-caption { pointer-events: none; }
 .goal-ring-count {
   fill: var(--yl-text-primary);
-  font: 500 var(--yl-text-h2-size)/1 var(--yl-font-serif);
+  font: var(--yl-weight-medium) 16px/1 var(--yl-font-serif);
   font-variant-numeric: tabular-nums;
 }
+.goal-ring-caption { fill: var(--yl-text-secondary); font: 9px/1 var(--yl-font-sans); }
 .goal-ring-list { display: grid; flex: 1 1 12rem; gap: var(--yl-space-2); }
 .goal-ring-row {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto 4.5rem;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
+  min-block-size: 44px;
   gap: var(--yl-space-2);
+  padding-inline: var(--yl-space-2);
+  border-radius: var(--yl-radius-sm);
   font-size: var(--yl-text-body-s-size);
 }
-.goal-ring-dot { inline-size: 8px; block-size: 8px; border-radius: 50%; background: var(--yl-chart-1); }
-.goal-ring-row[data-ring="1"] .goal-ring-dot { background: var(--yl-chart-2); }
-.goal-ring-row[data-ring="2"] .goal-ring-dot { background: var(--yl-chart-3); }
+.goal-ring-row[data-active] { background: var(--yl-surface-hover); }
+.goal-ring-dot { inline-size: 8px; block-size: 8px; border-radius: 50%; background: var(--ring-color); }
 .goal-ring-reading { color: var(--yl-text-secondary); font-variant-numeric: tabular-nums; }
-.goal-ring-target.input { min-block-size: var(--yl-input-height-sm); padding-block: var(--yl-space-1); text-align: end; font-variant-numeric: tabular-nums; }
+.goal-ring-reading strong { color: var(--yl-text-primary); }
 
 .goal-calendar .section-heading { margin-block-end: var(--yl-space-2); }
 .goal-calendar-weekdays, .goal-calendar-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: var(--yl-space-1); }
@@ -810,26 +791,44 @@
 .goal-calendar-legend i[data-state="closed"] { background: var(--yl-chart-1); }
 .goal-calendar-detail { display: flex; flex-wrap: wrap; gap: var(--yl-space-2); margin-block-start: var(--yl-space-3); padding-block-start: var(--yl-space-2); border-block-start: 1px solid var(--yl-border-subtle); color: var(--yl-text-secondary); font-size: var(--yl-text-caption-size); }
 
-.goals-reminder { display: flex; flex-wrap: wrap; align-items: center; gap: var(--yl-space-4); margin-block-start: var(--yl-space-4); padding-block-start: var(--yl-space-4); border-block-start: 1px solid var(--yl-border-subtle); }
-.goals-reminder label { display: flex; align-items: center; gap: var(--yl-space-2); font-size: var(--yl-text-body-s-size); }
-.goals-reminder .input { inline-size: 8rem; }
-
-.speed-chart svg { display: block; inline-size: 100%; block-size: auto; margin-block-start: var(--yl-space-3); }
+.speed-chart-readout {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: baseline;
+  gap: var(--yl-space-2) var(--yl-space-3);
+  color: var(--yl-text-secondary);
+  font-size: var(--yl-text-body-s-size);
+  font-variant-numeric: tabular-nums;
+}
+.speed-chart-readout strong { color: var(--yl-text-primary); font-size: var(--yl-text-body-l-size); }
+.speed-chart-plot { position: relative; }
+.speed-chart svg { display: block; inline-size: 100%; block-size: auto; }
 .speed-chart-grid { stroke: var(--yl-chart-grid); stroke-width: 1; }
 .speed-chart-axis { fill: var(--yl-text-secondary); font-size: var(--yl-text-caption-size); }
 .speed-chart-stop-top { stop-color: var(--yl-chart-fill-top); }
 .speed-chart-stop-bottom { stop-color: var(--yl-chart-fill-bottom); }
 .speed-chart-line { fill: none; stroke: var(--yl-chart-1); stroke-width: 2; stroke-linecap: round; }
 .speed-chart-point { fill: var(--yl-chart-1); stroke: var(--yl-surface-raised); stroke-width: 2; }
+.speed-chart-point[data-active] { stroke-width: 2.5; }
+.speed-chart-guide { stroke: var(--yl-chart-1); stroke-width: 1; stroke-dasharray: 4 4; }
+.speed-chart-targets { position: absolute; inset: 10% 0 15.5%; pointer-events: none; }
+.speed-chart-target {
+  position: absolute;
+  inset-block: 0;
+  border-radius: var(--yl-radius-sm);
+  pointer-events: auto;
+}
+.speed-chart-target:focus-visible { outline-offset: -2px; }
 
 @media (max-width: 1023px) {
   .goals-content { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 640px) {
   .goal-rings-layout { justify-content: center; }
-  .goal-ring-row { grid-template-columns: auto minmax(0, 1fr) auto; }
-  .goal-ring-row .goal-ring-target { grid-column: 2 / -1; justify-self: end; }
+  .speed-chart-axis { font-size: 22px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .training-panel, .review-reason { animation: none; }
+  .goal-ring-value, .radar-axis, .radar-axis-label, .radar-score-trigger, .radar-score-fill { transition: none; }
 }

@@ -82,7 +82,7 @@ def report(
             for article in built.articles
         ],
         skills=[
-            SkillOut(label=skill.label, score=skill.score, hint=skill.hint)
+            SkillOut(label=skill.label, score=skill.score, hint=skill.hint, has_sample=skill.has_sample)
             for skill in built.skills
         ],
         forecast=built.forecast,

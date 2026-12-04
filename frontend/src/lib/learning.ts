@@ -116,7 +116,7 @@ export type ReportDay = {
   article_ids: number[];
 };
 
-export type ReportSkill = { label: string; score: number; hint: string };
+export type ReportSkill = { label: string; score: number; hint: string; has_sample?: boolean };
 
 export type RecentArticle = {
   id: number;

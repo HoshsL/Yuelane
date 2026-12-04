@@ -63,6 +63,7 @@ class Skill:
     label: str
     score: int
     hint: str
+    has_sample: bool
 
 
 @dataclass
@@ -267,21 +268,25 @@ def _skills(session: Session, *, user_id: int, days: list[DayStat]) -> list[Skil
             label="词汇广度",
             score=round(100 * mastered / total) if total else 0,
             hint=f"{mastered} / {total} 个词已稳定记住",
+            has_sample=total > 0,
         ),
         Skill(
             label="记忆保持",
             score=round(100 * retained / reviewed) if reviewed else 0,
             hint=f"近 30 天 {reviewed} 次复习中记得 {retained} 次",
+            has_sample=reviewed > 0,
         ),
         Skill(
             label="阅读投入",
             score=round(100 * active_days / RETENTION_WINDOW_DAYS),
             hint=f"近 30 天有 {active_days} 天在读",
+            has_sample=active_days > 0,
         ),
         Skill(
             label="语境完整",
             score=round(100 * with_context / total) if total else 0,
             hint=f"{with_context} / {total} 个词保留了原文语境",
+            has_sample=total > 0,
         ),
     ]
 

@@ -16,12 +16,14 @@ export function GoalCalendar({ days, goals }: { days: StudyDay[]; goals: StudyGo
   const [selected, setSelected] = useState<string>();
   const byDate = new Map(days.map((day) => [day.date, day]));
   const today = new Date();
-  const monday = shift(today, -((today.getDay() + 6) % 7));
+  const todayKey = localDay(today);
+  const weekStart = (today.getDay() + 6) % 7;
+  const firstMonday = shift(today, -28 - weekStart);
   const cells = Array.from({ length: 35 }, (_, index) => {
-    const date = shift(monday, index);
+    const date = shift(firstMonday, index);
     const key = localDay(date);
     const rings = goalRings(dayProgress(byDate.get(key)), goals);
-    return { key, rings, closed: closedRings(rings), future: key > localDay(today) };
+    return { key, rings, closed: closedRings(rings), future: key > todayKey };
   });
   const chosen = cells.find((cell) => cell.key === selected);
 
@@ -33,7 +35,7 @@ export function GoalCalendar({ days, goals }: { days: StudyDay[]; goals: StudyGo
     <div className="goal-calendar-weekdays" aria-hidden="true">
       {["一", "二", "三", "四", "五", "六", "日"].map((label) => <span key={label}>{label}</span>)}
     </div>
-    <div className="goal-calendar-grid" role="group" aria-label="最近五行的三环闭合情况">
+    <div className="goal-calendar-grid" role="group" aria-label="近五周的三环闭合情况">
       {cells.map((cell) => <SurfaceButton key={cell.key} type="button"
         className="goal-calendar-cell" disabled={cell.future}
         data-closed={cell.closed === 3 || undefined}
