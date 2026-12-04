@@ -1,11 +1,9 @@
 import { Tabs } from "../../components/Tabs";
 import { useMemo, useState } from "react";
-import { ArrowUpRight, BookOpen } from "lucide-react";
-import { Button, Checkbox, Icon, Input } from "../../components/Controls";
+import { Button, Checkbox, Input } from "../../components/Controls";
 import { useToast } from "../../components/Toast";
 import { updateMe } from "../../lib/users";
 import type { StudyGoals } from "../../lib/users";
-import { articleHref } from "../../lib/articles";
 import type { StudyReport } from "./types";
 import { StudyEmpty, StudyLoading, StudyPage } from "../../components/StudyPage";
 import { AbilityRadar } from "./AbilityRadar";
@@ -99,15 +97,5 @@ function ReportBody({ data, period, setPeriod, theme }: {
       </section>
     </div>
     <ReadingTrend days={shown} theme={theme} />
-    {data.articles.length > 0 && <section className="report-band" aria-labelledby="recent-heading"><h2 className="section-title" id="recent-heading">最近阅读</h2>
-      <ul className="report-recent">{data.articles.slice(0, 5).map((article) => <li key={article.id}>
-        <a href={articleHref(article.id)}>
-          {article.cover ? <img src={article.cover} alt="" width={48} height={64} loading="lazy" /> : <span className="recent-cover"><Icon icon={BookOpen} size={20} /></span>}
-          <span><strong lang="en">{article.title}</strong>
-            <small>{[article.source, article.date.slice(5), article.progress === 100 ? "已读完" : "已读 " + article.progress + "%"].filter(Boolean).join(" · ")}</small></span>
-          <Icon icon={ArrowUpRight} />
-        </a>
-      </li>)}</ul>
-    </section>}
   </StudyPage>;
 }
