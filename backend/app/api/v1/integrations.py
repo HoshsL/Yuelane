@@ -130,7 +130,7 @@ def explain_context(
     user_id: int = Depends(current_user_id),
 ) -> ContextExplanation:
     profile = db.get(User, user_id)
-    override = (profile.settings or {}).get("ai") if profile else None
+    override = (profile.settings or {}).get("ai") if profile and not get_settings().auth_required else None
     provider = get_ai_provider(override)
     if not provider.configured:
         raise_api_error(503, "context_provider_unavailable", "请先配置 AI 服务，再请求语境解释。")

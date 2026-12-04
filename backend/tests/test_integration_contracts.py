@@ -1,6 +1,7 @@
 """External routes expose their contracts without using a provider."""
 
 import socket
+from types import SimpleNamespace
 from urllib.request import HTTPSHandler
 
 import pytest
@@ -51,6 +52,25 @@ def test_context_explanation_uses_provider_and_validates_output(client, monkeypa
     })
     assert response.status_code == 200
     assert response.json()["gloss"] == "河岸"
+
+
+def test_hosted_context_does_not_use_profile_provider(monkeypatch):
+    class Provider:
+        configured = True
+
+        def generate_json(self, _instructions, _payload):
+            return {"gloss": "河岸", "explanation": "指河边的土地。"}
+
+    monkeypatch.setattr(integrations, "get_settings", lambda: SimpleNamespace(auth_required=True))
+
+    def provider(override):
+        assert override is None
+        return Provider()
+
+    monkeypatch.setattr(integrations, "get_ai_provider", provider)
+    db = SimpleNamespace(get=lambda *_: SimpleNamespace(settings={"ai": {"base_url": "http://internal"}}))
+    payload = integrations.ContextExplanationRequest(sentence="The river flooded the bank.", surface="bank")
+    assert integrations.explain_context(payload, db, 1).gloss == "河岸"
 
 
 def test_reader_can_request_local_sentence_help_only(client, monkeypatch):
