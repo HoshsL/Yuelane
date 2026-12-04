@@ -7,6 +7,7 @@ from app.schemas.article import Difficulty, Topic
 
 class LinkRequest(BaseModel):
     url: HttpUrl
+    topic: Topic = Topic.UNCATEGORIZED
 
 
 class SourcePreview(BaseModel):

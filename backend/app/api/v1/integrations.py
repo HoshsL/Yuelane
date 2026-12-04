@@ -1,25 +1,86 @@
-"""Routes for reading features that need an external provider."""
+"""External-provider routes for article import and source previews."""
 
 from urllib.error import HTTPError, URLError
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Depends, status
+from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
 
+from app.api.dependencies import current_user_id
 from app.api.errors import raise_api_error
-from app.schemas.article import ArticleDetail
+from app.core.config import get_settings
+from app.db.session import get_db
+from app.models.article import Article
+from app.repositories import articles
+from app.schemas.article import ArticleDetail, ArticleImport
 from app.schemas.integrations import (
     ContextExplanation, ContextExplanationRequest, LinkRequest, SourcePreview,
 )
-from app.services import article_feeds
+from app.services import article_feeds, reading_integration
+from app.services.articles import prepare_article, reading_sentences
+from app.services.link_import import LinkImportError, fetch_and_extract
 
 router = APIRouter(prefix="/integrations", tags=["integration contracts"])
 
 
+def _is_article_url_conflict(error: IntegrityError) -> bool:
+    message = str(error.orig).casefold()
+    return "original_url" in message and ("unique" in message or "duplicate" in message)
+
+
 @router.post(
-    "/articles/import-link", response_model=ArticleDetail,
-    responses={501: {"description": "Article link importer is unavailable"}},
+    "/articles/import-link",
+    response_model=ArticleDetail,
+    status_code=status.HTTP_201_CREATED,
 )
-def import_link(_payload: LinkRequest) -> None:
-    raise_api_error(501, "article_link_unavailable", "链接导入暂未接入。可以切换到「粘贴原文」。")
+def import_link(
+    payload: LinkRequest,
+    db: Session = Depends(get_db),
+    user_id: int = Depends(current_user_id),
+) -> Article:
+    try:
+        extracted = fetch_and_extract(str(payload.url))
+    except LinkImportError as error:
+        raise_api_error(error.status_code, error.code, error.message)
+
+    existing = db.scalar(
+        select(Article).where(
+            articles.article_scope(user_id),
+            Article.original_url == extracted.original_url,
+        )
+    )
+    if existing is not None:
+        raise_api_error(409, "article_already_imported", "这篇链接文章已在文章库中。")
+
+    article = prepare_article(
+        ArticleImport(
+            title=extracted.title,
+            source=extracted.source,
+            author=extracted.author,
+            topic=payload.topic,
+            text=extracted.text,
+        )
+    )
+    article.original_url = extracted.original_url
+    if get_settings().auth_required:
+        article.owner_id = user_id
+    db.add(article)
+    try:
+        db.flush()
+    except IntegrityError as error:
+        db.rollback()
+        if _is_article_url_conflict(error):
+            raise_api_error(409, "article_already_imported", "这篇链接文章已在文章库中。")
+        raise
+    reading_integration.index_article_sentences(
+        db,
+        article_id=article.uid,
+        sentences=reading_sentences(article),
+    )
+    db.commit()
+    articles.attach_reading(db, user_id=user_id, articles=[article])
+    return article
 
 
 @router.post(

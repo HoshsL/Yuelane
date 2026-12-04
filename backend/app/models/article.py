@@ -4,7 +4,17 @@ from datetime import datetime
 from typing import ClassVar
 from uuid import UUID, uuid4
 
-from sqlalchemy import DateTime, Float, ForeignKey, String, Text, UniqueConstraint, Uuid
+from sqlalchemy import (
+    DateTime,
+    Float,
+    ForeignKey,
+    Index,
+    String,
+    Text,
+    UniqueConstraint,
+    Uuid,
+    text,
+)
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base
@@ -12,7 +22,32 @@ from app.db.base import Base
 
 class Article(Base):
     __tablename__ = "articles"
-    __table_args__ = (UniqueConstraint("uid", name="uq_articles_uid"),)
+    __table_args__ = (
+        UniqueConstraint("uid", name="uq_articles_uid"),
+        Index(
+            "uq_articles_original_url_shared",
+            "original_url",
+            unique=True,
+            sqlite_where=text(
+                "original_url IS NOT NULL AND owner_id IS NULL AND deleted_at IS NULL"
+            ),
+            postgresql_where=text(
+                "original_url IS NOT NULL AND owner_id IS NULL AND deleted_at IS NULL"
+            ),
+        ),
+        Index(
+            "uq_articles_original_url_owner",
+            "owner_id",
+            "original_url",
+            unique=True,
+            sqlite_where=text(
+                "original_url IS NOT NULL AND owner_id IS NOT NULL AND deleted_at IS NULL"
+            ),
+            postgresql_where=text(
+                "original_url IS NOT NULL AND owner_id IS NOT NULL AND deleted_at IS NULL"
+            ),
+        ),
+    )
 
     id: Mapped[int] = mapped_column(primary_key=True)
     uid: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), default=uuid4)
@@ -29,7 +64,7 @@ class Article(Base):
     origin: Mapped[str] = mapped_column(String(16), default="imported")
     difficulty: Mapped[str | None] = mapped_column(String(16))
     difficulty_score: Mapped[int | None]
-    original_url: Mapped[str | None] = mapped_column(String(2048), unique=True)
+    original_url: Mapped[str | None] = mapped_column(String(2048))
     group_id: Mapped[int | None] = mapped_column(ForeignKey("article_groups.id"))
     archived: Mapped[bool] = mapped_column(default=False)
     deleted_at: Mapped[datetime | None] = mapped_column(DateTime())

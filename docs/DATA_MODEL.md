@@ -4,6 +4,7 @@
 
 ## 公共数据
 - Article：来源、标题、作者、发布时间、正文、语言、难度特征、封面图地址；本地主键为整数，另有一个 `uid`（UUID）供差异化模块引用。
+- 文章 `original_url` 不使用全局唯一约束。公共文章按 URL 全局去重，账户私有文章按 `(owner_id, original_url)` 去重，软删除记录不占用唯一键。
 - Paragraph / Sentence：文章结构、序号、文本和字符位置。
 - Lexeme：词形、lemma、词性等。
 - WordSense：具体词义，关联 Lexeme。
