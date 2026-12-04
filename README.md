@@ -142,6 +142,7 @@ npm run dev
 | `GET` | `/review/forecast` | 未来到期分布 |
 | `POST` | `/insights/reading-time` | 上报阅读时长 |
 | `GET` | `/insights/report` | 学习报告统计 |
+| `POST` | `/insights/ai-summary` | 基于近 30 天学习记录生成 AI 解读 |
 
 接口字段、响应结构和示例见 [功能 API](docs/API.md)，评分与证据口径见 [学习与差异化功能算法](docs/ALGORITHM.md)，差异化模块与阅读模块的对接约定见 [差异化模块对接说明](docs/INTEGRATION.md)。
 

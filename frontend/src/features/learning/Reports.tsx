@@ -13,8 +13,13 @@ import { SpeedTrendChart } from "./SpeedTrendChart";
 import { dayProgress } from "./goalProgress";
 import { Button } from "../../components/Controls";
 import { IndependenceIndex } from "../labs/IndependenceIndex";
+import { apiPost, ApiError } from "../../lib/api";
+import { useToast } from "../../components/Toast";
 
 const ranges = [{ label: "近 7 天", length: 7 }, { label: "近 30 天", length: 30 }, { label: "全部", length: 182 }];
+type AiSummary = { summary: string; suggestion: string; evidence: {
+  reading_minutes: number; reviews: number; retained: number; new_words: number;
+}};
 
 export function Reports({ data, loading, theme }: { data: StudyReport | null; loading: boolean; theme: "light" | "dark" }) {
   const [period, setPeriod] = useState(1);
@@ -31,6 +36,20 @@ function ReportBody({ data, period, setPeriod, theme, showObservation, setShowOb
   data: StudyReport; period: number; setPeriod: (period: number) => void; theme: "light" | "dark";
   showObservation: boolean; setShowObservation: (show: boolean) => void;
 }) {
+  const notify = useToast();
+  const [aiBusy, setAiBusy] = useState(false);
+  const [aiSummary, setAiSummary] = useState<AiSummary | null>(null);
+  async function explainProgress() {
+    setAiBusy(true);
+    try {
+      const params = new URLSearchParams({ today: localDay(), offset_minutes: String(-new Date().getTimezoneOffset()) });
+      setAiSummary(await apiPost<AiSummary>(`/insights/ai-summary?${params}`, {}));
+    } catch (error) {
+      notify(error instanceof ApiError ? error.message : "暂时无法生成学习解读，请重试。", "error");
+    } finally {
+      setAiBusy(false);
+    }
+  }
   const shown = useMemo(() => [...data.days].sort((a, b) => a.date.localeCompare(b.date))
     .slice(-ranges[period].length), [data.days, period]);
   const minutes = shown.reduce((sum, day) => sum + day.minutes, 0);
@@ -71,6 +90,16 @@ function ReportBody({ data, period, setPeriod, theme, showObservation, setShowOb
       <SpeedTrendChart points={data.reading_speed_trend.slice(-7)} />
     </section>}
     <PracticeEvidence from={shown[0]?.date} />
+    <section className="report-band" aria-labelledby="ai-summary-heading">
+      <div className="section-heading"><h2 className="section-title" id="ai-summary-heading">AI 学习解读</h2></div>
+      <p className="muted">根据近 30 天的阅读和复习记录生成建议。</p>
+      <Button disabled={aiBusy} busy={aiBusy} onClick={() => void explainProgress()}>生成解读</Button>
+      {aiSummary && <div>
+        <p>{aiSummary.summary}</p><p>{aiSummary.suggestion}</p>
+        <p className="muted">依据：阅读 {aiSummary.evidence.reading_minutes} 分钟 · 新增 {aiSummary.evidence.new_words} 词 ·
+          复习 {aiSummary.evidence.reviews} 次，其中记住 {aiSummary.evidence.retained} 次。内容由 AI 生成，请结合记录判断。</p>
+      </div>}
+    </section>
     <section className="report-band">
       <Button aria-expanded={showObservation} onClick={() => setShowObservation(!showObservation)}>
         {showObservation ? "收起阅读观察" : "记录独立阅读观察"}
