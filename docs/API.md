@@ -8,13 +8,36 @@
 
 ## 外部能力契约
 
-下列新增路由在连接相应服务前返回 `501` 和结构化 `detail.code`、`detail.message`。URL 参数接受 HTTP 或 HTTPS。现有纯文本导入与本地起步流程仍使用原 API。
+网页链接导入已接入本地正文提取；文章来源预览与 AI 语境解释在连接相应服务前仍返回 `501` 和结构化 `detail.code`、`detail.message`。URL 参数接受 HTTP 或 HTTPS。
 
-| 路径（均为 `POST`） | 请求 | 接入后的成功响应 |
+| 路径（均为 `POST`） | 请求 | 成功响应 |
 | --- | --- | --- |
-| `/api/v1/integrations/articles/import-link` | `{url}` | 标准文章详情 |
+| `/api/v1/integrations/articles/import-link` | `{url,topic?}` | `201` 与标准文章详情 |
 | `/api/v1/integrations/sources/preview` | `{url}` | `{url,source,topic,difficulty}` |
 | `/api/v1/integrations/ai/context-explanation` | `{sentence,surface,sense_key?}` | `{gloss,explanation,example?}` |
+
+### 网页链接导入
+
+`topic` 可选，取值为 `science`、`economy`、`culture`、`society`、`technology` 或 `uncategorized`，默认 `uncategorized`。
+
+```json
+{ "url": "https://example.org/article", "topic": "society" }
+```
+
+服务端只抓取公网 HTTP/HTTPS HTML，拒绝本机、内网、链路本地与保留地址，并在每次实际连接和每一跳重定向时重新校验解析地址。抓取超时为 10 秒，网页上限 2 MB，提取正文上限 12 万字符。成功后复用纯文本导入的文章清洗、段落生成、语境索引与词义标注流程。
+
+最终重定向 URL 作为文章 `original_url`。该 URL 已导入时返回 `409 article_already_imported`，不会生成重复文章。
+
+| 错误码 | HTTP | 含义 |
+| --- | --- | --- |
+| `article_link_invalid` | 422 | 不是有效的公开网页链接 |
+| `article_link_blocked` | 422 | 目标是本机、内网或保留地址 |
+| `article_link_unreachable` | 502 | 域名无法解析或网页无法访问 |
+| `article_link_content_type` | 422 | 响应不是 HTML 网页 |
+| `article_link_too_large` | 413 | 网页超过 2 MB |
+| `article_text_too_large` | 413 | 提取正文超过 12 万字符 |
+| `article_extraction_failed` | 422 / 502 | 未识别出正文或正文解析失败 |
+| `article_already_imported` | 409 | 最终 URL 已在文章库中 |
 
 阅读器内的句子结构使用 `POST /api/v1/labs/syntax/analyze`，传入 `local_only: true` 时直接运行本地规则。
 

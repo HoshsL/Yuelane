@@ -48,7 +48,8 @@ export function ImportDialog({ onClose, onImport }: { onClose: () => void; onImp
   async function submitLink(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (busy) return;
-    const url = webUrl(String(new FormData(event.currentTarget).get("url") ?? ""));
+    const fields = new FormData(event.currentTarget);
+    const url = webUrl(String(fields.get("url") ?? ""));
 
 
     if (!url) {
@@ -57,7 +58,7 @@ export function ImportDialog({ onClose, onImport }: { onClose: () => void; onImp
     }
     setBusy(true);
     try {
-      onImport(await importArticleLink(url));
+      onImport(await importArticleLink(url, fields.get("topic") as Topic));
       notify("文章已导入。", "success");
     } catch (reason) {
       if (reason instanceof ApiError && reason.status === 501) notify(reason.message);
@@ -111,7 +112,13 @@ export function ImportDialog({ onClose, onImport }: { onClose: () => void; onImp
           <span>文章链接</span>
           <Input name="url" type="url" maxLength={2048} required
             placeholder="https://example.org/article" aria-describedby="link-import-help" />
-          <small id="link-import-help">链接导入暂待接入。已有全文可用「粘贴原文」直接保存。</small>
+          <small id="link-import-help">从公开网页提取标题、作者和正文；仅支持返回完整 HTML 的文章页面。</small>
+        </label>
+        <label className="field">
+          <span>主题</span>
+          <SelectControl name="topic" defaultValue="uncategorized">
+            {Object.entries(TOPICS).map(([key, name]) => <option key={key} value={key}>{name}</option>)}
+          </SelectControl>
         </label>
 
 
