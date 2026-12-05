@@ -12,7 +12,8 @@ import { GoalCalendar } from "./GoalCalendar";
 import { SpeedTrendChart } from "./SpeedTrendChart";
 import { dayProgress } from "./goalProgress";
 import { Button } from "../../components/Controls";
-import { IndependenceIndex } from "../labs/IndependenceIndex";
+import { Sparkles } from "lucide-react";
+import { Icon } from "../../components/Controls";
 import { apiPost, ApiError } from "../../lib/api";
 import { useToast } from "../../components/Toast";
 
@@ -23,27 +24,26 @@ type AiSummary = { summary: string; suggestion: string; evidence: {
 
 export function Reports({ data, loading, theme }: { data: StudyReport | null; loading: boolean; theme: "light" | "dark" }) {
   const [period, setPeriod] = useState(1);
-  const [showObservation, setShowObservation] = useState(false);
   if (loading) return <StudyPage title="学习报告" eyebrow="READING JOURNAL"><StudyLoading /></StudyPage>;
   if (!data) return <StudyPage title="学习报告" eyebrow="READING JOURNAL">
     <StudyEmpty href="/">学习报告暂时不可用。请确认本地服务已启动。</StudyEmpty>
   </StudyPage>;
-  return <ReportBody data={data} period={period} setPeriod={setPeriod} theme={theme}
-    showObservation={showObservation} setShowObservation={setShowObservation} />;
+  return <ReportBody data={data} period={period} setPeriod={setPeriod} theme={theme} />;
 }
 
-function ReportBody({ data, period, setPeriod, theme, showObservation, setShowObservation }: {
+function ReportBody({ data, period, setPeriod, theme }: {
   data: StudyReport; period: number; setPeriod: (period: number) => void; theme: "light" | "dark";
-  showObservation: boolean; setShowObservation: (show: boolean) => void;
 }) {
   const notify = useToast();
   const [aiBusy, setAiBusy] = useState(false);
   const [aiSummary, setAiSummary] = useState<AiSummary | null>(null);
+  const [aiVersion, setAiVersion] = useState(0);
   async function explainProgress() {
     setAiBusy(true);
     try {
       const params = new URLSearchParams({ today: localDay(), offset_minutes: String(-new Date().getTimezoneOffset()) });
       setAiSummary(await apiPost<AiSummary>(`/insights/ai-summary?${params}`, {}));
+      setAiVersion((version) => version + 1);
     } catch (error) {
       notify(error instanceof ApiError ? error.message : "暂时无法生成学习解读，请重试。", "error");
     } finally {
@@ -90,21 +90,17 @@ function ReportBody({ data, period, setPeriod, theme, showObservation, setShowOb
       <SpeedTrendChart points={data.reading_speed_trend.slice(-7)} />
     </section>}
     <PracticeEvidence from={shown[0]?.date} />
-    <section className="report-band" aria-labelledby="ai-summary-heading">
+    <section className="report-band ai-insight" aria-labelledby="ai-summary-heading">
       <div className="section-heading"><h2 className="section-title" id="ai-summary-heading">AI 学习解读</h2></div>
-      <p className="muted">根据近 30 天的阅读和复习记录生成建议。</p>
-      <Button disabled={aiBusy} busy={aiBusy} onClick={() => void explainProgress()}>生成解读</Button>
-      {aiSummary && <div>
-        <p>{aiSummary.summary}</p><p>{aiSummary.suggestion}</p>
-        <p className="muted">依据：阅读 {aiSummary.evidence.reading_minutes} 分钟 · 新增 {aiSummary.evidence.new_words} 词 ·
-          复习 {aiSummary.evidence.reviews} 次，其中记住 {aiSummary.evidence.retained} 次。内容由 AI 生成，请结合记录判断。</p>
+      <div className="ai-insight-intro"><p className="muted">根据近 30 天的阅读和复习记录生成建议。</p>
+        <Button disabled={aiBusy} busy={aiBusy} onClick={() => void explainProgress()}><Icon icon={Sparkles} size={16} />{aiSummary ? "重新生成" : "生成解读"}</Button></div>
+      {aiBusy ? <div className="ai-insight-loading" role="status"><span className="ai-insight-pulse" aria-hidden="true"><Icon icon={Sparkles} size={20} /></span><p>正在整理近 30 天的学习记录…</p></div>
+        : aiSummary && <div className="ai-insight-result" key={aiVersion}>
+        <div><h3>学习概况</h3><p>{aiSummary.summary}</p></div>
+        <div><h3>接下来可以尝试</h3><p>{aiSummary.suggestion}</p></div>
+        <p className="ai-insight-evidence">依据：阅读 {aiSummary.evidence.reading_minutes} 分钟 · 新增 {aiSummary.evidence.new_words} 词 ·
+          复习 {aiSummary.evidence.reviews} 次，其中记住 {aiSummary.evidence.retained} 次。AI 生成，请结合记录判断。</p>
       </div>}
-    </section>
-    <section className="report-band">
-      <Button aria-expanded={showObservation} onClick={() => setShowObservation(!showObservation)}>
-        {showObservation ? "收起阅读观察" : "记录独立阅读观察"}
-      </Button>
-      {showObservation && <div className="labs-workspace" data-embedded><IndependenceIndex showEvidence={false} /></div>}
     </section>
     <ReadingTrend days={shown} theme={theme} />
   </StudyPage>;

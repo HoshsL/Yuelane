@@ -414,6 +414,20 @@
 }
 .report-metrics small { font-size: var(--yl-text-body-s-size); color: var(--yl-text-secondary); }
 .report-band { padding-block: var(--yl-space-6); border-bottom: 1px solid var(--yl-border-default); }
+.ai-insight-intro { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--yl-space-3); margin-top: var(--yl-space-4); }
+.ai-insight-intro p { margin: 0; }
+.ai-insight-loading, .ai-insight-result { margin-top: var(--yl-space-5); padding: var(--yl-space-5); border: 1px solid var(--yl-border-default); border-inline-start: 3px solid var(--yl-action-primary); background: var(--yl-surface-raised); }
+.ai-insight-loading { display: flex; align-items: center; gap: var(--yl-space-3); color: var(--yl-text-secondary); }
+.ai-insight-loading p { margin: 0; }
+.ai-insight-pulse { display: grid; place-items: center; width: 2.5rem; height: 2.5rem; border-radius: 50%; background: var(--yl-surface-selected); color: var(--yl-action-primary); animation: insight-breathe 1.8s ease-in-out infinite; }
+.ai-insight-result { display: grid; gap: var(--yl-space-5); animation: insight-arrive 400ms ease-out both; }
+.ai-insight-result h3 { color: var(--yl-text-secondary); font-size: var(--yl-text-caption-size); margin: 0 0 var(--yl-space-2); }
+.ai-insight-result p { margin: 0; line-height: 1.8; overflow-wrap: anywhere; }
+.ai-insight-result > div:nth-child(2) { animation: insight-arrive 550ms ease-out both; }
+.ai-insight-result .ai-insight-evidence { color: var(--yl-text-secondary); font-size: var(--yl-text-caption-size); border-top: 1px solid var(--yl-border-subtle); padding-top: var(--yl-space-3); }
+@keyframes insight-breathe { 0%, 100% { opacity: .65; transform: scale(.94); } 50% { opacity: 1; transform: scale(1); } }
+@keyframes insight-arrive { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+@media (prefers-reduced-motion: reduce) { .ai-insight-pulse, .ai-insight-result, .ai-insight-result > div:nth-child(2) { animation: none; } }
 .report-band > .section-heading {
   position: relative;
   padding-block-start: var(--yl-space-3);
