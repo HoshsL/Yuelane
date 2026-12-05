@@ -36,6 +36,7 @@ def test_hosted_session_controls_private_content_and_administration(client, monk
     assert before["authentication_required"] and not before["authenticated"]
     assert client.get(BASE + "/articles", headers={"X-Yuelane-User": str(admin_id)}).status_code == 401
     assert client.get(BASE + "/admin/accounts").status_code == 401
+    assert client.get(BASE + "/backups/personal", headers={"X-Yuelane-User": str(admin_id)}).status_code == 401
     assert client.post(BASE + "/auth/session", json={"handle": "editor", "password": "wrong"}).status_code == 401
     auth = login("editor")
     assert auth.json()["can_administer"]
@@ -54,6 +55,11 @@ def test_hosted_session_controls_private_content_and_administration(client, monk
     sense = client.post(BASE + "/vocabulary", json={
         "term": "privateexample", "definition": "Personal definition",
     }).raise_for_status().json()
+    exported = client.get(BASE + "/backups/personal").raise_for_status()
+    assert exported.headers["cache-control"] == "no-store"
+    assert exported.json()["articles"][0]["title"] == "Private field note"
+    assert "Personal definition" in exported.text
+    assert PASSWORD not in exported.text
     client.delete(BASE + "/auth/session").raise_for_status()
     assert not client.get(BASE + "/deployment").json()["authenticated"]
 
@@ -64,6 +70,10 @@ def test_hosted_session_controls_private_content_and_administration(client, monk
     assert client.get(BASE + "/users/me", headers=alternate_profile).json()["profile"]["id"] == reader["user_id"]
     assert client.get(BASE + "/admin/accounts", headers=alternate_profile).status_code == 403
     assert client.get(BASE + "/articles", headers=alternate_profile).json()["items"] == []
+    exported = client.get(BASE + "/backups/personal", headers=alternate_profile).raise_for_status()
+    assert exported.json()["profile"]["id"] == reader["user_id"]
+    assert "Private field note" not in exported.text
+    assert "Personal definition" not in exported.text
     assert client.get(BASE + f"/articles/{article['id']}", headers=alternate_profile).status_code == 404
     assert client.get(BASE + f"/articles/{article['uid']}/sense-marks").status_code == 404
     assert client.get(BASE + f"/articles/{article['uid']}/tide-map").status_code == 404

@@ -181,6 +181,8 @@ python -m app.local_backup restore data/backup.db --safety-copy data/before-rest
 
 备份包含整个本地数据库的所有档案、共享文章和设置，可能包含 AI 密钥，请妥善保存。命令不会覆盖已有备份文件；恢复前会创建独立的恢复前副本，只接受数据库完整且迁移版本相同的备份。此命令仅支持本地 SQLite，不适用于托管账户模式或 PostgreSQL。恢复覆盖整个本地数据库，不是单个档案的合并导入。
 
+托管账户可以在用户页导出个人数据 JSON，包含个人档案、导入文章及学习记录，不含登录凭据或 AI 设置。该文件用于查阅，不支持导入恢复；托管数据库的备份和恢复由部署方负责。
+
 ## Docker Compose
 
 安装并启动 Docker Desktop 后，在仓库根目录执行：

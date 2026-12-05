@@ -73,10 +73,13 @@ def test_postgres_upgrade_in_isolated_schema(monkeypatch, legacy):
                     assert client.post("/api/v1/admin/accounts", json={"handle": "reader", "password": "test-password-2026"}).status_code == 201
                     article = client.post("/api/v1/articles", json={"title": "Private report", "text": "We must address the problem before noon."}).raise_for_status().json()
                     client.post("/api/v1/vocabulary", json={"term": "privateword", "definition": "私有词"}).raise_for_status()
+                    assert "Private report" in client.get("/api/v1/backups/personal").raise_for_status().text
                     client.delete("/api/v1/auth/session").raise_for_status()
                     client.post("/api/v1/auth/session", json={"handle": "reader", "password": "test-password-2026"}).raise_for_status()
                     assert client.get(f"/api/v1/articles/{article['id']}").status_code == 404
                     assert client.get("/api/v1/vocabulary").json()["total"] == 0
+                    exported = client.get("/api/v1/backups/personal").raise_for_status().text
+                    assert "Private report" not in exported and "私有词" not in exported
             finally:
                 app.dependency_overrides.clear()
     finally:

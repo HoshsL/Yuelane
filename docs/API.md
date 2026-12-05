@@ -764,9 +764,12 @@
 | `review_card_not_found` | 404 | 复习卡片不存在 |
 | `notebook_inconsistent` | 500 | 收词后未能读回生词条目 |
 
-## 尚未实现
+## 个人数据导出
+
+`GET /api/v1/backups/personal` 下载当前档案的 JSON 数据。托管模式从登录会话确定身份，忽略客户端指定的档案；响应禁止缓存，不包含登录凭据或 AI 设置。数据用于查阅，不提供导入恢复。
+
+## 词典配置
 
 - 完整 ECDICT 词库文件需要本地导入；内置高频词典随仓库分发：
   `python scripts/import_ecdict.py <stardict.csv> --target data/ecdict.db`，
   并通过 `YUELANE_ECDICT_PATH` 配置。
-- 陌生语境排序结合目标难度与当前档案的近期阅读主题、自填阅读目标。

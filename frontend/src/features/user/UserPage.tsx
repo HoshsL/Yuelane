@@ -53,6 +53,7 @@ export function UserPage({ deployment, library, onImport, onSwitch, onExhausted 
   const [confirming, setConfirming] = useState<number | null>(null);
   const [removing, setRemoving] = useState(false);
   const [backingUp, setBackingUp] = useState(false);
+  const [exporting, setExporting] = useState(false);
   const focusAfterRemoval = useRef(false);
   const nameInput = useRef<HTMLInputElement>(null);
   const profileList = useRef<HTMLUListElement>(null);
@@ -73,6 +74,25 @@ export function UserPage({ deployment, library, onImport, onSwitch, onExhausted 
       notify(error instanceof Error ? error.message : "备份失败，请重试。", "error");
     } finally {
       setBackingUp(false);
+    }
+  }
+
+  async function downloadPersonalData() {
+    setExporting(true);
+    try {
+      const response = await fetch("/api/v1/backups/personal", { headers: userHeaders() });
+      if (!response.ok) throw new Error("导出失败，请重新登录后重试。");
+      const url = URL.createObjectURL(await response.blob());
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "yuelane-personal-data.json";
+      link.click();
+      URL.revokeObjectURL(url);
+      notify("个人数据已下载。", "success");
+    } catch (error) {
+      notify(error instanceof Error ? error.message : "导出失败，请重试。", "error");
+    } finally {
+      setExporting(false);
     }
   }
 
@@ -202,7 +222,9 @@ export function UserPage({ deployment, library, onImport, onSwitch, onExhausted 
         {tab === "profile" && hosted && <section className="user-panel">
           <h2 className="section-title">我的账户</h2>
           <p>{deployment?.account?.handle}</p>
+          <p className="muted">导出个人档案、文章和学习记录为 JSON；此文件用于查阅，不支持导入恢复。</p>
           <div className="hero-actions">
+            <Button busy={exporting} disabled={exporting} onClick={() => void downloadPersonalData()}>导出个人数据</Button>
             {deployment?.administration_enabled && deployment.can_administer && <ActionLink href="/admin">账户管理</ActionLink>}
             <Button onClick={() => void leave()}>退出登录</Button>
           </div>
