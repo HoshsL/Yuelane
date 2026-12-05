@@ -76,4 +76,4 @@ scripts/        本地工具与 CI 脚本
 
 ## 许可
 
-项目许可证尚未确定。随附的 ECDICT 子集使用独立的 [MIT 许可](backend/app/resources/ECDICT-LICENSE.txt)；文章及品牌资产的使用还需确认相应授权。
+项目采用 [MIT 许可证](LICENSE)。随附的 ECDICT 子集使用独立的 [MIT 许可](backend/app/resources/ECDICT-LICENSE.txt)；文章及第三方资产的使用需遵守各自的授权条款。
