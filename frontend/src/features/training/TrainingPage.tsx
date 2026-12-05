@@ -15,6 +15,7 @@ import { listDictionaryEntries } from "../../lib/users";
 import type { DictionaryEntry } from "../../lib/users";
 import { Review } from "../learning/Review";
 import { Practice } from "../practice/Practice";
+import { returnedPractice } from "../practice/practiceReturn";
 
 type Tab = "cards" | "context";
 type CardFilter = "all" | "due" | "learning" | "suspended";
@@ -184,7 +185,7 @@ function CardManager() {
 }
 
 export function TrainingPage() {
-  const [tab, setTab] = useState<Tab>("cards");
+  const [tab, setTab] = useState<Tab>(() => returnedPractice()?.path === "/training" ? "context" : "cards");
   return <StudyPage title="训练" eyebrow="TRAINING" aside={<Tabs
     label="训练类型" value={tab} idPrefix="training"
     items={[

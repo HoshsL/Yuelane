@@ -8,6 +8,7 @@ import { practiceLabels, startPractice, submitPractice } from "../../lib/practic
 import type { PracticeExercise, PracticeKind, PracticeSubmission } from "../../lib/practice";
 import { StudyPage } from "../../components/StudyPage";
 import { TrainingSessionFrame } from "../training/TrainingSessionFrame";
+import { clearPracticeReturn, markPracticeReturn, practiceOrigin, rememberPracticeOrigin, returnedPractice } from "./practiceReturn";
 
 const items = (Object.entries(practiceLabels) as [PracticeKind, string][])
   .map(([id, label]) => ({ id, label }));
@@ -33,7 +34,8 @@ const empty: Record<PracticeKind, string> = {
 
 export function Practice({ embedded = false, sessionKind }: { embedded?: boolean; sessionKind?: PracticeKind }) {
   const notify = useToast();
-  const [kind, setKind] = useState<PracticeKind>(sessionKind ?? "reading");
+  const [kind, setKind] = useState<PracticeKind>(() => sessionKind ?? (returnedPractice()?.path === location.pathname ? returnedPractice()?.kind : undefined) ?? "reading");
+  const [origin] = useState(() => sessionKind ? practiceOrigin(sessionKind) : null);
   const [exercise, setExercise] = useState<PracticeExercise | null>(null);
   const [reading, setReading] = useState(false);
   const [selections, setSelections] = useState<number[]>([]);
@@ -42,6 +44,8 @@ export function Practice({ embedded = false, sessionKind }: { embedded?: boolean
   const [message, setMessage] = useState("");
   const title = useRef<HTMLHeadingElement>(null);
   const started = useRef(false);
+
+  useEffect(() => { if (!sessionKind) clearPracticeReturn(); }, [sessionKind]);
 
   useEffect(() => {
     if (sessionKind && !started.current) { started.current = true; void begin(); }
@@ -141,14 +145,14 @@ export function Practice({ embedded = false, sessionKind }: { embedded?: boolean
         {busy ? <p role="status">正在准备练习…</p> : <><h2 className="section-title">暂时没有可用的练习</h2>
           <p className="muted">{message || "练习暂时无法载入，请重试。"}</p>
           <div className="hero-actions"><Button variant="primary" onClick={() => void begin()}>再试一次</Button>
-            <ActionLink href="/training" variant="secondary">返回训练</ActionLink></div></>}
+            <ActionLink href={origin?.path ?? "/training"} onClick={() => origin && markPracticeReturn(origin)} variant="secondary">返回练习</ActionLink></div></>}
       </div> : <div className="practice-intro">
         <div>
           <h2 className="page-title">{practiceLabels[kind]}</h2>
           <p className="practice-description">{description[kind]}</p>
           {message && <p role="status" className="practice-description muted">{message}</p>}
           <div className="hero-actions">
-            <ActionLink href={`/training/session/${kind}`}>开始练习</ActionLink>
+            <ActionLink href={`/training/session/${kind}`} onClick={() => rememberPracticeOrigin(kind)}>开始练习</ActionLink>
             {message && kind !== "retention" && <ActionLink href={kind === "reading" ? "/" : "/vocabulary"} variant="secondary">
               {kind === "reading" ? "去发现文章" : "查看生词本"}
             </ActionLink>}
@@ -168,7 +172,8 @@ export function Practice({ embedded = false, sessionKind }: { embedded?: boolean
   if (sessionKind) {
     const total = exercise?.questions.length ?? 0;
     const completed = result ? total : reading ? 0 : selections.filter((answer) => answer !== -1).length;
-    return <TrainingSessionFrame title={practiceLabels[kind]} progress={completed} total={total} progressLabel="已作答题数">{content}</TrainingSessionFrame>;
+    return <TrainingSessionFrame title={practiceLabels[kind]} progress={completed} total={total} progressLabel="已作答题数"
+      exitHref={origin?.path} onExit={() => origin && markPracticeReturn(origin)}>{content}</TrainingSessionFrame>;
   }
   return embedded
     ? <div className="study-page-embedded">{content}</div>
