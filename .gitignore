@@ -1,4 +1,4 @@
-# Local configuration and secrets
+﻿# Local configuration and secrets
 .env
 .env.*
 !.env.example
@@ -46,3 +46,6 @@ data/*
 .idea/
 .DS_Store
 Thumbs.db
+
+# Pytest scratch directories created inside the repository
+pytest-of-*/
