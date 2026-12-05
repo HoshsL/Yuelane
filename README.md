@@ -11,7 +11,7 @@
 - **AI 辅助**：语境解释、翻译、按段对照的简化阅读，以及基于近期记录的学习解读。
 - **数据与部署**：本机多档案，或启用托管账户与服务端资料隔离。
 
-AI 输出需要结合原文判断。服务未配置或不可用时，相关 AI 功能会提示错误。详见[功能说明](docs/FEATURES.md)。
+AI 输出需要结合原文判断。服务未配置或不可用时，相关 AI 功能会提示错误。
 
 ## 快速开始
 
@@ -72,7 +72,7 @@ docs/           产品、架构、API 与部署文档
 scripts/        本地工具与 CI 脚本
 ```
 
-从[文档索引](docs/README.md)继续了解架构、接口和设计。改动前请阅读 [AGENTS.md](AGENTS.md)，提交前运行上述检查并更新相关文档。
+进一步阅读：[架构](docs/ARCHITECTURE.md)、[API](docs/API.md)、[算法](docs/ALGORITHM.md)、[部署](docs/DEPLOYMENT.md)、[设计语言](docs/design-language.md)、[AI 代码审查](docs/AI_COLLABORATION.md)及[后续验证](docs/ROADMAP.md)。改动前请阅读 [AGENTS.md](AGENTS.md)，提交前运行上述检查并更新相关文档。
 
 ## 许可
 

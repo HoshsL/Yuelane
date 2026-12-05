@@ -2,7 +2,7 @@
 
 ## Working principles
 - Inspect relevant code, tests and Git status; preserve unrelated work and follow the user's current instructions.
-- Read the [documentation index](docs/README.md) and references relevant to the task. Code and tests describe current behavior; distinguish plans from implemented features.
+- Read the README and documentation relevant to the task. Code and tests describe current behavior; distinguish plans from implemented features.
 - Keep changes focused, typed and testable. Avoid speculative abstractions and dependencies without a concrete need.
 - Keep repository content useful to future contributors; do not store conversation logs or agent memory in the repository.
 
