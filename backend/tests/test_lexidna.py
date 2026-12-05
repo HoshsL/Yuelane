@@ -57,3 +57,4 @@ def test_lemmatise_handles_common_endings() -> None:
     assert lexidna.lemmatise("banks") == "bank"
     assert lexidna.lemmatise("issues") == "issue"
     assert lexidna.lemmatise("charged") == "charge"
+    assert lexidna.lemmatise("studied") == "study"

@@ -11,6 +11,7 @@ from app.db.session import get_db
 from app.main import app
 from app.models.analysis import AnalysisCache, IndependenceAssessment
 from app.models.user import DEFAULT_USER_ID, User
+from app.api.v1 import labs
 
 test_engine = create_engine(
     "sqlite://",
@@ -94,3 +95,59 @@ def test_syntax_api_rejects_short_input() -> None:
         app.dependency_overrides.clear()
 
     assert response.status_code == 422
+
+
+def test_perspective_endpoint_removed(client):
+    assert client.post("/api/v1/labs/perspective/compare", json={}).status_code == 404
+
+
+def test_mirror_requires_valid_ai_output(client, monkeypatch):
+    class Provider:
+        configured = True
+
+        def generate_json(self, _instructions, _payload):
+            return {"segments": [{"source": "The city built 10 schools last year.",
+                                  "simplified": "The city built 9 schools last year."}]}
+
+    monkeypatch.setattr(labs, "get_ai_provider", lambda *_: Provider())
+    response = client.post("/api/v1/labs/mirror/read", json={
+        "title": "Schools", "text": "The city built 10 schools last year. It opened them in September.",
+        "target_level": "B1",
+    })
+    assert response.status_code == 503
+    assert response.json()["detail"]["code"] == "ai_invalid_analysis"
+
+
+def test_mirror_retries_smaller_batches_and_preserves_paragraphs(client, monkeypatch):
+    class Provider:
+        configured = True
+
+        def generate_json(self, _instructions, payload):
+            if len(payload["sentences"]) > 1:
+                return {"sentences": []}
+            return {"sentences": payload["sentences"]}
+
+    monkeypatch.setattr(labs, "get_ai_provider", lambda *_: Provider())
+    response = client.post("/api/v1/labs/mirror/read", json={
+        "title": "Schools", "text": "The city built 10 schools last year. It opened them in September.\n\nThe teachers welcomed their students.",
+        "target_level": "B1",
+    })
+    assert response.status_code == 200
+    assert [item["paragraph_index"] for item in response.json()["mappings"]] == [0, 0, 1]
+    assert response.json()["fact_check"]["numbers_preserved"]
+
+
+def test_training_syntax_requires_ai(client, monkeypatch):
+    class Provider:
+        configured = True
+
+        def generate_json(self, _instructions, _payload):
+            return {"translation": "雨下得很大，我们待在家里。", "explanation": "前半句说明原因。"}
+
+    monkeypatch.setattr(labs, "get_ai_provider", lambda *_: Provider())
+    response = client.post("/api/v1/labs/syntax/analyze", json={
+        "sentence": "Because it rained, we stayed at home.", "require_ai": True,
+    })
+    assert response.status_code == 200
+    assert response.json()["ai_explanation"] == "前半句说明原因。"
+    assert response.json()["generated"] is True

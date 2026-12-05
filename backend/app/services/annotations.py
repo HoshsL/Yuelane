@@ -34,26 +34,3 @@ def glossary_words(texts: list[str]) -> list[str]:
                 surfaces.add(surface.lower())
     return sorted(surfaces)
 
-
-def translate_sentence(sentence: str) -> tuple[str, str]:
-    """Build a local, word-by-word gloss without any online provider.
-
-    This is deliberately presented as a glossary aid, not a fluent translation:
-    the dictionary gives sense-level definitions and knows nothing of syntax.
-    """
-    provider = get_dictionary_provider()
-    pairs: list[str] = []
-    known = 0
-    for match in WORD.finditer(sentence):
-        surface = match.group()
-        senses = provider.lookup(lexidna.lemmatise(surface))
-        if senses:
-            known += 1
-            meaning = senses[0].definition_zh.split("；")[0].strip()
-            pairs.append(f"{surface}={meaning or senses[0].definition_zh}")
-    if not pairs:
-        return "", "本地词典未收录这句话中的词，请收词后自己补充释义。"
-    note = (
-        f"本地词义串译：{known} 个词来自离线词典，按词排列，不替代完整翻译。"
-    )
-    return " · ".join(pairs[:60]), note

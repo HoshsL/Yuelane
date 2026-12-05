@@ -38,3 +38,11 @@ def test_mirror_rejects_ai_output_that_changes_numbers() -> None:
     assert result["provider"] == "local-rule-based"
     assert result["fact_check"]["numbers_preserved"] is True
     assert result["warning"] is not None
+
+
+def test_mirror_rejects_chinese_in_simplified_english() -> None:
+    text = "The city built 10 schools last year."
+    result = generate_mirror("Schools", text, "B1", ai_payload={
+        "segments": [{"source": text, "simplified": "这座城市去年建了 10 所学校。"}],
+    })
+    assert result["provider"] != "ai-gateway"

@@ -81,6 +81,21 @@ class Report:
     reading_speed_trend: list[tuple[str, int]]
 
 
+def ai_summary_evidence(report: Report) -> dict:
+    """Select recorded evidence for the 30-day AI explanation."""
+    days = report.days[-30:]
+    return {
+        "days": 30,
+        "reading_minutes": sum(day.minutes for day in days),
+        "reviews": sum(day.reviewed for day in days),
+        "retained": sum(day.retained for day in days),
+        "new_words": sum(day.words for day in days),
+        "due_today": report.due_today,
+        "skills": [{"label": item.label, "score": item.score, "hint": item.hint}
+                   for item in report.skills if item.has_sample],
+    }
+
+
 def build_report(
     session: Session,
     *,

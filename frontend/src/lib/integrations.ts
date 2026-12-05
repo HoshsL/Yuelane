@@ -1,5 +1,6 @@
 import { apiPost } from "./api";
 import type { Article } from "./articles";
+import type { Topic } from "./articles";
 import type { FeedSetting } from "./users";
 
 type ContextExplanation = { gloss: string; explanation: string; example: string | null };
@@ -13,8 +14,8 @@ export function webUrl(input: string) {
   }
 }
 
-export const importArticleLink = (url: string) =>
-  apiPost<Article>("/integrations/articles/import-link", { url });
+export const importArticleLink = (url: string, topic: Topic) =>
+  apiPost<Article>("/integrations/articles/import-link", { url, topic });
 
 export const previewArticleSource = (url: string) =>
   apiPost<FeedSetting>("/integrations/sources/preview", { url });

@@ -31,14 +31,18 @@ export function PracticeEvidence({ from }: { from?: string }) {
       : !records ? <p role="status" className="muted">正在载入练习记录…</p>
       : records.length === 0 ? <p className="muted">这段时间还没有可核对的练习记录。</p>
       : <div className="practice-evidence-layout">
-        <dl className="study-stat-strip">
+        <dl className="practice-chart" aria-label="各类练习的正确率和题数">
           {kinds.map((kind) => {
             const scored = records.filter((item) => item.kind === kind);
             const total = scored.reduce((sum, item) => sum + item.total, 0);
             const correct = scored.reduce((sum, item) => sum + item.correct, 0);
-            return <div key={kind}>
+            const percent = total ? Math.round(100 * correct / total) : null;
+            return <div className="practice-chart-row" key={kind}>
               <dt>{practiceLabels[kind]}</dt>
-              <dd><strong>{total ? `${Math.round(100 * correct / total)}%` : "—"}</strong> · {total} 题</dd>
+              <dd>
+                <div className="practice-chart-values"><strong>{percent === null ? "暂无样本" : `${percent}%`}</strong><span>{correct} / {total} 题</span></div>
+                <div className="practice-chart-track" aria-hidden="true">{percent !== null && <span style={{ width: `${percent}%` }} />}</div>
+              </dd>
             </div>;
           })}
         </dl>

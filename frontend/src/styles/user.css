@@ -194,6 +194,25 @@
 
 .archive-panel { display: grid; gap: var(--yl-space-5); }
 
+.saved-sentences { display: grid; gap: var(--yl-space-5); }
+.saved-sentences-search { display: flex; align-items: center; gap: var(--yl-space-2); max-inline-size: 38rem; }
+.saved-sentences-search input { min-inline-size: 0; flex: 1; }
+.saved-sentences-empty { display: grid; justify-items: center; text-align: center; gap: var(--yl-space-2); padding: var(--yl-space-12) var(--yl-space-4); border-block: 1px solid var(--yl-border-subtle); }
+.saved-sentences-mark { display: grid; place-items: center; inline-size: 52px; block-size: 52px; margin-bottom: var(--yl-space-2); border-radius: 50%; background: var(--yl-surface-selected); color: var(--yl-action-primary); }
+.saved-sentences-empty h3, .saved-sentences-empty p { margin: 0; }
+.saved-sentences-empty h3 { font-size: var(--yl-text-body-size); }
+.saved-sentences-empty p, .saved-sentences-loading { color: var(--yl-text-secondary); }
+.saved-sentences-list { list-style: none; padding: 0; margin: 0; border-top: 1px solid var(--yl-border-subtle); }
+.saved-sentences-list li { padding: var(--yl-space-5) 0; border-bottom: 1px solid var(--yl-border-subtle); }
+.saved-sentences-list blockquote { margin: 0; max-inline-size: 70ch; padding-inline-start: var(--yl-space-4); border-inline-start: 2px solid var(--yl-border-accent); font-family: var(--yl-font-serif); font-size: var(--yl-text-body-size); line-height: 1.7; overflow-wrap: anywhere; }
+.saved-sentence-translation { margin: var(--yl-space-3) 0 0 var(--yl-space-4); color: var(--yl-text-secondary); }
+.saved-sentence-footer { display: flex; align-items: center; justify-content: space-between; gap: var(--yl-space-3); margin-top: var(--yl-space-3); }
+.saved-sentence-footer p { display: flex; flex-wrap: wrap; align-items: center; gap: var(--yl-space-3); margin: 0; min-width: 0; color: var(--yl-text-secondary); font-size: var(--yl-text-caption-size); }
+.saved-sentence-footer a { overflow-wrap: anywhere; }
+.saved-sentence-footer time { white-space: nowrap; }
+.saved-sentences-pagination { display: flex; justify-content: flex-end; gap: var(--yl-space-2); }
+@media (max-width: 390px) { .saved-sentences-search { align-items: stretch; } .saved-sentence-footer { align-items: flex-start; } }
+
 .archive-heading { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: var(--yl-space-4); }
 
 .archive-heading p { max-inline-size: 48ch; }

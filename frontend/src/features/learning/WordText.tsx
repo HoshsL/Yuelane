@@ -1,6 +1,7 @@
 import { useToast } from "../../components/Toast";
 import { Volume2 } from "lucide-react";
 import { IconButton } from "../../components/Controls";
+import { englishVoices } from "../../lib/speech";
 
 type WordLike = { term: string; context?: string | null };
 
@@ -17,12 +18,15 @@ export function Pronounce({ term }: { term: string }) {
   const notify = useToast();
   return <span className="word-audio">
     <IconButton icon={Volume2} iconSize={16} label={"朗读 " + term} onClick={() => {
-      const voice = window.speechSynthesis?.getVoices().find((item) => item.localService && /^en\b/i.test(item.lang));
-      if (!voice) { notify("没有可用的本地英语语音。", "info"); return; }
+      const engine = window.speechSynthesis;
+      const voice = engine && englishVoices(engine)[0];
+      if (!voice || !("SpeechSynthesisUtterance" in window)) {
+        notify("浏览器没有可用的英语语音，请添加英语语音包后重试。", "info"); return;
+      }
       const utterance = new SpeechSynthesisUtterance(term);
       utterance.voice = voice;
-      window.speechSynthesis.cancel();
-      window.speechSynthesis.speak(utterance);
+      engine.cancel();
+      engine.speak(utterance);
     }} />
 
   </span>;

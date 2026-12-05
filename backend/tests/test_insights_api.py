@@ -3,8 +3,25 @@
 from datetime import date, timedelta
 
 from tests.conftest import SENSE_KEY
+from app.api.v1 import insights
 
 TODAY = date.today().isoformat()
+
+
+def test_ai_summary_uses_recorded_evidence_and_requires_activity(client, monkeypatch):
+    class Provider:
+        configured = True
+
+        def generate_json(self, _instructions, payload):
+            assert payload["reading_minutes"] == 5
+            return {"summary": "已开始阅读。", "suggestion": "继续保持。"}
+
+    monkeypatch.setattr(insights, "get_ai_provider", lambda *_: Provider())
+    assert client.post("/api/v1/insights/ai-summary", params={"today": TODAY}).status_code == 422
+    client.post("/api/v1/insights/reading-time", json={"article_ref": 4, "day": TODAY, "seconds": 300}).raise_for_status()
+    response = client.post("/api/v1/insights/ai-summary", params={"today": TODAY})
+    assert response.status_code == 200
+    assert response.json()["evidence"]["reading_minutes"] == 5
 
 
 def report(client, **params) -> dict:

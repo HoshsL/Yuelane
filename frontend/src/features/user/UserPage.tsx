@@ -9,7 +9,7 @@ import { useToast } from "../../components/Toast";
 import { signOut } from "../../lib/accounts";
 import type { Deployment } from "../../lib/accounts";
 import { ApiError } from "../../lib/api";
-import { currentUserId } from "../../lib/currentUser";
+import { currentUserId, userHeaders } from "../../lib/currentUser";
 import { loadReport } from "../../lib/learning";
 import type { StudyReport } from "../../lib/learning";
 import type { DiscoveryLibrary } from "../library/useDiscovery";
@@ -52,9 +52,49 @@ export function UserPage({ deployment, library, onImport, onSwitch, onExhausted 
   const [creating, setCreating] = useState(false);
   const [confirming, setConfirming] = useState<number | null>(null);
   const [removing, setRemoving] = useState(false);
+  const [backingUp, setBackingUp] = useState(false);
+  const [exporting, setExporting] = useState(false);
   const focusAfterRemoval = useRef(false);
   const nameInput = useRef<HTMLInputElement>(null);
   const profileList = useRef<HTMLUListElement>(null);
+
+  async function downloadBackup() {
+    setBackingUp(true);
+    try {
+      const response = await fetch("/api/v1/backups/local", { method: "POST", headers: userHeaders() });
+      if (!response.ok) throw new Error("备份失败，请确认本地数据库已完成迁移。");
+      const url = URL.createObjectURL(await response.blob());
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "yuelane-backup.db";
+      link.click();
+      URL.revokeObjectURL(url);
+      notify("备份已下载。", "success");
+    } catch (error) {
+      notify(error instanceof Error ? error.message : "备份失败，请重试。", "error");
+    } finally {
+      setBackingUp(false);
+    }
+  }
+
+  async function downloadPersonalData() {
+    setExporting(true);
+    try {
+      const response = await fetch("/api/v1/backups/personal", { headers: userHeaders() });
+      if (!response.ok) throw new Error("导出失败，请重新登录后重试。");
+      const url = URL.createObjectURL(await response.blob());
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "yuelane-personal-data.json";
+      link.click();
+      URL.revokeObjectURL(url);
+      notify("个人数据已下载。", "success");
+    } catch (error) {
+      notify(error instanceof Error ? error.message : "导出失败，请重试。", "error");
+    } finally {
+      setExporting(false);
+    }
+  }
 
   function refresh() {
     setLoadFailed(false);
@@ -182,7 +222,9 @@ export function UserPage({ deployment, library, onImport, onSwitch, onExhausted 
         {tab === "profile" && hosted && <section className="user-panel">
           <h2 className="section-title">我的账户</h2>
           <p>{deployment?.account?.handle}</p>
+          <p className="muted">导出个人档案、文章和学习记录为 JSON；此文件用于查阅，不支持导入恢复。</p>
           <div className="hero-actions">
+            <Button busy={exporting} disabled={exporting} onClick={() => void downloadPersonalData()}>导出个人数据</Button>
             {deployment?.administration_enabled && deployment.can_administer && <ActionLink href="/admin">账户管理</ActionLink>}
             <Button onClick={() => void leave()}>退出登录</Button>
           </div>
@@ -223,6 +265,11 @@ export function UserPage({ deployment, library, onImport, onSwitch, onExhausted 
               onChange={(event) => setName(event.target.value)} />
             <Button variant="primary" type="submit" busy={creating} disabled={!name.trim()}><Icon icon={Plus} size={16} />新建档案</Button>
           </form>
+          <div className="user-panel">
+            <h3 className="section-title">本机数据备份</h3>
+            <p className="muted">下载整个本机数据库，包含所有档案、文章和设置，可能含 AI 密钥。恢复前请停止服务，并按部署说明操作。</p>
+            <Button busy={backingUp} disabled={backingUp} onClick={() => void downloadBackup()}>下载备份</Button>
+          </div>
         </section>}
 
         {tab === "feeds" && <section className="user-panel">
@@ -241,8 +288,8 @@ export function UserPage({ deployment, library, onImport, onSwitch, onExhausted 
 
         {tab === "ai" && <section className="user-panel">
           <h2 className="section-title">AI 接口</h2>
-          <p className="muted">可选。密钥保存在本机当前档案里，不会写进浏览器之外的任何地方；查词与复习不依赖它。</p>
-          <p className="muted">阅读器的 AI 语境解释将通过单独的接口接入。目前可以使用本地句子结构和词典释义。</p>
+          <p className="muted">可选。此处填写的密钥会保存在本机当前档案数据库中；查词与复习不依赖 AI。</p>
+          <p className="muted">配置 AI 服务后，可在阅读器中请求语境解释。密钥由服务端使用。</p>
           <div className="ai-form">
             <label className="field">接口地址<Input value={ai.base_url}
               placeholder="https://api.example.com/v1" onChange={(event) => setAi({ ...ai, base_url: event.target.value })} /></label>

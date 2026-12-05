@@ -1,9 +1,27 @@
 """Paragraph-level marks for the reader."""
 
+from datetime import datetime, timedelta, timezone
+from types import SimpleNamespace
+
+from app.services import reading_marks
+
 TEXT = (
     "She had to address the problem before sunrise. The harbour was still quiet.\n\n"
     "By noon the water began to ebb, and the light changed."
 )
+
+
+def test_old_review_temporarily_restores_one_hint_without_changing_mastery(monkeypatch):
+    now = datetime(2026, 12, 5, tzinfo=timezone.utc)
+    monkeypatch.setattr(reading_marks, "utcnow", lambda: now)
+    reviewed = now - timedelta(days=60)
+    mastery = SimpleNamespace(level=3, updated_at=reviewed)
+    card = SimpleNamespace(last_review_at=reviewed, stability=5.0)
+    level, reason = reading_marks._current_assistance(mastery, card)
+    assert level == 2 and "FSRS" in reason
+    assert mastery.level == 3
+    mastery.updated_at = now
+    assert reading_marks._current_assistance(mastery, card) == (3, None)
 
 
 def import_article(client) -> dict:

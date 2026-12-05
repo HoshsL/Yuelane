@@ -137,13 +137,14 @@ export function SearchInput({ className, withIcon, ...props }: ComponentPropsWit
   </span> : input;
 }
 
-export function Modal({ title, children, onClose, sheet = false, drawer = false, busy = false }: {
+export function Modal({ title, children, onClose, sheet = false, drawer = false, busy = false, compact = false }: {
   title: string;
   children: ReactNode;
   onClose: () => void;
   sheet?: boolean;
   drawer?: boolean;
   busy?: boolean;
+  compact?: boolean;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const titleId = useId();
@@ -166,7 +167,7 @@ export function Modal({ title, children, onClose, sheet = false, drawer = false,
   return (
     <dialog
       ref={dialog}
-      className={drawer ? "modal word-drawer" : sheet ? "modal mobile-sheet" : "modal"}
+      className={drawer ? "modal word-drawer" : sheet ? "modal mobile-sheet" : compact ? "modal modal-compact" : "modal"}
       aria-labelledby={titleId}
       onKeyDown={(event) => {
         if (event.key !== "Escape") return;

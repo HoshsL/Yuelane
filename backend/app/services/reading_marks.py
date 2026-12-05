@@ -7,7 +7,8 @@ from uuid import UUID, uuid5
 from sqlalchemy import and_, select
 from sqlalchemy.orm import Session
 
-from app.algorithms import lexidna, tidefade
+from app.algorithms import fsrs, lexidna, tidefade
+from app.core.time import as_utc, utcnow
 from app.algorithms.text import sentence_spans, split_sentences
 from app.models.article import Article
 from app.models.learning import UserSenseMastery
@@ -33,6 +34,7 @@ class ParagraphMark:
     level: int
     hint: str | None
     kept: bool
+    reason: str | None = None
 
 
 @dataclass(frozen=True)
@@ -46,6 +48,7 @@ class VocabularyEntry:
     custom: bool
     level: int
     kept: bool
+    reason: str | None = None
 
 
 def learner_vocabulary(session: Session, *, user_id: int) -> dict[str, dict[str, VocabularyEntry]]:
@@ -64,24 +67,43 @@ def learner_vocabulary(session: Session, *, user_id: int) -> dict[str, dict[str,
     if not rows:
         return {}
 
-    kept = set(
-        session.scalars(
-            select(ReviewCard.word_sense_id).where(ReviewCard.user_id == user_id)
-        )
-    )
+    cards = {card.word_sense_id: card for card in session.scalars(
+        select(ReviewCard).where(ReviewCard.user_id == user_id)
+    )}
     vocabulary: dict[str, dict[str, VocabularyEntry]] = {}
     for sense, lexeme, mastery in rows:
+        card = cards.get(sense.id)
+        level, reason = _current_assistance(mastery, card)
         entry = VocabularyEntry(
             word_sense_id=sense.id,
             sense_key=sense.sense_key,
             lemma=lexeme.lemma,
             definition=sense.definition_zh,
             custom=sense.source == "user",
-            level=mastery.level,
-            kept=sense.id in kept,
+            level=level,
+            kept=card is not None,
+            reason=reason,
         )
         vocabulary.setdefault(entry.lemma, {})[entry.sense_key] = entry
     return vocabulary
+
+
+def _current_assistance(mastery: UserSenseMastery, card: ReviewCard | None) -> tuple[int, str | None]:
+    """Offer one extra hint when the last reviewed memory has substantially faded.
+
+    This is a display projection, not a write to mastery. A later learning event
+    or manual override takes precedence over the older review estimate.
+    """
+    if not card or not card.last_review_at or card.stability <= 0 or mastery.level <= 0:
+        return mastery.level, None
+    reviewed = as_utc(card.last_review_at)
+    if mastery.updated_at and as_utc(mastery.updated_at) > reviewed:
+        return mastery.level, None
+    elapsed = max(0.0, (utcnow() - reviewed).total_seconds() / 86400)
+    recall = fsrs.retrievability(elapsed, card.stability)
+    if recall >= 0.8:
+        return mastery.level, None
+    return mastery.level - 1, "距上次复习较久，按 FSRS 估计暂时多提供一级提示。"
 
 
 def marks_for_article(
@@ -126,6 +148,7 @@ def marks_for_article(
                         level=level,
                         hint=hint if level <= tidefade.LEVEL_HINT else None,
                         kept=entry.kept if entry else False,
+                        reason=entry.reason if entry else None,
                     )
                 )
     return marks

@@ -1,7 +1,8 @@
 import { useToast } from "../../components/Toast";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ArrowRight, X } from "lucide-react";
-import { ActionLink, Button, Icon, IconLink, SurfaceButton } from "../../components/Controls";
+import { ArrowRight } from "lucide-react";
+import { ActionLink, Button, Icon, SurfaceButton } from "../../components/Controls";
+import { TrainingSessionFrame } from "../training/TrainingSessionFrame";
 import { ApiError } from "../../lib/api";
 import { gradeCard, loadForecast, loadReviewQueue } from "../../lib/learning";
 import type { GradeResult, ReviewCard } from "../../lib/learning";
@@ -153,18 +154,7 @@ function ReviewDeck({ cards }: { cards: ReviewCard[] }) {
     }
   }
 
-  return <div className="review-session" onKeyDown={onKey}>
-    <header className="review-session-bar">
-      <div className="shell-width">
-        <IconLink href="/training" icon={X} label="退出训练" ref={close} />
-        <div className="review-progress">
-          <progress className="study-progress" value={index} max={cards.length || 1} aria-label="已完成训练" />
-          <span aria-live="polite">{index} / {cards.length}</span>
-        </div>
-      </div>
-    </header>
-    <main id="main-content" className="review-session-main" tabIndex={-1}>
-      <h1 className="sr-only" tabIndex={-1}>训练会话</h1>
+  return <TrainingSessionFrame title="训练会话" progress={index} total={cards.length} onKeyDown={onKey} exitRef={close}>
       {word ? <>
         <div className="review-card-enter" data-departing={departing || undefined} key={word.card_id}>
           <div className="review-card" data-flipped={flipped || undefined}
@@ -212,6 +202,5 @@ function ReviewDeck({ cards }: { cards: ReviewCard[] }) {
         </dl>}
         <div className="hero-actions"><ActionLink href="/training">练习新语境</ActionLink><ActionLink href="/training" variant="secondary">返回训练</ActionLink></div>
       </section>}
-    </main>
-  </div>;
+  </TrainingSessionFrame>;
 }

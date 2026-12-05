@@ -5,7 +5,7 @@ import { prefersReducedMotion } from "../lib/motion";
 export const sections = [
   { href: "/", label: "发现", description: "精读与本地文章" },
   { href: "/vocabulary", label: "生词本", description: "把生词留在原来的语境里" },
-  { href: "/training", label: "训练", description: "词汇、语境与实验室" },
+  { href: "/training", label: "训练", description: "词汇、语境与阅读练习" },
   { href: "/reports", label: "报告", description: "回顾自己的阅读记录" },
   { href: "/user", label: "用户", description: "档案、订阅源与设置" },
 ] as const;
@@ -17,8 +17,8 @@ export function readerId(path: string) {
 }
 
 function pageMotion(from: string, to: string) {
-  const fromFocus = readerId(from) || from === "/review/session";
-  const toFocus = readerId(to) || to === "/review/session";
+  const fromFocus = readerId(from) || from === "/review/session" || from.startsWith("/training/session");
+  const toFocus = readerId(to) || to === "/review/session" || to.startsWith("/training/session");
   if (fromFocus && !toFocus) return "return";
   if (!fromFocus && toFocus) return "reader";
   if (sections.some(({ href }) => href === from) && sections.some(({ href }) => href === to)) return "peer";

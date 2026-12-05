@@ -15,9 +15,9 @@ import { listDictionaryEntries } from "../../lib/users";
 import type { DictionaryEntry } from "../../lib/users";
 import { Review } from "../learning/Review";
 import { Practice } from "../practice/Practice";
-import { LabsWorkspace } from "../labs/LabsWorkspace";
+import { returnedPractice } from "../practice/practiceReturn";
 
-type Tab = "cards" | "context" | "labs";
+type Tab = "cards" | "context";
 type CardFilter = "all" | "due" | "learning" | "suspended";
 
 const PAGE_SIZE = 20;
@@ -185,20 +185,17 @@ function CardManager() {
 }
 
 export function TrainingPage() {
-  const [tab, setTab] = useState<Tab>("cards");
+  const [tab, setTab] = useState<Tab>(() => returnedPractice()?.path === "/training" ? "context" : "cards");
   return <StudyPage title="训练" eyebrow="TRAINING" aside={<Tabs
     label="训练类型" value={tab} idPrefix="training"
     items={[
       { id: "cards", label: "词汇训练" },
       { id: "context", label: "语境练习" },
-      { id: "labs", label: "学习实验室" },
     ]}
     onChange={(value) => setTab(value as Tab)}
   />}>
     <div className="training-panel" key={tab}>
-      {tab === "cards" ? <><Review active embedded /><CardManager /></>
-        : tab === "context" ? <Practice embedded />
-          : <LabsWorkspace embedded />}
+      {tab === "cards" ? <><Review active embedded /><CardManager /></> : <Practice embedded />}
     </div>
   </StudyPage>;
 }
