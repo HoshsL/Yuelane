@@ -62,6 +62,7 @@ export interface SyntaxAnalysis {
 }
 
 export interface MirrorMapping {
+  paragraph_index: number;
   sentence_id: string;
   source: string;
   simplified: string;

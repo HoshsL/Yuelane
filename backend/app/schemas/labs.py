@@ -93,6 +93,7 @@ class MirrorMapping(BaseModel):
     simplified: str
     numeric_facts: list[str] = Field(default_factory=list)
     explanation: str | None = None
+    paragraph_index: int = 0
 
 
 class FactCheck(BaseModel):

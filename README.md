@@ -15,8 +15,7 @@
 阅读、训练和报告中提供以下辅助能力：
 
 - **SyntaxLab**：主干提取、显式从句折叠、结构关系与语法成分解释。
-- **简化阅读**：在阅读器中生成简化英文与中文解释，附逐句对应与数字核对。
-- **Perspective**：同一事件多篇报道的共同事实、不同重点与措辞线索，并关联原文证据。
+- **简化阅读**：在阅读器中逐段对照原文和 AI 简化英文，并标示词语变化与核对数字。
 - **Independence Index**：透明的个人阅读独立性评分与本地历史趋势。
 
 ## 目录
@@ -150,7 +149,7 @@ npm run dev
 
 ## 可选 AI 配置
 
-报道比较、阅读器语境解释及 MirrorRead 的 AI 改写需要 OpenAI 兼容的 `/chat/completions` 接口。将 `.env.example` 复制为 `.env` 后设置：
+阅读器语境解释及简化阅读的 AI 改写需要 OpenAI 兼容的 `/chat/completions` 接口。将 `.env.example` 复制为 `.env` 后设置：
 
 ```dotenv
 YUELANE_AI_BASE_URL=https://api.example.com/v1

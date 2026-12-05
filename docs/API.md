@@ -52,7 +52,7 @@
 | `POST` | `/api/v1/practice/sessions/{id}/answers` | 提交当前练习的零起始选项序号 `{"selections":[0,2]}`。返回分数、正确选项和原句证据。重复提交返回首次判分结果。 |
 | `GET` | `/api/v1/practice/history` | 返回当前档案最近 100 次完成记录，包含练习类型、复测天数、正确题数和总题数。 |
 
-本文覆盖句子结构、简化阅读、报道比较、独立阅读记录，以及 TideFade、TideMap、LexiDNA、ContextEcho 的接口。客户端不传用户 ID。
+本文覆盖句子结构、简化阅读、独立阅读记录，以及 TideFade、TideMap、LexiDNA、ContextEcho 的接口。客户端不传用户 ID。
 
 版本：`v0.1`
 基础路径：`/api/v1`
@@ -122,34 +122,6 @@
 `target_level` 支持 `A2`、`B1`、`B2`。响应中的 `mappings` 保持来源句与简化句的一一对应，`fact_check` 报告来源数字、简化数字、句段覆盖率与数字是否完整保留。
 
 简化阅读需要 AI 服务；未配置、服务失败或输出未通过来源句与数字校验时返回 `503`，不生成本地替代结果。
-
-### Perspective
-
-`POST /labs/perspective/compare`
-
-```json
-{
-  "event": "Shared event",
-  "reports": [
-    {
-      "id": "report-1",
-      "source": "Source A",
-      "title": "Title A",
-      "text": "Report text A.",
-      "url": "https://example.com/a"
-    },
-    {
-      "id": "report-2",
-      "source": "Source B",
-      "title": "Title B",
-      "text": "Report text B.",
-      "url": null
-    }
-  ]
-}
-```
-
-接口接受 2–8 篇报道且要求 `id` 唯一。`common_facts` 和 `differences` 中每项都包含 `evidence`；证据包含报告 ID、来源、标题、原文引句和可选 URL。
 
 ### Independence Index
 

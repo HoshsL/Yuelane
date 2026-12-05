@@ -5,7 +5,6 @@ import { SkipLink } from "../../components/SkipLink";
 import { Tabs } from "../../components/Tabs";
 import { IndependenceIndex } from "./IndependenceIndex";
 import { MirrorRead } from "./MirrorRead";
-import { Perspective } from "./Perspective";
 import { SyntaxLab } from "./SyntaxLab";
 
 const TABS = [
@@ -22,13 +21,6 @@ const TABS = [
     hint: "双层文章",
     title: "双层文章 · 阅澜",
     Content: MirrorRead,
-  },
-  {
-    id: "perspective",
-    label: "Perspective",
-    hint: "多视角",
-    title: "多视角阅读 · 阅澜",
-    Content: Perspective,
   },
   {
     id: "independence",

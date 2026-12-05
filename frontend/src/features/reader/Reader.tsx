@@ -4,7 +4,8 @@ import { ArrowLeft, Bookmark, BookOpen, BookOpenText, Highlighter, Pause, Play, 
 import { ActionLink, Button, Icon, IconButton, Modal } from "../../components/Controls";
 import { AnchoredPopover } from "../../components/AnchoredPopover";
 import { ApiError } from "../../lib/api";
-import { MirrorRead } from "../labs/MirrorRead";
+import { SimplifyDialog, SimplifiedComparison } from "./SimplifiedReading";
+import type { MirrorAnalysis } from "../../types/labs";
 import { AnnotatedText } from "../../components/AnnotatedText";
 import type { HighlightRange } from "../../components/AnnotatedText";
 import { SkipLink } from "../../components/SkipLink";
@@ -100,7 +101,7 @@ const ReaderParagraphs = memo(function ReaderParagraphs({
       })
       .filter((item) => item.end > item.start);
     return (
-      <p key={position} tabIndex={-1} data-paragraph={position}>
+      <p key={position} tabIndex={-1} data-paragraph={position} data-speaking={spoken?.paragraph === position || undefined}>
         {spoken?.paragraph === position
           ? sentences[position].map((sentence, index) => index === spoken.sentence
             ? <span key={index} className="spoken-sentence">{sentence}</span>
@@ -128,6 +129,7 @@ export function Reader({ article, settings, setSettings, onBack, onBookmark, isB
   const opener = useRef<HTMLElement | null>(null);
   const [panel, setPanel] = useState<Panel | null>(null);
   const [showSimplified, setShowSimplified] = useState(false);
+  const [simplified, setSimplified] = useState<MirrorAnalysis | null>(null);
   const [panelClosing, setPanelClosing] = useState(false);
   const activePanel = panelClosing ? null : panel;
   const [mobile, setMobile] = useState(() => window.matchMedia("(max-width: 767px)").matches);
@@ -425,7 +427,7 @@ export function Reader({ article, settings, setSettings, onBack, onBookmark, isB
       </header>
 
       <main id="main-content" className="reader-main" tabIndex={-1}>
-        <article className="reading-article" style={preferenceStyle(settings)}>
+        <article className="reading-article" data-comparison={!!simplified || undefined} style={preferenceStyle(settings)}>
           <header className="article-heading">
             <p className="editorial-kicker">{TOPICS[article.topic]}</p>
             <h1 className="reader-title" lang={titleLanguage(article.title)} tabIndex={-1}>{article.title}</h1>
@@ -436,7 +438,8 @@ export function Reader({ article, settings, setSettings, onBack, onBookmark, isB
               <span>约 {article.reading_minutes} 分钟</span>
             </p>
           </header>
-          <div id="article-body" ref={body} className="article-body" lang="en" tabIndex={-1}
+          {simplified && <SimplifiedComparison analysis={simplified} paragraphs={article.paragraphs} onClose={() => setSimplified(null)} />}
+          <div id="article-body" ref={body} className="article-body" lang="en" tabIndex={-1} hidden={!!simplified}
             onClick={lookup.onClick} onMouseUp={captureSelection}
             data-lookup-active={lookup.target ? "" : undefined} data-select-mode={selectMode || undefined}>
             <ReaderParagraphs paragraphs={article.paragraphs} annotations={annotations} marks={sense.byParagraph}
@@ -471,9 +474,10 @@ export function Reader({ article, settings, setSettings, onBack, onBookmark, isB
       </AnchoredPopover>}
       <WordPopover lookup={lookup} onClose={lookup.close} marks={sense.bySense} topBoundary={bar} layoutRoot={body}
         onMarksChanged={sense.refresh} onExplain={signals.reportExplanation} />
-      {showSimplified && <Modal title="简化阅读" onClose={() => setShowSimplified(false)}>
+      {showSimplified && <Modal title="简化阅读" compact onClose={() => setShowSimplified(false)}>
         <div className="labs-workspace" data-embedded>
-          <MirrorRead initialTitle={article.title} initialText={article.paragraphs.map((paragraph) => paragraph.text).join("\n\n")} />
+          <SimplifyDialog title={article.title} text={article.paragraphs.map((paragraph) => paragraph.text).join("\n\n")}
+            onResult={(result) => { setSimplified(result); setShowSimplified(false); }} />
         </div>
       </Modal>}
     </div>

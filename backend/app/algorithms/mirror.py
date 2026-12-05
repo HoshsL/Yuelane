@@ -99,7 +99,7 @@ def generate_mirror(
     target_level: str,
     ai_payload: dict | None = None,
 ) -> dict:
-    source_sentences = split_sentences(text)
+    source_sentences = [sentence for paragraph in re.split(r"\n\s*\n", text.strip()) for sentence in split_sentences(paragraph)]
     source_numbers = extract_numbers(text)
     provider = "local-rule-based"
     warning = None
