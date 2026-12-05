@@ -2,6 +2,8 @@ import { memo, useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { ComponentProps, MouseEvent } from "react";
 import { ArrowLeft, Bookmark, BookOpen, BookOpenText, Highlighter, Pause, Play, Settings2, Volume2, X } from "lucide-react";
 import { ActionLink, Button, Icon, IconButton, Modal } from "../../components/Controls";
+import { AnchoredPopover } from "../../components/AnchoredPopover";
+import { ApiError } from "../../lib/api";
 import { MirrorRead } from "../labs/MirrorRead";
 import { AnnotatedText } from "../../components/AnnotatedText";
 import type { HighlightRange } from "../../components/AnnotatedText";
@@ -34,8 +36,9 @@ type SelectionCard = {
   sentenceIndex: number;
   start: number;
   end: number;
-  left: number;
-  top: number;
+  anchor: HTMLElement;
+  range: Range;
+  canSave: boolean;
 };
 
 export function BackLink({ onBack, label = "返回发现" }: {
@@ -152,6 +155,15 @@ export function Reader({ article, settings, setSettings, onBack, onBookmark, isB
   const [selectMode, setSelectMode] = useState(false);
   const [selection, setSelection] = useState<SelectionCard | null>(null);
   const [translation, setTranslation] = useState<{ text: string; note: string } | null>(null);
+  const [translating, setTranslating] = useState(false);
+  const translationRequest = useRef(0);
+
+  function closeSelection() {
+    translationRequest.current++;
+    setSelection(null);
+    setTranslation(null);
+    setTranslating(false);
+  }
 
   function refreshAnnotations() {
     void loadAnnotations(article.id).then((body) => setAnnotations(body.items)).catch(() => setAnnotations([]));
@@ -162,8 +174,10 @@ export function Reader({ article, settings, setSettings, onBack, onBookmark, isB
   }
 
   useEffect(() => {
+    translationRequest.current++;
     setSelection(null);
     setTranslation(null);
+    setTranslating(false);
     void loadDictionaryWords(article.id)
       .then((words) => setDictionaryWords(new Set(words.map((word) => word.toLowerCase()))))
       .catch(() => setDictionaryWords(new Set()));
@@ -178,7 +192,7 @@ export function Reader({ article, settings, setSettings, onBack, onBookmark, isB
     if (!chosen || chosen.rangeCount === 0 || !text) return;
     const range = chosen.getRangeAt(0);
     const paragraph = range.startContainer.parentElement?.closest<HTMLElement>("p[data-paragraph]");
-    if (!paragraph) return;
+    if (!paragraph || !paragraph.contains(range.endContainer)) return;
     const full = paragraph.textContent ?? "";
     const before = document.createRange();
     before.selectNodeContents(paragraph);
@@ -191,23 +205,28 @@ export function Reader({ article, settings, setSettings, onBack, onBookmark, isB
     const spans = sentenceSpans(full);
     const sentenceIndex = Math.max(0, spans.findIndex((span) => offset >= span.start && offset < span.end));
     const span = spans[sentenceIndex] ?? { start: 0, end: full.length, text: full };
-    const rect = range.getBoundingClientRect();
+    translationRequest.current++;
+    setTranslating(false);
+    lookup.close();
     setTranslation(null);
     setSelection({
       text, paragraphIndex: Number(paragraph.dataset.paragraph), sentenceIndex,
       start: Math.max(0, offset - span.start), end: Math.max(1, endOffset - span.start),
-      left: Math.min(Math.max(12, rect.left), window.innerWidth - 320),
-      top: rect.bottom + 8,
+      anchor: paragraph, range: range.cloneRange(), canSave: endOffset <= span.end && text.length <= 1200,
     });
   }
 
   async function translateSelectionCard() {
-    if (!selection) return;
+    if (!selection || translating) return;
+    const request = ++translationRequest.current;
+    setTranslating(true);
     try {
       const result = await translateSentence(selection.text);
-      setTranslation({ text: result.translation, note: result.note });
-    } catch {
-      notify("本地释义暂时不可用。", "error");
+      if (request === translationRequest.current) setTranslation({ text: result.translation, note: result.note });
+    } catch (error) {
+      if (request === translationRequest.current) notify(error instanceof ApiError ? error.message : "AI 翻译暂时不可用。", "error");
+    } finally {
+      if (request === translationRequest.current) setTranslating(false);
     }
   }
 
@@ -230,8 +249,7 @@ export function Reader({ article, settings, setSettings, onBack, onBookmark, isB
       });
       refreshAnnotations();
       refreshFavorites();
-      setSelection(null);
-      setTranslation(null);
+      closeSelection();
       window.getSelection()?.removeAllRanges();
       notify("已加入收藏句。", "success");
     } catch {
@@ -360,7 +378,7 @@ export function Reader({ article, settings, setSettings, onBack, onBookmark, isB
           <div className="reader-actions" role="group" aria-label="阅读工具">
             <ReaderControl icon={Highlighter} label="划词模式" text="划词"
               aria-pressed={selectMode}
-              onClick={() => { setSelectMode((value) => !value); setSelection(null); }} />
+              onClick={() => { setSelectMode((value) => !value); closeSelection(); }} />
             <ReaderControl icon={BookOpen} label="收藏句" text="收藏句"
               aria-expanded={activePanel === "favorites"}
               aria-controls={activePanel === "favorites" ? "reader-panel" : undefined}
@@ -441,16 +459,16 @@ export function Reader({ article, settings, setSettings, onBack, onBookmark, isB
           }} />
         </div>
       </main>
-      {selection && <div className="selection-card" role="dialog" aria-label="收藏句"
-        style={{ left: selection.left, top: selection.top }}>
+      {selection && <AnchoredPopover anchor={selection.anchor} range={selection.range} dismissOnAnchorClick
+        topBoundary={bar} layoutRoot={body} id="selection-card" title="选中文本" onClose={closeSelection}>
         <blockquote lang="en">{selection.text}</blockquote>
         {translation && <><p>{translation.text}</p><small>{translation.note}</small></>}
         <div className="selection-actions">
-          <Button variant="ghost" onClick={() => void translateSelectionCard()}>本地释译</Button>
-          <Button variant="primary" onClick={() => void saveSelectionCard()}>加入收藏句</Button>
-          <Button variant="ghost" onClick={() => setSelection(null)}>取消</Button>
+          <Button variant="ghost" busy={translating} disabled={translating} onClick={() => void translateSelectionCard()}>AI 翻译</Button>
+          <Button variant="primary" disabled={!selection.canSave} onClick={() => void saveSelectionCard()}>加入收藏句</Button>
         </div>
-      </div>}
+        {!selection.canSave && <small>收藏时请选择同一句内、不超过 1200 字的文字。</small>}
+      </AnchoredPopover>}
       <WordPopover lookup={lookup} onClose={lookup.close} marks={sense.bySense} topBoundary={bar} layoutRoot={body}
         onMarksChanged={sense.refresh} onExplain={signals.reportExplanation} />
       {showSimplified && <Modal title="简化阅读" onClose={() => setShowSimplified(false)}>

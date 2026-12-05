@@ -5,9 +5,11 @@ import { X } from "lucide-react";
 import { IconButton } from "./Controls";
 import { ScrollArea } from "./ScrollArea";
 
-export function AnchoredPopover({ anchor, fragment, topBoundary, layoutRoot, title, id, children, onClose }: PropsWithChildren<{
+export function AnchoredPopover({ anchor, fragment, range, dismissOnAnchorClick, topBoundary, layoutRoot, title, id, children, onClose }: PropsWithChildren<{
   anchor: HTMLElement;
   fragment?: number;
+  range?: Range;
+  dismissOnAnchorClick?: boolean;
   topBoundary?: RefObject<HTMLElement | null>;
   layoutRoot?: RefObject<HTMLElement | null>;
   title: string;
@@ -43,7 +45,7 @@ export function AnchoredPopover({ anchor, fragment, topBoundary, layoutRoot, tit
     function place() {
       frame = 0;
       if (!panel || !inner) return;
-      const trigger = (fragment === undefined ? null : anchor.getClientRects().item(fragment))
+      const trigger = range?.getBoundingClientRect() ?? (fragment === undefined ? null : anchor.getClientRects().item(fragment))
         ?? anchor.getBoundingClientRect();
       const viewportLeft = viewport?.offsetLeft ?? 0;
       const viewportTop = viewport?.offsetTop ?? 0;
@@ -114,11 +116,11 @@ export function AnchoredPopover({ anchor, fragment, topBoundary, layoutRoot, tit
       viewport?.removeEventListener("resize", schedule);
       viewport?.removeEventListener("scroll", schedule);
     };
-  }, [anchor, fragment, topBoundary, layoutRoot]);
+  }, [anchor, fragment, range, topBoundary, layoutRoot]);
 
   useEffect(() => {
-    function handleClick(event: MouseEvent) {
-      if (event.target instanceof Node && !anchor.contains(event.target) && !node.current?.contains(event.target)) {
+    function handleClick(event: MouseEvent | PointerEvent) {
+      if (event.target instanceof Node && (dismissOnAnchorClick || !anchor.contains(event.target)) && !node.current?.contains(event.target)) {
         dismiss(false);
       }
     }
@@ -127,13 +129,14 @@ export function AnchoredPopover({ anchor, fragment, topBoundary, layoutRoot, tit
       event.preventDefault();
       dismiss(true);
     }
-    document.addEventListener("click", handleClick, true);
+    const eventName = dismissOnAnchorClick ? "pointerdown" : "click";
+    document.addEventListener(eventName, handleClick, true);
     document.addEventListener("keydown", handleKey);
     return () => {
-      document.removeEventListener("click", handleClick, true);
+      document.removeEventListener(eventName, handleClick, true);
       document.removeEventListener("keydown", handleKey);
     };
-  }, [anchor]);
+  }, [anchor, dismissOnAnchorClick]);
 
   return createPortal(
     <ScrollArea ref={node} id={id} className="anchored-popover" role="dialog" aria-labelledby={titleId}>

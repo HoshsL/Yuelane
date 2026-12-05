@@ -13,6 +13,19 @@ import type { DiscoveryLibrary } from "./useDiscovery";
 const themes = [["", "全部"], ...Object.entries(TOPICS)] as const;
 const durations = { short: "不到 5 分钟", medium: "5–10 分钟", long: "超过 10 分钟" } as const;
 
+function ArticleCover({ cover }: { cover: NonNullable<ArticleSummary["cover"]> }) {
+  const [state, setState] = useState<"loading" | "ready" | "error">("loading");
+  return <div className="article-cover" data-state={state} aria-busy={state === "loading"}>
+    {state !== "ready" && <span className="cover-placeholder" role="status">
+      {state === "loading" ? "图片加载中…" : "图片暂时无法显示"}
+    </span>}
+    {state !== "error" && <img src={cover.src} srcSet={cover.srcSet}
+      sizes="(max-width: 767px) 90vw, 548px" width={1104} height={736}
+      alt={cover.alt} fetchPriority="high" referrerPolicy="no-referrer"
+      onLoad={() => setState("ready")} onError={() => setState("error")} />}
+  </div>;
+}
+
 export function Discovery({ library, onImport, onBookmark, isBookmarking }: {
   library: DiscoveryLibrary;
   onImport: () => void;
@@ -79,9 +92,7 @@ export function Discovery({ library, onImport, onBookmark, isBookmarking }: {
               </div>
             </div> : <p role="status" className="discovery-note">正在载入推荐…</p>}
         </div>
-        {feature?.cover && <img className="article-cover" src={feature.cover.src}
-          srcSet={feature.cover.srcSet} sizes="(max-width: 767px) 90vw, 548px" width={1104} height={736}
-          alt={feature.cover.alt} fetchPriority="high" referrerPolicy="no-referrer" />}
+        {feature?.cover && <ArticleCover key={feature.cover.src} cover={feature.cover} />}
       </section>
     </div>
 
