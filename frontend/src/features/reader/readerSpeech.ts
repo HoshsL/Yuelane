@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Article } from "../../lib/articles";
+import { englishVoices } from "../../lib/speech";
 import type { VoiceRate } from "./ReaderSettings";
 
 type Sentence = { paragraph: number; sentence: number; text: string };
@@ -7,23 +8,6 @@ type Sentence = { paragraph: number; sentence: number; text: string };
 const sentenceSegmenter = typeof Intl.Segmenter === "function"
   ? new Intl.Segmenter("en", { granularity: "sentence" })
   : undefined;
-
-const ENGLISH_VOICE = /^en(?:[-_]|$)/i;
-
-/**
- * English voices, local ones first.
- *
- * Filtering on `localService` alone hides every reader whose system only ships
- * network voices (Edge and several Chrome builds), which looks exactly like
- * "speech is not implemented". Local voices stay first so reading still works
- * offline and does not wait on the network.
- */
-function englishVoices(engine: SpeechSynthesis): SpeechSynthesisVoice[] {
-  const english = engine.getVoices().filter((voice) => ENGLISH_VOICE.test(voice.lang));
-  const local = english.filter((voice) => voice.localService);
-  const remote = english.filter((voice) => !voice.localService);
-  return [...local, ...remote];
-}
 
 export function useReaderSpeech(
   paragraphs: Article["paragraphs"],
