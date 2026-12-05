@@ -1,5 +1,8 @@
+from types import SimpleNamespace
+
 from app.api.v1 import integrations
 from app.providers.ai import AIProviderError
+from app.services import ai_context
 
 REQUEST = {
     "surface": "address",
@@ -101,3 +104,54 @@ def test_incomplete_payload_is_not_cached(client, monkeypatch) -> None:
 
     assert response.status_code == 503
     assert stub.calls == 1
+
+
+def test_non_string_fields_are_rejected_and_never_cached(client, monkeypatch) -> None:
+    """A dict or list must not be stringified into the cache."""
+    stub = _StubProvider({"gloss": {"zh": "处理"}, "explanation": "一句解释"})
+    monkeypatch.setattr(integrations, "get_ai_provider", lambda override=None: stub)
+
+    first = _ask(client)
+    second = _ask(client)
+
+    assert first.status_code == 503
+    assert second.status_code == 503
+    assert stub.calls == 2, "a rejected answer must not become a cache hit"
+
+
+def test_storage_failure_still_returns_the_generated_answer() -> None:
+    """A cache write failure must not turn a successful call into an error."""
+    from sqlalchemy.exc import IntegrityError
+
+    class _Session:
+        def __init__(self) -> None:
+            self.rolled_back = False
+            self.deleted = False
+
+        def scalars(self, *_args, **_kwargs):
+            return SimpleNamespace(first=lambda: None)
+
+        def add(self, *_args, **_kwargs) -> None:
+            return None
+
+        def commit(self) -> None:
+            raise IntegrityError("insert", {}, Exception("duplicate"))
+
+        def rollback(self) -> None:
+            self.rolled_back = True
+
+        def delete(self, *_args, **_kwargs) -> None:
+            self.deleted = True
+
+    stub = _StubProvider({"gloss": "处理", "explanation": "一句解释"})
+    session = _Session()
+
+    result = ai_context.explain_context(
+        session,
+        provider=stub,
+        sentence="The report must address it.",
+        surface="address",
+    )
+
+    assert result["gloss"] == "处理"
+    assert session.rolled_back is True
