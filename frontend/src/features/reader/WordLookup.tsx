@@ -201,6 +201,7 @@ function PopoverBody({ result, kept, onKeep, mark, onMarksChanged }: {
         )}
       </div>
       {mark && <p className="word-popover-level">辅助等级：{mark.level_label}</p>}
+      {mark?.reason && <p className="word-popover-muted">{mark.reason}</p>}
     </>;
   }
 

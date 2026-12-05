@@ -76,18 +76,38 @@ def test_favorite_sentence_round_trip(client, article):
 
     listed = client.get(f"/api/v1/annotations/sentences/articles/{article['id']}").json()
     assert len(listed["items"]) == 1
+    collection = client.get("/api/v1/annotations/sentences", params={"q": "short reading"}).json()
+    assert collection["items"][0]["text"] == "We must address the problem."
+    assert client.get("/api/v1/annotations/sentences", params={"q": "absent"}).json()["items"] == []
     assert client.delete(f"/api/v1/annotations/sentences/{saved['id']}").json() == {"removed": True}
 
 
-def test_local_sentence_gloss_is_available_without_ai(client):
+def test_sentence_translation_uses_only_selected_text(client, monkeypatch):
+    class Provider:
+        configured = True
+
+        def generate_json(self, instructions, payload):
+            assert payload == {"text": "address the problem"}
+            return {"translation": "解决这个问题"}
+
+    monkeypatch.setattr("app.api.v1.annotations.get_ai_provider", lambda override: Provider())
     response = client.post(
         "/api/v1/annotations/sentences/translate",
-        json={"sentence": "We must address the problem."},
+        json={"sentence": "address the problem"},
     )
     assert response.status_code == 200
     body = response.json()
-    assert "=" in body["translation"]
-    assert "本地词义串译" in body["note"]
+    assert body["translation"] == "解决这个问题"
+    assert "AI" in body["note"]
+
+
+def test_sentence_translation_requires_ai(client, monkeypatch):
+    class Provider:
+        configured = False
+
+    monkeypatch.setattr("app.api.v1.annotations.get_ai_provider", lambda override: Provider())
+    response = client.post("/api/v1/annotations/sentences/translate", json={"sentence": "Hello"})
+    assert response.status_code == 503
 
 
 def test_notebook_note_round_trip(client):

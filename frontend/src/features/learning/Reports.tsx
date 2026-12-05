@@ -11,6 +11,7 @@ import { GoalRings } from "./GoalRings";
 import { GoalCalendar } from "./GoalCalendar";
 import { SpeedTrendChart } from "./SpeedTrendChart";
 import { dayProgress } from "./goalProgress";
+import { AiInsight } from "./AiInsight";
 
 const ranges = [{ label: "近 7 天", length: 7 }, { label: "近 30 天", length: 30 }, { label: "全部", length: 182 }];
 
@@ -66,6 +67,7 @@ function ReportBody({ data, period, setPeriod, theme }: {
       <SpeedTrendChart points={data.reading_speed_trend.slice(-7)} />
     </section>}
     <PracticeEvidence from={shown[0]?.date} />
+    <AiInsight />
     <ReadingTrend days={shown} theme={theme} />
   </StudyPage>;
 }

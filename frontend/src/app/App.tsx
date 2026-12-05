@@ -261,7 +261,7 @@ function ProfileApp({ entry, onSwitch, onExhausted }: {
     const title = extraTitles[navigation.path]
       ? extraTitles[navigation.path]
       : article?.title ?? (id ? "阅读" : navigation.path === "/review/session" ? "复习会话"
-        : navigation.path === "/training/session" ? "训练会话"
+        : navigation.path.startsWith("/training/session") ? "训练会话"
           : sections.find(({ href }) => href === navigation.path)?.label);
     document.title = welcome ? "初始调查 · 阅澜"
       : navigation.path === "/" ? "阅澜 Yuelane" : (title ?? "找不到页面") + " · 阅澜";
@@ -391,6 +391,8 @@ function ProfileApp({ entry, onSwitch, onExhausted }: {
         ? <Reader key={id} article={article} settings={settings} setSettings={updateSettings} onBack={back}
             onBookmark={() => void bookmark(article)} isBookmarking={isBookmarking} />
         : <ReaderState onBack={back} error={readingError} onRetry={() => { setReadError(undefined); setRetry((count) => count + 1); }} />
+        : /^\/training\/session\/(reading|transfer|retention)$/.test(navigation.path)
+          ? <Practice key={navigation.path} sessionKind={navigation.path.split("/").at(-1) as "reading" | "transfer" | "retention"} />
         : (navigation.path === "/review/session" || navigation.path === "/training/session")
           ? <ReviewSession active />
           : <LibraryShell path={navigation.path} appearance={appearance} onMenu={() => setDialog("menu")}>{section}</LibraryShell>}

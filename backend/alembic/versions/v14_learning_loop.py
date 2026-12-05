@@ -16,12 +16,10 @@ depends_on = None
 
 
 def upgrade() -> None:
-    op.add_column("articles", sa.Column("archived", sa.Boolean(), nullable=False, server_default="0"))
+    op.add_column("articles", sa.Column("archived", sa.Boolean(), nullable=False, server_default=sa.false()))
     op.add_column("articles", sa.Column("deleted_at", sa.DateTime(), nullable=True))
-    op.add_column("review_cards", sa.Column("suspended", sa.Boolean(), nullable=False, server_default="0"))
+    op.add_column("review_cards", sa.Column("suspended", sa.Boolean(), nullable=False, server_default=sa.false()))
     op.add_column("review_cards", sa.Column("note", sa.Text(), nullable=True))
-    op.execute("UPDATE articles SET archived = 0 WHERE archived IS NULL")
-    op.execute("UPDATE review_cards SET suspended = 0 WHERE suspended IS NULL")
     op.create_table(
         "annotations",
         sa.Column("id", sa.Integer(), primary_key=True),

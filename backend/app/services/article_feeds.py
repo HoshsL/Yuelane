@@ -2,9 +2,11 @@
 
 import ipaddress
 import socket
+import ssl
 from html.parser import HTMLParser
+from time import monotonic
 from urllib.parse import urljoin, urlsplit
-from urllib.request import HTTPRedirectHandler, Request, build_opener
+from urllib.request import HTTPRedirectHandler, ProxyHandler, Request, build_opener
 from xml.etree import ElementTree as ET
 
 from sqlalchemy import select
@@ -14,7 +16,7 @@ from sqlalchemy.orm import Session
 from app.core.config import OnlineFeed
 from app.models.article import Article
 from app.schemas.article import ArticleImport, Origin
-from app.services import reading_integration
+from app.services import reading_integration, link_import
 from app.services.articles import prepare_article, reading_sentences
 
 ATOM = "{http://www.w3.org/2005/Atom}"
@@ -186,6 +188,8 @@ def _entry_cover(entry, atom: bool, html: str, base: str) -> str | None:
 
 
 def _fetch_feed(url: str) -> str:
+    _ensure_public_url(url)
+    deadline = monotonic() + 6
     request = Request(
         url,
         headers={
@@ -193,12 +197,30 @@ def _fetch_feed(url: str) -> str:
             "User-Agent": FEED_USER_AGENT,
         },
     )
-    with build_opener(_NoRedirects()).open(request, timeout=6) as response:
-        _ensure_public_peer(response)
-        payload = response.read(MAX_FEED_BYTES + 1)
+    opener = build_opener(
+        ProxyHandler({}), _NoRedirects(),
+        link_import._PublicHTTPHandler(deadline),
+        link_import._PublicHTTPSHandler(ssl.create_default_context(), deadline),
+    )
+    try:
+        with opener.open(request, timeout=6) as response:
+            _ensure_public_peer(response)
+            payload = bytearray()
+            read = getattr(response, "read1", None) or response.read
+            while len(payload) <= MAX_FEED_BYTES:
+                remaining = link_import._remaining_seconds(deadline)
+                link_import._set_response_timeout(response, remaining)
+                chunk = read(min(64_000, MAX_FEED_BYTES + 1 - len(payload)))
+                if not chunk:
+                    break
+                payload.extend(chunk)
+    except link_import.LinkImportError as error:
+        if error.status_code == 422:
+            raise BlockedSourceError("该地址实际解析到内网或保留地址，已拒绝") from error
+        raise SourceUnresolvedError("无法连接该来源") from error
     if len(payload) > MAX_FEED_BYTES:
         raise ValueError("Feed exceeded the maximum size")
-    return payload.decode("utf-8-sig")
+    return bytes(payload).decode("utf-8-sig")
 
 
 def preview_feed(url: str) -> tuple[str, int]:

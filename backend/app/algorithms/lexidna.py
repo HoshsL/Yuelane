@@ -93,6 +93,8 @@ def lemmatise(surface: str) -> str:
         return word
     if word.endswith("ies") and len(word) > 4:
         return f"{word[:-3]}y"
+    if word.endswith("ied") and len(word) > 4:
+        return f"{word[:-3]}y"
     if word.endswith(("ses", "xes", "ches", "shes", "sses")):
         return word[:-2]
     if word.endswith("s") and not word.endswith("ss"):

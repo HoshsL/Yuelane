@@ -106,6 +106,7 @@ class ParagraphMarkOut(BaseModel):
     level_label: str
     hint: str | None
     kept: bool
+    reason: str | None = None
 
 
 class ArticleMarksOut(BaseModel):

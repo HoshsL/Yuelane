@@ -2,14 +2,18 @@
 
 from __future__ import annotations
 
+import re
+from uuid import uuid4
+
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy import desc, select
 from sqlalchemy.orm import Session
 
 from app.algorithms.independence import assess_independence
 from app.algorithms.mirror import generate_mirror
-from app.algorithms.perspective import compare_perspective
+from app.algorithms.text import split_sentences, extract_numbers
 from app.algorithms.syntax import analyze_syntax, analyzer_signature
+from app.api.errors import raise_api_error
 from app.core.config import get_settings
 from app.db.session import get_db
 from app.api.dependencies import current_user_id
@@ -23,8 +27,6 @@ from app.schemas.labs import (
     IndependenceResult,
     MirrorAnalysis,
     MirrorRequest,
-    PerspectiveAnalysis,
-    PerspectiveRequest,
     SyntaxAnalysis,
     SyntaxRequest,
 )
@@ -38,14 +40,13 @@ from app.services.analysis_store import (
 
 router = APIRouter(prefix="/labs", tags=["learning labs"])
 
-MIRROR_INSTRUCTIONS = """
-Rewrite an English article for a learner at the requested CEFR level.
-Return JSON with keys explanation and segments.
-segments must be a list containing every source sentence exactly once, in order.
-Each segment must have source, simplified and explanation.
-Preserve every number, percentage, date, proper name and logical relation.
-The explanation must be in Simplified Chinese and must clearly describe generated content.
-"""
+MIRROR_INSTRUCTIONS = (
+    'Simplify each numbered English sentence for the requested CEFR level. '
+    'Return JSON {"sentences":["simplified English sentence", ...]}; exactly one '
+    'result per input, same order. Do not copy the input as a separate field. '
+    'Keep all facts, names, numbers, dates and meaning. Do not add facts. '
+    'Use English only. If already simple, keep it unchanged.'
+)
 
 
 def _cached_syntax(sentence: str, analyzer: str, ai_identity: str, db: Session) -> dict | None:
@@ -66,6 +67,28 @@ def syntax_analyze(
     request: SyntaxRequest, db: Session = Depends(get_db),
     user_id: int = Depends(current_user_id),
 ) -> dict:
+    if request.require_ai:
+        if request.local_only:
+            raise_api_error(422, "syntax_options_invalid", "不能同时要求本地分析和 AI 解读。")
+        profile = db.get(User, user_id)
+        override = (profile.settings or {}).get("ai") if profile and not get_settings().auth_required else None
+        provider = get_ai_provider(override)
+        if not provider.configured:
+            raise_api_error(503, "ai_unavailable", "请先配置 AI 服务，再请求句子解读。")
+        result = analyze_syntax(request.sentence)
+        try:
+            enrichment = provider.generate_json(
+                '用简体中文解释英文句子的主干和从句关系，返回 JSON：'
+                '{"translation":"中文翻译","explanation":"中文结构解读"}。不得增加原文没有的事实。',
+                {"sentence": request.sentence, "main_clause": result["main_clause"]},
+            )
+            translation, explanation = enrichment.get("translation"), enrichment.get("explanation")
+            if not all(isinstance(value, str) and re.search(r"[\u3400-\u9fff]", value) for value in (translation, explanation)):
+                raise AIProviderError("invalid syntax explanation")
+        except (AIProviderError, AttributeError):
+            raise_api_error(503, "ai_unavailable", "AI 句子解读暂时不可用，请稍后重试。")
+        return {**result, "translation": translation.strip(), "ai_explanation": explanation.strip(),
+                "provider": result["provider"] + " + ai", "generated": True}
     if request.local_only or get_settings().auth_required:
         return analyze_syntax(request.sentence)
     profile = db.get(User, user_id)
@@ -111,54 +134,51 @@ def mirror_read(
     request: MirrorRequest, db: Session = Depends(get_db),
     user_id: int = Depends(current_user_id),
 ) -> dict:
-    if get_settings().auth_required:
-        return generate_mirror(request.title, request.text, request.target_level)
-    payload = request.model_dump()
-    digest = content_hash(payload)
-    cached = find_analysis(db, "mirror", digest)
-    if cached:
-        return {**cached, "cached": True}
-
-    ai_payload = None
     profile = db.get(User, user_id)
-    provider = get_ai_provider((profile.settings or {}).get("ai"))
-    if provider.configured:
-        try:
-            ai_payload = provider.generate_json(
-                MIRROR_INSTRUCTIONS,
-                {
-                    "title": request.title,
-                    "text": request.text,
-                    "target_level": request.target_level,
-                },
-            )
-        except AIProviderError:
-            ai_payload = None
+    override = (profile.settings or {}).get("ai") if profile and not get_settings().auth_required else None
+    provider = get_ai_provider(override)
+    if not provider.configured:
+        raise_api_error(503, "ai_unavailable", "请先配置 AI 服务，再使用简化阅读。")
+    paragraphs = re.split(r"\n\s*\n", request.text.strip())
+    source = [(index, sentence) for index, paragraph in enumerate(paragraphs)
+              for sentence in split_sentences(paragraph)]
+    segments = []
+    def simplify_batch(batch: list[tuple[int, str]]) -> list[dict]:
+        for attempt in range(2 if len(batch) == 1 else 1):
+            answer = provider.generate_json(MIRROR_INSTRUCTIONS, {
+                "level": request.target_level, "sentences": [sentence for _, sentence in batch],
+            })
+            simplified = answer.get("sentences")
+            if (isinstance(simplified, list) and len(simplified) == len(batch)
+                    and all(isinstance(rewrite, str) and rewrite.strip()
+                            and sorted(extract_numbers(original)) == sorted(extract_numbers(rewrite))
+                            and re.search(r"[A-Za-z]", rewrite) and not re.search(r"[\u3400-\u9fff]", rewrite)
+                            for (_, original), rewrite in zip(batch, simplified))):
+                return [{"source": original, "simplified": rewrite.strip()}
+                        for (_, original), rewrite in zip(batch, simplified)]
+        if len(batch) == 1:
+            raise ValueError("invalid sentence")
+        middle = len(batch) // 2
+        return simplify_batch(batch[:middle]) + simplify_batch(batch[middle:])
+
+    try:
+        for start in range(0, len(source), 4):
+            segments.extend(simplify_batch(source[start:start + 4]))
+    except AIProviderError:
+        raise_api_error(503, "ai_unavailable", "AI 服务暂时不可用，请稍后重试。")
+    except (ValueError, AttributeError):
+        raise_api_error(503, "ai_invalid_analysis", "AI 输出未通过原文和数字校验，请重试。")
 
     result = generate_mirror(
         request.title,
         request.text,
         request.target_level,
-        ai_payload=ai_payload,
+        ai_payload={"segments": segments},
     )
-    save_analysis(db, "mirror", digest, result["provider"], result)
-    return result
-
-
-@router.post("/perspective/compare", response_model=PerspectiveAnalysis)
-def perspective_compare(
-    request: PerspectiveRequest, db: Session = Depends(get_db)
-) -> dict:
-    payload = request.model_dump()
-    digest = content_hash(payload)
-    cached = find_analysis(db, "perspective", digest)
-    if cached:
-        return {**cached, "cached": True}
-    result = compare_perspective(
-        request.event,
-        [report.model_dump() for report in request.reports],
-    )
-    save_analysis(db, "perspective", digest, "local-evidence", result)
+    if result["provider"] != "ai-gateway":
+        raise_api_error(503, "ai_invalid_analysis", "AI 输出未通过原文和数字校验，请重试。")
+    for mapping, (paragraph_index, _) in zip(result["mappings"], source):
+        mapping["paragraph_index"] = paragraph_index
     return result
 
 
@@ -203,7 +223,7 @@ def capabilities(
     return Capabilities(
         syntax="available",
         mirror="available",
-        perspective="available",
+        perspective="unavailable",
         independence="available",
         ai_configured=ai_configured,
     )

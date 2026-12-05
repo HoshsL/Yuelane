@@ -8,12 +8,11 @@ Retrieval has three steps:
 3. rank — by how strongly the sentence supports the sense and how close its
    difficulty is to the target.
 
-Interest matching from the product brief needs a user profile, which this
-module does not own; caller-supplied ``target_difficulty`` is the only personal
-signal used here.
+Topic affinity is inferred from the profile's completed reading and stated goal.
 """
 
 from collections.abc import Sequence
+from collections import Counter
 from dataclasses import dataclass
 from uuid import UUID
 
@@ -23,12 +22,14 @@ from sqlalchemy.orm import Session
 from app.algorithms import lexidna
 from app.core.config import get_settings
 from app.core.time import utcnow
-from app.models.article import Article
+from app.models.article import Article, LocalReadingState
 from app.models.echo import EchoLemma, EchoSeen, EchoSentence
 from app.models.lexicon import Lexeme, WordSense
+from app.models.user import User
 from app.repositories.articles import article_scope
 from app.providers.dictionary import get_dictionary_provider
 from app.services.lexicon import SenseNotFoundError
+from app.services.recommendations import _GOAL_TOPICS
 
 MAX_CANDIDATES_SCANNED = 200
 WEIGHT_EVIDENCE = 0.7
@@ -133,6 +134,18 @@ def candidates(
         ))
     pool = session.scalars(query.order_by(EchoSentence.id.desc()).limit(MAX_CANDIDATES_SCANNED)).all()
 
+    topic_by_article = dict(session.execute(
+        select(Article.uid, Article.topic).where(Article.uid.in_({item.article_id for item in pool}))
+    ).all()) if pool else {}
+    recent_topics = Counter(session.scalars(
+        select(Article.topic).join(LocalReadingState, LocalReadingState.article_id == Article.id)
+        .where(LocalReadingState.user_id == user_id, LocalReadingState.fraction >= 1)
+        .order_by(LocalReadingState.last_read_at.desc().nulls_last()).limit(12)
+    ).all())
+    user = session.get(User, user_id)
+    survey = (user.settings or {}).get("survey") or {} if user else {}
+    goals = _GOAL_TOPICS.get(survey.get("goal"), set()) if isinstance(survey, dict) else set()
+
     excluded_contexts = {_context_key(text) for text in exclude_texts or ()}
     record = _dictionary_senses(sense.sense_key)
     results: list[EchoCandidate] = []
@@ -147,6 +160,10 @@ def candidates(
 
         difficulty_part = 1.0 - min(abs(sentence.difficulty_score - target_difficulty) / 100.0, 1.0)
         score = WEIGHT_EVIDENCE * resolution.confidence + WEIGHT_DIFFICULTY * difficulty_part
+        topic = topic_by_article.get(sentence.article_id)
+        topic_match = topic is not None and topic != "uncategorized" and (topic in goals or recent_topics[topic] > 0)
+        if topic_match:
+            score = min(1.0, score + 0.05)
         results.append(
             EchoCandidate(
                 sentence_ref=sentence.id,
@@ -159,6 +176,7 @@ def candidates(
                 reason=(
                     f"该句仍判定为同一词义（置信度 {resolution.confidence:.2f}），"
                     f"难度 {sentence.difficulty_score:.0f} 与目标 {target_difficulty:.0f} 的差距已计入排序"
+                    + ("；主题符合阅读目标或近期阅读" if topic_match else "")
                 ),
             )
         )
