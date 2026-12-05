@@ -7,6 +7,7 @@ import { ApiError } from "../../lib/api";
 import { practiceLabels, startPractice, submitPractice } from "../../lib/practice";
 import type { PracticeExercise, PracticeKind, PracticeSubmission } from "../../lib/practice";
 import { StudyPage } from "../../components/StudyPage";
+import { TrainingSessionFrame } from "../training/TrainingSessionFrame";
 
 const items = (Object.entries(practiceLabels) as [PracticeKind, string][])
   .map(([id, label]) => ({ id, label }));
@@ -30,9 +31,9 @@ const empty: Record<PracticeKind, string> = {
   retention: "当前没有可用的复测题。请先完成陌生语境练习，并等到复测日。",
 };
 
-export function Practice({ embedded = false }: { embedded?: boolean }) {
+export function Practice({ embedded = false, sessionKind }: { embedded?: boolean; sessionKind?: PracticeKind }) {
   const notify = useToast();
-  const [kind, setKind] = useState<PracticeKind>("reading");
+  const [kind, setKind] = useState<PracticeKind>(sessionKind ?? "reading");
   const [exercise, setExercise] = useState<PracticeExercise | null>(null);
   const [reading, setReading] = useState(false);
   const [selections, setSelections] = useState<number[]>([]);
@@ -40,6 +41,11 @@ export function Practice({ embedded = false }: { embedded?: boolean }) {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const title = useRef<HTMLHeadingElement>(null);
+  const started = useRef(false);
+
+  useEffect(() => {
+    if (sessionKind && !started.current) { started.current = true; void begin(); }
+  }, [sessionKind]);
 
   useEffect(() => {
     if (exercise) title.current?.focus();
@@ -84,7 +90,7 @@ export function Practice({ embedded = false }: { embedded?: boolean }) {
   }
 
   const content = <>
-    {embedded && <Tabs label="练习方式" value={kind} items={items} onChange={changeKind} />}
+    {embedded && !sessionKind && <Tabs label="练习方式" value={kind} items={items} onChange={changeKind} />}
     <section className="practice-sheet" data-stage={exercise ? (result ? "result" : "exercise") : "intro"}>
       {result && exercise ? <>
         <div className="practice-result-heading">
@@ -131,15 +137,18 @@ export function Practice({ embedded = false }: { embedded?: boolean }) {
           </fieldset>)}
           <Button type="submit" variant="primary" busy={busy} disabled={busy || selections.includes(-1)}>提交答案</Button>
         </form>
-      </> : <div className="practice-intro">
+      </> : sessionKind ? <div className="practice-session-empty">
+        {busy ? <p role="status">正在准备练习…</p> : <><h2 className="section-title">暂时没有可用的练习</h2>
+          <p className="muted">{message || "练习暂时无法载入，请重试。"}</p>
+          <div className="hero-actions"><Button variant="primary" onClick={() => void begin()}>再试一次</Button>
+            <ActionLink href="/training" variant="secondary">返回训练</ActionLink></div></>}
+      </div> : <div className="practice-intro">
         <div>
           <h2 className="page-title">{practiceLabels[kind]}</h2>
           <p className="practice-description">{description[kind]}</p>
           {message && <p role="status" className="practice-description muted">{message}</p>}
           <div className="hero-actions">
-            <Button variant="primary" onClick={() => void begin()} busy={busy} disabled={busy}>
-              {message ? "再试一次" : "开始练习"}
-            </Button>
+            <ActionLink href={`/training/session/${kind}`}>开始练习</ActionLink>
             {message && kind !== "retention" && <ActionLink href={kind === "reading" ? "/" : "/vocabulary"} variant="secondary">
               {kind === "reading" ? "去发现文章" : "查看生词本"}
             </ActionLink>}
@@ -156,6 +165,11 @@ export function Practice({ embedded = false }: { embedded?: boolean }) {
     </section>
   </>;
 
+  if (sessionKind) {
+    const total = exercise?.questions.length ?? 0;
+    const completed = result ? total : reading ? 0 : selections.filter((answer) => answer !== -1).length;
+    return <TrainingSessionFrame title={practiceLabels[kind]} progress={completed} total={total} progressLabel="已作答题数">{content}</TrainingSessionFrame>;
+  }
   return embedded
     ? <div className="study-page-embedded">{content}</div>
     : <StudyPage title="阅读练习"

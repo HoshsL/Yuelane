@@ -17,8 +17,8 @@ export function readerId(path: string) {
 }
 
 function pageMotion(from: string, to: string) {
-  const fromFocus = readerId(from) || from === "/review/session";
-  const toFocus = readerId(to) || to === "/review/session";
+  const fromFocus = readerId(from) || from === "/review/session" || from.startsWith("/training/session");
+  const toFocus = readerId(to) || to === "/review/session" || to.startsWith("/training/session");
   if (fromFocus && !toFocus) return "return";
   if (!fromFocus && toFocus) return "reader";
   if (sections.some(({ href }) => href === from) && sections.some(({ href }) => href === to)) return "peer";
