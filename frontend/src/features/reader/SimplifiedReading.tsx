@@ -26,11 +26,13 @@ export function SimplifyDialog({ title, text, onResult }: {
   }
   return <div className="simplify-dialog">
     <p className="muted">选择适合你的阅读程度，生成后逐段对照原文。</p>
-    <div className="simplify-demo" key={level}>
+    <div className="simplify-demo">
       <p className="simplify-demo-label">简化示例 · {level}</p>
-      <p className="simplify-demo-sentence" aria-label={`${DEMO[level][0]}, the committee ${DEMO[level][1]} the evidence ${DEMO[level][2]}.`}>
-        <span aria-hidden="true"><span className="demo-replace"><span className="demo-old">Following an extensive review</span><span className="demo-new">{DEMO[level][0]}</span></span>, the committee <span className="demo-replace"><span className="demo-old">carefully examined</span><span className="demo-new">{DEMO[level][1]}</span></span> the evidence <span className="demo-replace"><span className="demo-old">prior to recommending a comprehensive plan</span><span className="demo-new">{DEMO[level][2]}</span></span>.</span>
-      </p>
+      <div className="simplify-demo-stage" key={level} role="img" aria-label={`示例原文：Following an extensive review, the committee carefully examined the evidence prior to recommending a comprehensive plan. 简化后：${DEMO[level][0]}, the committee ${DEMO[level][1]} the evidence ${DEMO[level][2]}.`}>
+        <p className="demo-original" aria-hidden="true"><span>Following an extensive review</span>, the committee <span>carefully examined</span> the evidence <span>prior to recommending a comprehensive plan</span>.</p>
+        <p className="demo-result" aria-hidden="true">{DEMO[level][0]}, the committee <em>{DEMO[level][1]}</em> the evidence {DEMO[level][2]}.</p>
+        <div className="demo-progress" aria-hidden="true"><span /></div>
+      </div>
     </div>
     <label className="field">简化程度<SelectControl value={level} onChange={(event) => setLevel(event.target.value)}>
       <option value="A2">A2 · 基础</option><option value="B1">B1 · 中等</option><option value="B2">B2 · 接近原文</option>
