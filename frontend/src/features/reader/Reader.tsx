@@ -4,7 +4,7 @@ import { ArrowLeft, Bookmark, BookOpen, BookOpenText, Highlighter, Pause, Play, 
 import { ActionLink, Button, Icon, IconButton, Modal } from "../../components/Controls";
 import { AnchoredPopover } from "../../components/AnchoredPopover";
 import { ApiError } from "../../lib/api";
-import { SimplifyDialog, SimplifiedComparison } from "./SimplifiedReading";
+import { SimplifyDialog, SimplifiedParagraph } from "./SimplifiedReading";
 import type { MirrorAnalysis } from "../../types/labs";
 import { AnnotatedText } from "../../components/AnnotatedText";
 import type { HighlightRange } from "../../components/AnnotatedText";
@@ -83,7 +83,7 @@ function ReaderControl({ text, icon, ...props }: ComponentProps<typeof IconButto
 }
 
 const ReaderParagraphs = memo(function ReaderParagraphs({
-  paragraphs, annotations, marks, dictionaryWords, spoken, sentences,
+  paragraphs, annotations, marks, dictionaryWords, spoken, sentences, simplified,
 }: {
   paragraphs: Article["paragraphs"];
   annotations: Annotation[];
@@ -91,8 +91,9 @@ const ReaderParagraphs = memo(function ReaderParagraphs({
   dictionaryWords: Set<string>;
   spoken: { paragraph: number; sentence: number } | undefined;
   sentences: string[][];
+  simplified: MirrorAnalysis | null;
 }) {
-  return paragraphs.map(({ position, text }) => {
+  return paragraphs.flatMap(({ position, text }, paragraphIndex) => {
     const ranges: HighlightRange[] = annotations
       .filter((item) => item.paragraph_index === position && item.note)
       .map((item) => {
@@ -100,16 +101,15 @@ const ReaderParagraphs = memo(function ReaderParagraphs({
         return { start: Math.max(0, start), end: Math.max(0, start) + (item.note?.length ?? 0), kind: item.kind };
       })
       .filter((item) => item.end > item.start);
-    return (
-      <p key={position} tabIndex={-1} data-paragraph={position} data-speaking={spoken?.paragraph === position || undefined}>
+    const original = <p key={`original-${position}`} tabIndex={-1} data-paragraph={position} data-speaking={spoken?.paragraph === position || undefined}>
         {spoken?.paragraph === position
           ? sentences[position].map((sentence, index) => index === spoken.sentence
             ? <span key={index} className="spoken-sentence">{sentence}</span>
             : sentence)
           : <AnnotatedText text={text} marks={marks.get(position) ?? []}
               dictionaryWords={dictionaryWords} highlights={ranges} />}
-      </p>
-    );
+      </p>;
+    return simplified ? [original, <SimplifiedParagraph key={`simplified-${position}`} analysis={simplified} index={paragraphIndex} />] : [original];
   });
 });
 
@@ -130,6 +130,15 @@ export function Reader({ article, settings, setSettings, onBack, onBookmark, isB
   const [panel, setPanel] = useState<Panel | null>(null);
   const [showSimplified, setShowSimplified] = useState(false);
   const [simplified, setSimplified] = useState<MirrorAnalysis | null>(null);
+  const [comparisonClosing, setComparisonClosing] = useState(false);
+  const comparisonTimer = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(comparisonTimer.current), []);
+  function hideComparison() {
+    if (comparisonClosing) return;
+    if (prefersReducedMotion()) { setSimplified(null); return; }
+    setComparisonClosing(true);
+    comparisonTimer.current = window.setTimeout(() => { setSimplified(null); setComparisonClosing(false); }, 240);
+  }
   const [panelClosing, setPanelClosing] = useState(false);
   const activePanel = panelClosing ? null : panel;
   const [mobile, setMobile] = useState(() => window.matchMedia("(max-width: 767px)").matches);
@@ -438,12 +447,16 @@ export function Reader({ article, settings, setSettings, onBack, onBookmark, isB
               <span>约 {article.reading_minutes} 分钟</span>
             </p>
           </header>
-          {simplified && <SimplifiedComparison analysis={simplified} paragraphs={article.paragraphs} onClose={() => setSimplified(null)} />}
-          <div id="article-body" ref={body} className="article-body" lang="en" tabIndex={-1} hidden={!!simplified}
+          {simplified && <div className="simplified-columns" data-closing={comparisonClosing || undefined}>
+            <span>原文</span><div><span>简化英文 <small>AI 生成 · {simplified.target_level}</small></span>
+              <Button variant="ghost" onClick={hideComparison} disabled={comparisonClosing}>隐藏对照</Button></div>
+          </div>}
+          <div id="article-body" ref={body} className="article-body" lang="en" tabIndex={-1}
             onClick={lookup.onClick} onMouseUp={captureSelection}
-            data-lookup-active={lookup.target ? "" : undefined} data-select-mode={selectMode || undefined}>
+            data-lookup-active={lookup.target ? "" : undefined} data-select-mode={selectMode || undefined}
+            data-comparison={!!simplified || undefined} data-closing={comparisonClosing || undefined}>
             <ReaderParagraphs paragraphs={article.paragraphs} annotations={annotations} marks={sense.byParagraph}
-              dictionaryWords={dictionaryWords} spoken={speech.current} sentences={speech.text} />
+              dictionaryWords={dictionaryWords} spoken={speech.current} sentences={speech.text} simplified={simplified} />
           </div>
           <div className="article-end" aria-hidden="true" />
         </article>
@@ -475,10 +488,8 @@ export function Reader({ article, settings, setSettings, onBack, onBookmark, isB
       <WordPopover lookup={lookup} onClose={lookup.close} marks={sense.bySense} topBoundary={bar} layoutRoot={body}
         onMarksChanged={sense.refresh} onExplain={signals.reportExplanation} />
       {showSimplified && <Modal title="简化阅读" compact onClose={() => setShowSimplified(false)}>
-        <div className="labs-workspace" data-embedded>
           <SimplifyDialog title={article.title} text={article.paragraphs.map((paragraph) => paragraph.text).join("\n\n")}
             onResult={(result) => { setSimplified(result); setShowSimplified(false); }} />
-        </div>
       </Modal>}
     </div>
   );

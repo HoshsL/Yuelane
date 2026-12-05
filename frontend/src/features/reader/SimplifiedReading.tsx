@@ -2,8 +2,13 @@ import { useState } from "react";
 import { Button, SelectControl } from "../../components/Controls";
 import { useToast } from "../../components/Toast";
 import { apiPost, ApiError } from "../../lib/api";
-import type { Article } from "../../lib/articles";
 import type { MirrorAnalysis } from "../../types/labs";
+
+const DEMO: Record<string, [string, string, string]> = {
+  A2: ["After a long review", "looked at", "before making a plan"],
+  B1: ["After a detailed review", "studied", "before proposing a plan"],
+  B2: ["After an extensive review", "examined", "before recommending a plan"],
+};
 
 export function SimplifyDialog({ title, text, onResult }: {
   title: string; text: string; onResult: (result: MirrorAnalysis) => void;
@@ -21,9 +26,11 @@ export function SimplifyDialog({ title, text, onResult }: {
   }
   return <div className="simplify-dialog">
     <p className="muted">选择适合你的阅读程度，生成后逐段对照原文。</p>
-    <div className="simplify-demo" aria-label="简化示例：The committee commenced its investigation. 简化为 The group started its investigation.">
-      <p><small>原文</small><span>The committee commenced its investigation.</span></p>
-      <p><small>简化</small><span>The group started its investigation.</span></p>
+    <div className="simplify-demo" key={level}>
+      <p className="simplify-demo-label">简化示例 · {level}</p>
+      <p className="simplify-demo-sentence" aria-label={`${DEMO[level][0]}, the committee ${DEMO[level][1]} the evidence ${DEMO[level][2]}.`}>
+        <span aria-hidden="true"><span className="demo-replace"><span className="demo-old">Following an extensive review</span><span className="demo-new">{DEMO[level][0]}</span></span>, the committee <span className="demo-replace"><span className="demo-old">carefully examined</span><span className="demo-new">{DEMO[level][1]}</span></span> the evidence <span className="demo-replace"><span className="demo-old">prior to recommending a comprehensive plan</span><span className="demo-new">{DEMO[level][2]}</span></span>.</span>
+      </p>
     </div>
     <label className="field">简化程度<SelectControl value={level} onChange={(event) => setLevel(event.target.value)}>
       <option value="A2">A2 · 基础</option><option value="B1">B1 · 中等</option><option value="B2">B2 · 接近原文</option>
@@ -38,21 +45,11 @@ function Changes({ original, simplified }: { original: string; simplified: strin
     /^[A-Za-z]/.test(part) && !words.has(part.toLowerCase()) ? <mark key={index}>{part}</mark> : part)}</>;
 }
 
-export function SimplifiedComparison({ analysis, paragraphs, onClose }: {
-  analysis: MirrorAnalysis; paragraphs: Article["paragraphs"]; onClose: () => void;
-}) {
-  return <section className="simplified-comparison" aria-label="原文与简化文章对照">
-    <div className="simplified-heading"><div><h2>原文与简化对照</h2><p>AI 生成 · {analysis.target_level} · 着色词语表示与原文不同</p></div>
-      <Button onClick={onClose}>返回原文</Button></div>
-    <div className="simplified-columns" aria-hidden="true"><span>原文</span><span>简化英文</span></div>
-    {paragraphs.map((paragraph, index) => {
-      const mappings = analysis.mappings.filter((item) => item.paragraph_index === index);
-      return <div className="simplified-pair" key={paragraph.position}>
-        <p lang="en"><span className="simplified-mobile-label">原文</span>{paragraph.text}</p>
-        <p lang="en"><span className="simplified-mobile-label">简化英文</span>{mappings.map((item, i) => <span key={item.sentence_id}>
-          {i > 0 && " "}<Changes original={item.source} simplified={item.simplified} />
-        </span>)}</p>
-      </div>;
-    })}
-  </section>;
+export function SimplifiedParagraph({ analysis, index }: { analysis: MirrorAnalysis; index: number }) {
+  const mappings = analysis.mappings.filter((item) => item.paragraph_index === index);
+  return <div className="simplified-paragraph" lang="en"><span className="simplified-mobile-label">简化英文 · AI 生成 · {analysis.target_level}</span>
+    {mappings.map((item, i) => <span key={item.sentence_id}>
+      {i > 0 && " "}<Changes original={item.source} simplified={item.simplified} />
+    </span>)}
+  </div>;
 }
