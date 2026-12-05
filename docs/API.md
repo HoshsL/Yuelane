@@ -4,7 +4,7 @@
 
 ## 身份和错误
 
-本地模式通过 `X-Yuelane-User` 选择已有档案；托管模式使用服务端验证的会话 Cookie，忽略客户端提供的档案身份。`GET /deployment` 返回认证与管理能力；`POST /auth/session` 和 `DELETE /auth/session` 分别登录、退出。管理员账户接口由服务端校验权限。
+通过 `X-Yuelane-User` 选择已有本地档案。
 
 业务错误通常返回 `{ "detail": { "code": "...", "message": "..." } }`。外部服务不可用时，相关 AI 功能返回可解释的错误，不编造结果。
 

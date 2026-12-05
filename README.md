@@ -9,7 +9,7 @@
 - **阅读**：文章发现、网页或文本导入、分组收藏、续读、朗读、点词与划词翻译。
 - **学习**：生词本、收藏句、FSRS 复习、句子结构训练和独立阅读练习。
 - **AI 辅助**：语境解释、翻译、按段对照的简化阅读，以及基于近期记录的学习解读。
-- **数据与部署**：本机多档案，或启用托管账户与服务端资料隔离。
+- **本机档案**：多档案独立保存阅读与学习记录。
 
 AI 输出需要结合原文判断。服务未配置或不可用时，相关 AI 功能会提示错误。
 
@@ -37,7 +37,7 @@ npm --prefix frontend run dev
 
 打开 <http://localhost:5173>。后端健康检查为 <http://127.0.0.1:8000/api/v1/health>，交互式 API 文档为 <http://127.0.0.1:8000/docs>。首次运行创建本地档案；默认 SQLite 数据库位于 `data/yuelane-local.db`。导入文章或使用发现页更新外刊开始阅读。
 
-也可以运行 `docker compose up --build` 启动本地开发环境。其他部署和托管账户配置见[部署说明](docs/DEPLOYMENT.md)。
+也可以运行 `docker compose up --build` 启动本地开发环境。
 
 ## 配置 AI
 
@@ -62,17 +62,17 @@ python -m pytest backend/tests
 python -m unittest discover -s scripts/tests -v
 ```
 
-CI 执行前端类型检查与构建、后端测试及脚本测试。PostgreSQL 专项测试需要单独的测试数据库，见[部署说明](docs/DEPLOYMENT.md)。
+CI 执行前端类型检查与构建、后端测试及脚本测试。
 
 ```text
 frontend/       React 应用与功能模块
 backend/        FastAPI、算法、数据模型、迁移与测试
 design-system/  品牌、视觉演示与运行令牌
-docs/           产品、架构、API 与部署文档
+docs/           架构、API 与设计文档
 scripts/        本地工具与 CI 脚本
 ```
 
-进一步阅读：[架构](docs/ARCHITECTURE.md)、[API](docs/API.md)、[算法](docs/ALGORITHM.md)、[部署](docs/DEPLOYMENT.md)、[设计语言](docs/design-language.md)、[AI 代码审查](docs/AI_COLLABORATION.md)及[后续验证](docs/ROADMAP.md)。改动前请阅读 [AGENTS.md](AGENTS.md)，提交前运行上述检查并更新相关文档。
+进一步阅读：[架构](docs/ARCHITECTURE.md)、[API](docs/API.md)、[算法](docs/ALGORITHM.md)、[设计语言](docs/design-language.md)、[AI 代码审查](docs/AI_COLLABORATION.md)及[后续验证](docs/ROADMAP.md)。改动前请阅读 [AGENTS.md](AGENTS.md)，提交前运行上述检查并更新相关文档。
 
 ## 许可
 

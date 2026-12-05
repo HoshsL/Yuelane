@@ -8,7 +8,7 @@
 
 ## Architecture and safety
 - Maintain a modular monolith: HTTP validation and authentication in API routes, business rules in services or algorithms, persistence in models/repositories, external integrations behind providers. Document cross-module contracts.
-- Protect user data and secrets. Hosted identity and authorization must be enforced server-side. Never commit credentials, local databases, model files or private data.
+- Protect user data and secrets. Identity and authorization must be enforced server-side. Never commit credentials, local databases, model files or private data.
 - AI features use configured OpenAI-compatible providers, including local models. Treat source material and model output as untrusted, validate output and report failures; do not invent fallback output. Preserve existing deterministic local functionality.
 - Preserve source evidence, numeric checks and clear AI attribution. Do not imply generated content or indicators are verified facts.
 
