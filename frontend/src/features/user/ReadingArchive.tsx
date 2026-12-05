@@ -15,14 +15,16 @@ import { titleLanguage } from "../../lib/articleTitle";
 import type { StudyReport } from "../../lib/learning";
 import { ArticleList } from "../library/ArticleList";
 import type { DiscoveryLibrary } from "../library/useDiscovery";
+import { SavedSentences } from "./SavedSentences";
 
-type ArchiveView = "recent" | "imported" | "saved" | "archived";
+type ArchiveView = "recent" | "imported" | "saved" | "archived" | "sentences";
 
 const VIEWS: { id: ArchiveView; label: string }[] = [
   { id: "recent", label: "最近阅读" },
   { id: "imported", label: "已导入" },
   { id: "saved", label: "已收藏" },
   { id: "archived", label: "已归档" },
+  { id: "sentences", label: "收藏句" },
 ];
 
 export function ReadingArchive({ library, report, onImport }: {
@@ -40,7 +42,7 @@ export function ReadingArchive({ library, report, onImport }: {
   function switchView(next: ArchiveView) {
     setView(next);
     setCreating(false);
-    if (next !== "recent") library.changeShelf(next);
+    if (next !== "recent" && next !== "sentences") library.changeShelf(next);
   }
 
   async function addGroup(event: FormEvent<HTMLFormElement>) {
@@ -158,7 +160,7 @@ export function ReadingArchive({ library, report, onImport }: {
     </form>}
 
     <div className="archive-results catalog-page-enter" key={view}>
-      {view === "recent" ? report?.articles.length ? <ul className="archive-list">
+      {view === "sentences" ? <SavedSentences /> : view === "recent" ? report?.articles.length ? <ul className="archive-list">
         {report.articles.map((article) => <li key={article.id}>
           <a className="archive-row" href={articleHref(article.id)}>
             <span className="archive-icon" aria-hidden="true"><Icon icon={BookOpen} /></span>

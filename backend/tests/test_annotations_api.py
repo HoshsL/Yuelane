@@ -76,6 +76,9 @@ def test_favorite_sentence_round_trip(client, article):
 
     listed = client.get(f"/api/v1/annotations/sentences/articles/{article['id']}").json()
     assert len(listed["items"]) == 1
+    collection = client.get("/api/v1/annotations/sentences", params={"q": "short reading"}).json()
+    assert collection["items"][0]["text"] == "We must address the problem."
+    assert client.get("/api/v1/annotations/sentences", params={"q": "absent"}).json()["items"] == []
     assert client.delete(f"/api/v1/annotations/sentences/{saved['id']}").json() == {"removed": True}
 
 

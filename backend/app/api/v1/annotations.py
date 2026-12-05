@@ -1,7 +1,7 @@
 """Reader annotations, saved sentences and the local glossary endpoint."""
 
-from fastapi import APIRouter, Depends, status
-from sqlalchemy import select
+from fastapi import APIRouter, Depends, Query, status
+from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
 from app.api.article_access import visible_article
@@ -9,6 +9,7 @@ from app.api.dependencies import current_user_id
 from app.api.errors import raise_api_error
 from app.db.session import get_db
 from app.models.annotations import Annotation, FavoriteSentence
+from app.models.article import Article
 from app.models.user import User
 from app.core.config import get_settings
 from app.providers.ai import AIProviderError, get_ai_provider
@@ -101,6 +102,21 @@ def remove_annotation(
     db.delete(row)
     db.commit()
     return {"removed": True}
+
+
+@router.get("/sentences")
+def all_favorites(db: Session = Database, user_id: int = Depends(current_user_id),
+                  q: str = Query(default="", max_length=200), offset: int = Query(default=0, ge=0)) -> dict:
+    stmt = (select(FavoriteSentence, Article.title)
+            .join(Article, Article.id == FavoriteSentence.article_ref)
+            .where(FavoriteSentence.user_id == user_id, Article.deleted_at.is_(None),
+                   or_(Article.owner_id.is_(None), Article.owner_id == user_id)))
+    if q.strip():
+        term = f"%{q.strip()}%"
+        stmt = stmt.where(or_(FavoriteSentence.text.ilike(term), FavoriteSentence.translation.ilike(term), Article.title.ilike(term)))
+    rows = db.execute(stmt.order_by(FavoriteSentence.created_at.desc(), FavoriteSentence.id.desc()).offset(offset).limit(21)).all()
+    return {"items": [{**FavoriteSentenceOut.model_validate(row).model_dump(mode="json"), "article_title": title}
+                      for row, title in rows[:20]], "has_more": len(rows) > 20}
 
 
 @router.get("/sentences/articles/{article_id}", response_model=FavoriteSentencePage)
