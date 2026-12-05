@@ -1,4 +1,5 @@
 from types import SimpleNamespace
+from io import BytesIO
 from urllib.error import HTTPError, URLError
 
 import pytest
@@ -42,7 +43,7 @@ def _preview(client):
 
 def _resolves_to(monkeypatch, *addresses: str) -> None:
     infos = [(2, 1, 6, "", (address, 0)) for address in addresses]
-    monkeypatch.setattr(article_feeds.socket, "getaddrinfo", lambda host, port: infos)
+    monkeypatch.setattr(article_feeds.socket, "getaddrinfo", lambda host, port, **kwargs: infos)
 
 
 # --- address guard -------------------------------------------------------
@@ -111,6 +112,36 @@ def test_unknown_peer_is_not_assumed_safe() -> None:
     response = SimpleNamespace(fp=SimpleNamespace(raw=SimpleNamespace(_sock=SimpleNamespace())))
 
     article_feeds._ensure_public_peer(response)  # inspection unavailable, keep going
+
+
+def test_feed_connection_blocks_private_rebinding_before_connect(monkeypatch):
+    _resolves_to(monkeypatch, "127.0.0.1")
+    monkeypatch.setattr(article_feeds.socket, "socket", lambda *_args, **_kwargs: pytest.fail("must not connect"))
+    with pytest.raises(article_feeds.BlockedSourceError):
+        article_feeds._fetch_feed("https://example.org/feed.xml")
+
+
+def test_feed_fetch_uses_validated_connections_without_environment_proxy(monkeypatch):
+    class Response(BytesIO):
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_args):
+            return None
+
+    class Opener:
+        def open(self, _request, timeout):
+            assert timeout == 6
+            return Response(RSS.encode("utf-8"))
+
+    def opener(*handlers):
+        assert any(isinstance(handler, article_feeds.ProxyHandler) and handler.proxies == {} for handler in handlers)
+        assert any(isinstance(handler, article_feeds.link_import._PublicHTTPHandler) for handler in handlers)
+        assert any(isinstance(handler, article_feeds.link_import._PublicHTTPSHandler) for handler in handlers)
+        return Opener()
+
+    monkeypatch.setattr(article_feeds, "build_opener", opener)
+    assert article_feeds._fetch_feed("https://example.org/feed.xml") == RSS
 
 
 # --- preview endpoint ----------------------------------------------------
