@@ -119,7 +119,6 @@ export function ReadingArchive({ library, report, onImport }: {
     <div className="archive-heading">
       <div>
         <h2 className="section-title" id="archive-title">阅读档案</h2>
-        <p className="muted">读过的文章与保存的读本按同一条线索整理：先看进度，再管理分组与归档。</p>
       </div>
       <div className="catalog-controls">
         <Button variant="ghost" onClick={() => void cleanup()} disabled={pending}>
