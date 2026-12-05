@@ -41,6 +41,7 @@ def test_context_explanation_requires_provider(client, monkeypatch):
 def test_context_explanation_uses_provider_and_validates_output(client, monkeypatch):
     class Provider:
         configured = True
+        identity = "ai:test"
 
         def generate_json(self, instructions, payload):
             assert payload["surface"] == "bank"
@@ -57,6 +58,7 @@ def test_context_explanation_uses_provider_and_validates_output(client, monkeypa
 def test_hosted_context_does_not_use_profile_provider(monkeypatch):
     class Provider:
         configured = True
+        identity = "ai:test"
 
         def generate_json(self, _instructions, _payload):
             return {"gloss": "河岸", "explanation": "指河边的土地。"}
@@ -68,7 +70,12 @@ def test_hosted_context_does_not_use_profile_provider(monkeypatch):
         return Provider()
 
     monkeypatch.setattr(integrations, "get_ai_provider", provider)
-    db = SimpleNamespace(get=lambda *_: SimpleNamespace(settings={"ai": {"base_url": "http://internal"}}))
+    db = SimpleNamespace(
+        get=lambda *_: SimpleNamespace(settings={"ai": {"base_url": "http://internal"}}),
+        scalars=lambda *_: SimpleNamespace(first=lambda: None),
+        add=lambda *_: None,
+        commit=lambda: None,
+    )
     payload = integrations.ContextExplanationRequest(sentence="The river flooded the bank.", surface="bank")
     assert integrations.explain_context(payload, db, 1).gloss == "河岸"
 
