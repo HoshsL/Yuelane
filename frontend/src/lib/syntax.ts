@@ -1,4 +1,4 @@
-import type { SyntaxAnalysis } from "../types/labs";
+import type { SyntaxAnalysis } from "../types/readingAnalysis";
 import { apiPost } from "./api";
 
 export function analyzeSyntax(sentence: string, options?: { localOnly?: boolean; requireAi?: boolean }) {

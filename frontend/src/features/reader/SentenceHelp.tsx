@@ -3,8 +3,8 @@ import { useId, useState } from "react";
 import { Button } from "../../components/Controls";
 import { ApiError } from "../../lib/api";
 import { explainContext } from "../../lib/integrations";
-import { analyzeSyntax } from "../../lib/labs";
-import type { SyntaxAnalysis } from "../../types/labs";
+import { analyzeSyntax } from "../../lib/syntax";
+import type { SyntaxAnalysis } from "../../types/readingAnalysis";
 
 type Help =
   | { kind: "syntax"; result: SyntaxAnalysis }

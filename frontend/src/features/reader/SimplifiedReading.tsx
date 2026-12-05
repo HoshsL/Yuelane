@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Button, SelectControl } from "../../components/Controls";
 import { useToast } from "../../components/Toast";
 import { apiPost, ApiError } from "../../lib/api";
-import type { MirrorAnalysis } from "../../types/labs";
+import type { MirrorAnalysis } from "../../types/readingAnalysis";
 
 const DEMO: Record<string, [string, string, string]> = {
   A2: ["After a long review", "looked at", "before making a plan"],

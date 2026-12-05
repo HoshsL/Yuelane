@@ -4,7 +4,7 @@
    三层结构：Primitive（原始值） → Semantic（语义） → Component（组件专用）
    命名前缀统一为 --yl-*，组件 token 前缀为 --yl-{component}-*
    使用规则：业务代码只消费 Semantic / Component 层，不直接消费 Primitive 层。
-   完整说明及已知无障碍冲突见 docs/design-tokens.md 与 docs/README.md。
+   设计原则见 docs/design-language.md。
    ========================================================================== */
 
 /* ---------------------------------------------------------------------------

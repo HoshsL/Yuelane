@@ -5,7 +5,7 @@ import { ActionLink, Button, Icon, IconButton, Modal } from "../../components/Co
 import { AnchoredPopover } from "../../components/AnchoredPopover";
 import { ApiError } from "../../lib/api";
 import { SimplifyDialog, SimplifiedParagraph } from "./SimplifiedReading";
-import type { MirrorAnalysis } from "../../types/labs";
+import type { MirrorAnalysis } from "../../types/readingAnalysis";
 import { AnnotatedText } from "../../components/AnnotatedText";
 import type { HighlightRange } from "../../components/AnnotatedText";
 import { SkipLink } from "../../components/SkipLink";

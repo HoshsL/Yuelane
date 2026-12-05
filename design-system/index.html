@@ -3,17 +3,33 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>设计资料 · 阅澜</title>
+  <title>阅澜 · 设计语言</title>
+  <link rel="stylesheet" href="tokens.css">
+  <style>
+    body { margin: 0; background: var(--yl-surface-page, #f7f6f1); color: var(--yl-text-primary, #24332d); font-family: system-ui, sans-serif; }
+    main { max-width: 960px; margin: auto; padding: 5rem 1.5rem; }
+    header { display: flex; align-items: center; gap: 1rem; }
+    header img { width: 52px; }
+    h1, blockquote { font-family: Georgia, serif; }
+    h1 { font-size: clamp(2.5rem, 6vw, 4.5rem); margin: 3rem 0 1rem; }
+    p { max-width: 42rem; line-height: 1.8; }
+    .palette { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 1rem; margin: 3rem 0; }
+    .swatch { border-top: 5rem solid var(--color); padding-top: .7rem; font-size: .875rem; }
+    blockquote { margin: 3rem 0; border-left: 3px solid #244f43; padding-left: 1.5rem; font-size: clamp(1.3rem, 3vw, 2rem); line-height: 1.5; }
+    a { color: #244f43; }
+  </style>
 </head>
-<body>
-  <main>
-    <h1>设计资料</h1>
-    <p>新版的界面和组件要求集中在设计语言。</p>
-    <ul>
-      <li><a href="../docs/design-language.md">阅澜设计语言</a></li>
-      <li><a href="../docs/design-review-checklist.md">设计验收清单</a></li>
-      <li><a href="tokens.css">当前运行样式令牌</a></li>
-    </ul>
-  </main>
-</body>
+<body><main>
+  <header><img src="logo.svg" alt=""><span>阅澜 Yuelane</span></header>
+  <h1>Read beyond the words.</h1>
+  <p>像阅读一本可以批注、回读和复习的英文读刊。正文优先，帮助按需出现，学习始终与原文相连。</p>
+  <div class="palette" aria-label="基础色彩">
+    <div class="swatch" style="--color:#f7f6f1">纸页 · #F7F6F1</div>
+    <div class="swatch" style="--color:#244f43">深海绿 · #244F43</div>
+    <div class="swatch" style="--color:#24332d">正文 · #24332D</div>
+    <div class="swatch" style="--color:#b5c9bb">浅绿 · #B5C9BB</div>
+  </div>
+  <blockquote>“Reading is an exercise in attention.”</blockquote>
+  <p><a href="../docs/design-language.md">查看设计语言</a> · <a href="tokens.css">查看运行令牌</a></p>
+</main></body>
 </html>

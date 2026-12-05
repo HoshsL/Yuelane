@@ -34,17 +34,7 @@ def ai_summary(
 ) -> dict:
     """Explain recorded activity without asking a model to assign scores."""
     built = insights_service.build_report(session, user_id=user_id, today=today, offset_minutes=offset_minutes)
-    days = built.days[-30:]
-    evidence = {
-        "days": 30,
-        "reading_minutes": sum(day.minutes for day in days),
-        "reviews": sum(day.reviewed for day in days),
-        "retained": sum(day.retained for day in days),
-        "new_words": sum(day.words for day in days),
-        "due_today": built.due_today,
-        "skills": [{"label": item.label, "score": item.score, "hint": item.hint}
-                   for item in built.skills if item.has_sample],
-    }
+    evidence = insights_service.ai_summary_evidence(built)
     if not (evidence["reading_minutes"] or evidence["reviews"] or evidence["new_words"]):
         raise_api_error(422, "insufficient_activity", "近期学习记录不足，暂时无法生成解读。")
     user = session.get(User, user_id)

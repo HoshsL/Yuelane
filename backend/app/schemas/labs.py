@@ -1,4 +1,4 @@
-"""API contracts for SyntaxLab, MirrorRead, Perspective and Independence Index."""
+"""API contracts for reading analysis and independence."""
 
 from datetime import datetime
 from typing import Literal
@@ -119,70 +119,6 @@ class MirrorAnalysis(BaseModel):
     generated: bool
     cached: bool = False
     warning: str | None = None
-
-
-class PerspectiveReport(BaseModel):
-    model_config = ConfigDict(str_strip_whitespace=True)
-
-    id: str = Field(min_length=1, max_length=64)
-    source: str = Field(min_length=1, max_length=120)
-    title: str = Field(min_length=1, max_length=300)
-    text: str = Field(min_length=40, max_length=20000)
-    url: str | None = Field(default=None, max_length=2000)
-
-
-class PerspectiveRequest(BaseModel):
-    model_config = ConfigDict(str_strip_whitespace=True)
-
-    event: str = Field(min_length=4, max_length=300)
-    reports: list[PerspectiveReport] = Field(min_length=2, max_length=8)
-
-    @field_validator("reports")
-    @classmethod
-    def unique_report_ids(cls, reports: list[PerspectiveReport]) -> list[PerspectiveReport]:
-        ids = [report.id for report in reports]
-        if len(ids) != len(set(ids)):
-            raise ValueError("报告 ID 必须唯一")
-        return reports
-
-
-class Evidence(BaseModel):
-    report_id: str
-    report_title: str
-    source: str
-    quote: str
-    url: str | None = None
-
-
-class FactComparison(BaseModel):
-    fact: str
-    evidence: list[Evidence]
-
-
-class DifferenceComparison(BaseModel):
-    theme: str
-    summary: str
-    evidence: list[Evidence]
-
-
-class ReportProfile(BaseModel):
-    report_id: str
-    title: str
-    source: str
-    stance: str
-    framing_cues: list[str]
-    summary: str
-
-
-class PerspectiveAnalysis(BaseModel):
-    id: str
-    event: str
-    common_facts: list[FactComparison]
-    differences: list[DifferenceComparison]
-    report_profiles: list[ReportProfile]
-    method: str
-    cached: bool = False
-    warning: str
 
 
 class IndependenceMetrics(BaseModel):

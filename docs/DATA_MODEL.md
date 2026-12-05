@@ -1,6 +1,6 @@
-# 核心数据模型（概念设计）
+# 核心数据模型
 
-首轮 scaffold 不要求创建所有表，先建立清晰模块边界。
+下文概述主要实体；具体字段以模型及迁移为准。
 
 ## 公共数据
 - Article：来源、标题、作者、发布时间、正文、语言、难度特征、封面图地址；本地主键为整数，另有一个 `uid`（UUID）供差异化模块引用。
@@ -24,7 +24,7 @@
 - Lexeme 1:N WordSense。
 - Article 1:N Paragraph；Paragraph 1:N Sentence。
 - WordSense 1:N WordOccurrence。
-- 文章、句子、段落外部引用统一使用 UUID；差异化模块不声明指向阅读模块的外键。
+- 文章和句子跨模块引用使用 UUID；段落以序号标识。
 - 文章的 UUID 存在 `articles.uid`；句子没有独立表，其 UUID 由文章 `uid` 与段落序号、句序号派生，见[差异化模块对接说明](./INTEGRATION.md)。
 - 用户的掌握度和复习卡片必须关联具体 WordSense，而不只是单词拼写。
 - 公共文章、词典和可复用分析可共享；生词本、掌握度、阅读进度、事件、复习记录和画像是私有数据。
@@ -32,9 +32,9 @@
 
 ## 当前功能表
 
-本轮实现先落两张支撑表，避免把演示结果写入公共内容表：
+分析结果与独立性评估的存储：
 
-- `analysis_cache`：以 `feature + content_hash` 保存可复用的句法结果和 Provider 标识。简化阅读、报道比较和训练页 AI 解读不写入共享缓存。
+- `analysis_cache`：以 `feature + content_hash` 保存可复用的句法结果和 Provider 标识。简化阅读和训练页 AI 解读不写入共享缓存。
 - `independence_assessment`：保存学习者的原始五项指标、综合分、能力状态、维度说明、时间和备注。`learner_key` 对应服务端解析的用户 ID。
 
 `independence_assessment` 属于私有学习数据；托管模式从已验证会话解析用户身份，客户端不能指定 `learner_key`。

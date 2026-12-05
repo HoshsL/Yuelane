@@ -42,7 +42,7 @@
 | `article_extraction_failed` | 422 / 502 | 未识别出正文或正文解析失败 |
 | `article_already_imported` | 409 | 规范化最终 URL 已在当前可见文章库中 |
 
-阅读器内的句子结构使用 `POST /api/v1/labs/syntax/analyze`，传入 `local_only: true` 时直接运行本地规则。
+句子结构训练使用 `POST /api/v1/labs/syntax/analyze`；`local_only: true` 时直接运行本地规则。
 
 ## 阅读练习
 
@@ -79,7 +79,7 @@
 
 `WordOccurrence` 只保存 `article_id` 与 `sentence_id` UUID，不声明外键，本模块不创建或删除文章。阅读模块删除文章后，本模块的义项记录仍然保留，因为掌握度属于用户而不属于文章。
 
-`sense-marks` 只返回**已记录**的义项出现位置。阅读器打开文章时应先调用 `resolve`（用户划词时）或由阅读模块批量提交已判定的义项，再由本接口取回标记。
+`sense-marks` 返回已记录的义项出现位置；阅读模块负责建立索引与标注。
 
 ## 阅读、训练与报告
 
