@@ -1,3 +1,7 @@
+
+
+https://github.com/user-attachments/assets/180ab23d-336c-40ff-b63e-d951523df17c
+
 # 阅澜 Yuelane
 
 **Read beyond the words.** 在真实英文阅读中积累词汇、复习，并逐步提高独立阅读能力。
